@@ -157,3 +157,60 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .gallery-controls{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .gallery-arrow{width:30px;height:30px;border:0;border-radius:50%;background:rgba(4,18,11,.82);color:#fff;font-size:23px;line-height:1;cursor:pointer;pointer-events:auto}
 .gallery-count{padding:5px 9px;border-radius:20px;background:rgba(4,18,11,.82);color:#fff;font-size:10px;pointer-events:none}
+
+
+/* Stage 2: shopping filters and product cards */
+.shop-tools{width:min(100%,620px);display:grid;gap:12px}
+.search-field,.filter-row label{display:grid;gap:6px}
+.search-field span,.filter-row label span{font-size:10px;color:#9fb2a4;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.shop-tools input,.shop-tools select{width:100%;min-width:0;padding:12px 13px;background:#10291e;border:1px solid var(--line);border-radius:8px;color:#f5f8f3;outline:none}
+.shop-tools input:focus,.shop-tools select:focus{border-color:var(--lime)}
+.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.product-link{display:block;color:inherit;transition:transform .2s,border-color .2s}
+.product-link:hover{transform:translateY(-4px);border-color:rgba(198,255,77,.6)}
+.product-link:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.product-link .product-image{height:190px;overflow:hidden}
+.product-link .product-image img{transition:transform .35s}
+.product-link:hover .product-image img{transform:scale(1.04)}
+.product-category{display:inline-block;color:var(--lime);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.product-info h3{font-size:14px;line-height:1.45;min-height:40px}
+.product-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.view-product{font-size:10px;color:#c5d4c9;white-space:nowrap}
+.product-info .price{font-size:15px}
+.detail-page{min-height:100vh;display:flex;flex-direction:column}
+.detail-main{width:min(1120px,100%);margin:0 auto;padding:35px 28px 80px;flex:1}
+.back-link{display:inline-block;color:#b9c9bd;font-size:12px;margin:0 0 24px}
+.back-link:hover{color:var(--lime)}
+.product-detail{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:55px;align-items:start;margin-top:20px}
+.detail-main-image{height:470px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#173a29,#091710);overflow:hidden;display:grid;place-items:center}
+.detail-main-image img{width:100%;height:100%;object-fit:contain}
+.detail-thumbnails{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.detail-thumbnail{width:76px;height:76px;padding:0;border:1px solid var(--line);border-radius:9px;background:#10271d;overflow:hidden;cursor:pointer}
+.detail-thumbnail.active{border:2px solid var(--lime)}
+.detail-thumbnail img{width:100%;height:100%;object-fit:cover}
+.detail-copy{padding:10px 0}
+.detail-copy h1{font:700 clamp(30px,4vw,44px)/1.12 'Space Grotesk';letter-spacing:-.04em;margin:0 0 18px}
+.detail-price{font:700 28px 'Space Grotesk';color:var(--lime);margin:0 0 18px}
+.detail-tags{display:flex;gap:9px;flex-wrap:wrap}
+.detail-tags span{padding:8px 11px;border-radius:30px;background:#173325;color:#d9e7dc;font-size:11px}
+.detail-divider{height:1px;background:var(--line);margin:25px 0}
+.detail-copy h2{font:600 17px 'Space Grotesk';margin:0 0 12px}
+.detail-description{font-size:14px;line-height:1.85;color:#b9c9bd;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail-assurance{display:grid;gap:5px;padding:16px;margin:25px 0;background:#10271d;border:1px solid var(--line);border-radius:10px}
+.detail-assurance strong{font-size:12px;color:var(--lime)}
+.detail-assurance span{font-size:11px;color:var(--muted);line-height:1.6}
+.detail-back-button{margin-top:4px}
+@media(max-width:800px){
+  .shop-tools{width:100%}
+  .product-link .product-image{height:160px}
+  .product-detail{grid-template-columns:1fr;gap:28px}
+  .detail-main-image{height:min(92vw,430px)}
+  .detail-main{padding:25px 20px 55px}
+}
+@media(max-width:520px){
+  .filter-row{grid-template-columns:1fr 1fr}
+  .product-link .product-image{height:125px}
+  .product-info h3{min-height:0}
+  .product-card-footer{align-items:flex-start;flex-direction:column;gap:7px}
+  .back-shop{padding:10px 12px;font-size:11px}
+}
