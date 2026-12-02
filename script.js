@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -71,17 +72,64 @@
     card.className = "product-card";
 
     const image = document.createElement("div");
-    image.className = "product-image";
-    image.textContent = "✧";
+    image.className = "product-image product-gallery";
 
-    if (product.image_url && /^https?:\/\//i.test(product.image_url)) {
-      const img = document.createElement("img");
-      img.src = product.image_url;
-      img.alt = product.title || "Product image";
-      img.loading = "lazy";
-      img.onerror = () => img.remove();
-      image.textContent = "";
-      image.appendChild(img);
+    const photos = Array.isArray(product.image_urls) && product.image_urls.length
+      ? product.image_urls
+      : (product.image_url ? [product.image_url] : []);
+
+    let photoIndex = 0;
+
+    const img = document.createElement("img");
+    img.alt = product.title || "Product image";
+    img.loading = "lazy";
+
+    if (photos[0] && /^https?:\/\//i.test(photos[0])) {
+      img.src = photos[0];
+    } else {
+      image.textContent = "✧";
+    }
+
+    if (photos.length) image.appendChild(img);
+
+    if (photos.length > 1) {
+      const controls = document.createElement("div");
+      controls.className = "gallery-controls";
+
+      const previous = document.createElement("button");
+      previous.type = "button";
+      previous.className = "gallery-arrow";
+      previous.setAttribute("aria-label", "Previous product photo");
+      previous.textContent = "‹";
+
+      const count = document.createElement("span");
+      count.className = "gallery-count";
+      count.textContent = `1 / ${photos.length}`;
+
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = "gallery-arrow";
+      next.setAttribute("aria-label", "Next product photo");
+      next.textContent = "›";
+
+      const showPhoto = (step) => {
+        photoIndex = (photoIndex + step + photos.length) % photos.length;
+        img.src = photos[photoIndex];
+        count.textContent = `${photoIndex + 1} / ${photos.length}`;
+      };
+
+      previous.addEventListener("click", (event) => {
+        event.stopPropagation();
+        showPhoto(-1);
+      });
+
+      next.addEventListener("click", (event) => {
+        event.stopPropagation();
+        showPhoto(1);
+      });
+
+      controls.append(previous, count, next);
+      image.appendChild(controls);
     }
 
     const info = document.createElement("div");
@@ -100,6 +148,7 @@
 
     info.append(title, detail, price);
     card.append(image, info);
+
     return card;
   }
 
@@ -118,14 +167,19 @@
 
     let query = supabase
       .from("products")
-      .select("id,title,category,condition,price_ngn,image_url")
+      .select("id,title,category,condition,price_ngn,image_url,image_urls")
       .eq("status", "active")
       .order("created_at", { ascending: false });
 
-    if (selectedCategory) query = query.eq("category", selectedCategory);
+    if (selectedCategory) {
+      query = query.eq("category", selectedCategory);
+    }
 
     const term = $("searchInput").value.trim();
-    if (term) query = query.ilike("title", `%${term}%`);
+
+    if (term) {
+      query = query.ilike("title", `%${term}%`);
+    }
 
     const { data, error } = await query.limit(40);
 
@@ -143,7 +197,10 @@
 
     status.textContent =
       `${data.length} product${data.length === 1 ? "" : "s"} available`;
-    data.forEach((product) => grid.appendChild(makeProductCard(product)));
+
+    data.forEach((product) => {
+      grid.appendChild(makeProductCard(product));
+    });
   }
 
   async function updateAccountButton(sessionOverride) {
@@ -154,28 +211,41 @@
     }
 
     let session = sessionOverride;
+
     if (typeof sessionOverride === "undefined") {
       const { data, error } = await supabase.auth.getSession();
+
       if (error) {
         $("accountBtn").textContent = "Sign in";
         return;
       }
+
       session = data.session;
     }
 
     currentUser = session?.user || null;
+
     $("accountBtn").textContent = currentUser ? "Sign out" : "Sign in";
-    $("sellerBtn").textContent = currentUser ? "Seller dashboard" : "Sell on Noble";
+    $("sellerBtn").textContent =
+      currentUser ? "Seller dashboard" : "Sell on Noble";
   }
 
   function showSellerView(viewName) {
-    $("sellerAccessMessage").classList.toggle("hidden", viewName !== "message");
-    $("sellerDashboardContent").classList.toggle("hidden", viewName !== "dashboard");
+    $("sellerAccessMessage").classList.toggle(
+      "hidden",
+      viewName !== "message"
+    );
+
+    $("sellerDashboardContent").classList.toggle(
+      "hidden",
+      viewName !== "dashboard"
+    );
   }
 
   async function loadSellerProducts(userId) {
     const list = $("sellerProducts");
     const status = $("sellerProductsStatus");
+
     list.replaceChildren();
     status.textContent = "Loading your products…";
 
@@ -197,7 +267,8 @@
       return;
     }
 
-    status.textContent = `${data.length} product${data.length === 1 ? "" : "s"} in your seller account.`;
+    status.textContent =
+      `${data.length} product${data.length === 1 ? "" : "s"} in your seller account.`;
 
     data.forEach((product) => {
       const item = document.createElement("article");
@@ -216,7 +287,9 @@
       details.append(name, meta);
 
       const badge = document.createElement("span");
-      badge.className = `status-pill status-${String(product.status || "pending").toLowerCase()}`;
+      badge.className =
+        `status-pill status-${String(product.status || "pending").toLowerCase()}`;
+
       badge.textContent = product.status || "pending";
 
       item.append(details, badge);
@@ -227,8 +300,12 @@
   async function openSellerDashboard() {
     sellerModal.classList.remove("hidden");
     authModal.classList.add("hidden");
+
     showSellerView("message");
-    $("sellerAccessMessage").textContent = "Checking your seller account…";
+
+    $("sellerAccessMessage").textContent =
+      "Checking your seller account…";
+
     setSellerMessage("");
 
     if (!supabase) {
@@ -262,14 +339,22 @@
       return;
     }
 
-    if (!profile || profile.role !== "seller" || profile.seller_status !== "approved") {
+    if (
+      !profile ||
+      profile.role !== "seller" ||
+      profile.seller_status !== "approved"
+    ) {
       $("sellerAccessMessage").textContent =
         "Your account is not currently marked as an approved seller. Product uploads are only available after an administrator approves your seller profile.";
       return;
     }
 
     showSellerView("dashboard");
-    setSellerMessage("Your seller account is approved. New products are submitted for review before appearing in the public shop.");
+
+    setSellerMessage(
+      "Your seller account is approved. New products are submitted for review before appearing in the public shop."
+    );
+
     await loadSellerProducts(user.id);
   }
 
@@ -277,7 +362,10 @@
     event.preventDefault();
 
     if (!supabase) {
-      setSellerMessage("Supabase is not connected. Check config.js.", true);
+      setSellerMessage(
+        "Supabase is not connected. Check config.js.",
+        true
+      );
       return;
     }
 
@@ -285,7 +373,10 @@
       await supabase.auth.getSession();
 
     if (sessionError || !sessionData.session?.user) {
-      setSellerMessage("Your session has expired. Please sign in again.", true);
+      setSellerMessage(
+        "Your session has expired. Please sign in again.",
+        true
+      );
       return;
     }
 
@@ -296,67 +387,122 @@
     const condition = $("productCondition").value;
     const price = Number($("productPrice").value);
     const stock = Number($("productStock").value);
-    const file = $("productImage").files[0];
 
-    if (!title || !category || !condition || !Number.isInteger(price) ||
-        price < 1 || !Number.isInteger(stock) || stock < 1 || !file) {
-      setSellerMessage("Please complete all fields and choose a product image.", true);
+    const files = Array.from($("productImage").files || []);
+
+    if (
+      !title ||
+      !category ||
+      !condition ||
+      !Number.isInteger(price) ||
+      price < 1 ||
+      !Number.isInteger(stock) ||
+      stock < 1 ||
+      files.length < 1
+    ) {
+      setSellerMessage(
+        "Please complete all fields and choose at least one product photo.",
+        true
+      );
       return;
     }
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      setSellerMessage("Please choose a JPG, PNG, or WebP image.", true);
+    if (files.length > 5) {
+      setSellerMessage(
+        "You can upload a maximum of 5 photos per product.",
+        true
+      );
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setSellerMessage("The image must be 5 MB or smaller.", true);
-      return;
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    for (const file of files) {
+      if (!allowedTypes.includes(file.type)) {
+        setSellerMessage(
+          "All photos must be JPG, PNG, or WebP images.",
+          true
+        );
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        setSellerMessage(
+          "Each photo must be 5 MB or smaller.",
+          true
+        );
+        return;
+      }
     }
 
     const submitButton = $("productSubmit");
     submitButton.disabled = true;
     submitButton.textContent = "Uploading product…";
-    setSellerMessage("Uploading your image and submitting your product…");
 
-    let uploadedPath = null;
+    setSellerMessage(
+      `Uploading ${files.length} photo${files.length === 1 ? "" : "s"} and submitting your product…`
+    );
+
+    const uploadedPaths = [];
 
     try {
-      // Re-check approval immediately before writing; RLS remains the security boundary.
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("role,seller_status")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (profileError) throw new Error("We couldn't verify your seller approval.");
-      if (!profile || profile.role !== "seller" || profile.seller_status !== "approved") {
+      if (profileError) {
+        throw new Error("We couldn't verify your seller approval.");
+      }
+
+      if (
+        !profile ||
+        profile.role !== "seller" ||
+        profile.seller_status !== "approved"
+      ) {
         throw new Error("Only approved sellers can submit products.");
       }
 
-      const safeName = file.name
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]/g, "-")
-        .slice(-90);
-      const uniquePart = window.crypto?.randomUUID
-        ? window.crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      uploadedPath = `${user.id}/${uniquePart}-${safeName}`;
+      const imageUrls = [];
 
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(uploadedPath, file, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: file.type
-        });
+      for (const file of files) {
+        const safeName = file.name
+          .toLowerCase()
+          .replace(/[^a-z0-9._-]/g, "-")
+          .slice(-90);
 
-      if (uploadError) throw uploadError;
+        const uniquePart = window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-      const { data: publicData } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(uploadedPath);
+        const uploadedPath =
+          `${user.id}/${uniquePart}-${safeName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("product-images")
+          .upload(uploadedPath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+          });
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        uploadedPaths.push(uploadedPath);
+
+        const { data: publicData } = supabase.storage
+          .from("product-images")
+          .getPublicUrl(uploadedPath);
+
+        imageUrls.push(publicData.publicUrl);
+      }
 
       const { error: insertError } = await supabase
         .from("products")
@@ -368,38 +514,62 @@
           condition,
           price_ngn: price,
           stock,
-          image_url: publicData.publicUrl,
+          image_url: imageUrls[0],
+          image_urls: imageUrls,
           status: "pending"
         });
 
       if (insertError) {
-        // Best-effort cleanup of the image if the product row could not be created.
-        await supabase.storage.from("product-images").remove([uploadedPath]);
-        uploadedPath = null;
+        await supabase.storage
+          .from("product-images")
+          .remove(uploadedPaths);
+
+        uploadedPaths.length = 0;
         throw insertError;
       }
 
       $("productForm").reset();
-      setSellerMessage("Product submitted successfully. It is pending review and will appear in the shop after approval.");
+
+      setSellerMessage(
+        "Product submitted successfully. It is pending review and will appear in the shop after approval."
+      );
+
       showToast("Product submitted for review.");
+
       await loadSellerProducts(user.id);
       await loadProducts();
+
     } catch (error) {
+      if (uploadedPaths.length) {
+        await supabase.storage
+          .from("product-images")
+          .remove(uploadedPaths);
+      }
+
       setSellerMessage(
-        error?.message || "We couldn't submit the product. Please try again.",
+        error?.message ||
+        "We couldn't submit the product. Please try again.",
         true
       );
+
     } finally {
       submitButton.disabled = false;
-      submitButton.textContent = "Submit product for review →";
+      submitButton.textContent =
+        "Submit product for review →";
     }
   }
 
   // General navigation and storefront.
   $("year").textContent = new Date().getFullYear();
-  $("menuBtn").addEventListener("click", () => $("nav").classList.toggle("open"));
+
+  $("menuBtn").addEventListener("click", () => {
+    $("nav").classList.toggle("open");
+  });
+
   $("nav").querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => $("nav").classList.remove("open"));
+    link.addEventListener("click", () => {
+      $("nav").classList.remove("open");
+    });
   });
 
   $("accountBtn").addEventListener("click", async () => {
@@ -409,6 +579,7 @@
     }
 
     const { data } = await supabase.auth.getSession();
+
     if (data.session) {
       await supabase.auth.signOut();
       showToast("You have signed out.");
@@ -431,24 +602,38 @@
 
   [authModal, sellerModal].forEach((modal) => {
     modal.addEventListener("click", (event) => {
-      if (event.target === modal) modal.classList.add("hidden");
+      if (event.target === modal) {
+        modal.classList.add("hidden");
+      }
     });
   });
 
-  $("loginTab").addEventListener("click", () => setAuthMode("login"));
-  $("signupTab").addEventListener("click", () => setAuthMode("signup"));
-  $("sellerAuthBtn").addEventListener("click", () => openAuth("signup"));
+  $("loginTab").addEventListener("click", () => {
+    setAuthMode("login");
+  });
+
+  $("signupTab").addEventListener("click", () => {
+    setAuthMode("signup");
+  });
+
+  $("sellerAuthBtn").addEventListener("click", () => {
+    openAuth("signup");
+  });
+
   $("searchInput").addEventListener("input", loadProducts);
 
   document.querySelectorAll(".category-card").forEach((button) => {
     button.addEventListener("click", () => {
       selectedCategory =
-        selectedCategory === button.dataset.category ? "" : button.dataset.category;
+        selectedCategory === button.dataset.category
+          ? ""
+          : button.dataset.category;
 
       document.querySelectorAll(".category-card").forEach((card) => {
         card.classList.toggle(
           "selected",
-          card.dataset.category === selectedCategory && Boolean(selectedCategory)
+          card.dataset.category === selectedCategory &&
+          Boolean(selectedCategory)
         );
       });
 
@@ -461,25 +646,39 @@
     event.preventDefault();
 
     if (!supabase) {
-      setAuthMessage("The website is not connected. Check the Supabase details in config.js.", true);
+      setAuthMessage(
+        "The website is not connected. Check the Supabase details in config.js.",
+        true
+      );
       return;
     }
 
     const email = $("email").value.trim();
     const password = $("password").value;
     const submit = $("authSubmit");
+
     submit.disabled = true;
-    setAuthMessage(authMode === "login" ? "Signing in…" : "Creating your account…");
+
+    setAuthMessage(
+      authMode === "login"
+        ? "Signing in…"
+        : "Creating your account…"
+    );
 
     try {
       if (authMode === "signup") {
         const fullName = $("fullName").value.trim();
-        if (!fullName) throw new Error("Please enter your full name.");
+
+        if (!fullName) {
+          throw new Error("Please enter your full name.");
+        }
 
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { full_name: fullName } }
+          options: {
+            data: { full_name: fullName }
+          }
         });
 
         if (error) throw error;
@@ -489,34 +688,55 @@
           showToast("Your Noble account has been created.");
           await updateAccountButton(data.session);
         } else {
-          setAuthMessage("Account created. Check your email for the confirmation link.");
+          setAuthMessage(
+            "Account created. Check your email for the confirmation link."
+          );
         }
+
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
+        const { data, error } =
+          await supabase.auth.signInWithPassword({
+            email,
+            password
+          });
 
         if (error) throw error;
+
         authModal.classList.add("hidden");
         showToast("Welcome to Noble Marketplace.");
         await updateAccountButton(data.session);
       }
+
     } catch (error) {
-      setAuthMessage(error?.message || "Something went wrong. Please try again.", true);
+      setAuthMessage(
+        error?.message || "Something went wrong. Please try again.",
+        true
+      );
+
     } finally {
       submit.disabled = false;
     }
   });
 
+  // Allow sellers to select up to five product photos.
+  $("productImage").multiple = true;
+  $("productImage").setAttribute("multiple", "multiple");
+
+  if ($("productImage").previousElementSibling) {
+    $("productImage").previousElementSibling.textContent =
+      "Product photos (select up to 5; JPG, PNG or WebP; max 5 MB each)";
+  }
+
   $("productForm").addEventListener("submit", submitProduct);
 
   if (isConfigured()) {
     supabase = window.supabase.createClient(url, key);
+
     supabase.auth.onAuthStateChange((_event, session) => {
       currentUser = session?.user || null;
       updateAccountButton(session || null);
     });
+
   } else {
     $("productStatus").textContent =
       "Your storefront is ready. Add your Supabase Project URL and Publishable key in config.js to connect accounts and products.";
