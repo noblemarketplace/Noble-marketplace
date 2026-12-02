@@ -15,7 +15,7 @@
   }
 
   function setGallery(urls, title) {
-    const validUrls = urls.filter((url) => typeof url === "string" && /^https?:\\/\\//i.test(url));
+    const validUrls = urls.filter((url) => typeof url === "string" && /^https?:\/\//i.test(url));
     const mainImage = $("detailImage");
     const thumbnails = $("detailThumbnails");
     thumbnails.replaceChildren();
