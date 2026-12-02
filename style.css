@@ -214,3 +214,42 @@ button:disabled{opacity:.6;cursor:not-allowed}
   .product-card-footer{align-items:flex-start;flex-direction:column;gap:7px}
   .back-shop{padding:10px 12px;font-size:11px}
 }
+
+
+/* Stage 3: shopping cart */
+.cart-nav-link{display:inline-flex;align-items:center;gap:8px}
+.cart-nav-link [data-cart-count]{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:var(--lime);color:#102116;font-size:10px;font-weight:800}
+.product-nav-actions{display:flex;align-items:center;gap:10px}
+.add-cart-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:25px 0 12px}
+.add-cart-controls label{display:grid;gap:7px;color:var(--muted);font-size:11px}
+.add-cart-controls input{width:82px;padding:13px;background:#10291e;border:1px solid var(--line);border-radius:8px;color:white}
+.add-cart-controls .primary-btn{border:0;cursor:pointer}
+.cart-action-message{min-height:18px;color:var(--lime);font-size:12px}
+.cart-main h1{font:700 clamp(30px,4vw,42px)/1.15 'Space Grotesk';margin:0}
+.cart-heading{margin:12px 0 28px}
+.cart-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.cart-items{display:grid;gap:13px}
+.cart-item{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:16px;align-items:center;padding:15px;background:#10271d;border:1px solid var(--line);border-radius:12px}
+.cart-item-photo{width:112px;height:105px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:#0a1d15;color:var(--lime);font-size:30px}
+.cart-item-photo img{width:100%;height:100%;object-fit:cover}
+.cart-item-details{min-width:0}
+.cart-item-details h3{margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
+.cart-item-details p{margin:0 0 8px;color:var(--muted);font-size:11px}
+.cart-item-details>strong{color:var(--lime);font-size:14px}
+.cart-item-controls{display:flex;align-items:end;gap:14px;margin-top:12px}
+.cart-item-controls label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.cart-item-controls input{width:68px;padding:8px;background:#071a12;border:1px solid var(--line);border-radius:6px;color:white}
+.cart-remove,.cart-continue{padding:0;background:none;border:0;color:#ffb0b0;font-size:11px;cursor:pointer;text-decoration:underline}
+.cart-line-total{font-size:12px;font-weight:700;white-space:nowrap}
+.cart-summary{padding:22px;background:#10271d;border:1px solid var(--line);border-radius:12px}
+.cart-summary-line{display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cart-summary-line strong{color:var(--lime)}
+.cart-summary-note{font-size:11px;line-height:1.7;color:var(--muted)}
+.cart-summary button:disabled{opacity:.55;cursor:not-allowed}
+.cart-continue{display:block;margin-top:16px;text-align:center;color:#c6ff4d}
+.cart-empty{text-align:center;padding:65px 20px;background:#10271d;border:1px solid var(--line);border-radius:14px}
+.cart-empty-mark{font-size:42px}
+.cart-empty h2{font:600 24px 'Space Grotesk';margin:12px 0 6px}
+.cart-empty .primary-btn{margin-top:14px}
+@media(max-width:800px){.cart-layout{grid-template-columns:1fr}.cart-summary{order:-1}}
+@media(max-width:520px){.product-nav-actions{gap:6px}.cart-item{grid-template-columns:82px minmax(0,1fr);gap:12px}.cart-item-photo{width:82px;height:88px}.cart-line-total{grid-column:2}.cart-item-controls{gap:10px}.cart-summary{padding:18px}}
