@@ -478,15 +478,21 @@ button{cursor:pointer}
    return;
   }
   approvedSellers.forEach(s=>{
+   // Match the approved profile to its seller application using the account ID.
+   // Use the application phone number if the profile phone is empty.
+   const application=applications.find(a=>a.user_id===s.id);
+   const sellerName=s.full_name||application?.full_name||"Seller account";
+   const sellerPhone=s.phone||application?.phone||"Not provided";
+
    const card=document.createElement("article");
    card.className="seller";
    const info=document.createElement("div");
    info.className="seller-details";
    const name=document.createElement("h3");
-   name.textContent=s.full_name||"Seller account";
+   name.textContent=sellerName;
    info.appendChild(name);
    const phone=document.createElement("p");
-   phone.textContent="Phone: "+(s.phone||"Not provided");
+   phone.textContent="Phone: "+sellerPhone;
    info.appendChild(phone);
    const id=document.createElement("p");
    id.textContent="Account ID: "+s.id;
