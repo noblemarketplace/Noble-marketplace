@@ -105,12 +105,19 @@
         const {data,error} = await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});
         if (error) throw error;
         setMessage(data.session ? "Account created successfully. You're signed in." : "Account created. Check your email for a confirmation link.");
-        if (data.session) { authModal.classList.add("hidden"); await updateAccountButton(); }
-      } else {
-        const {error} = await supabase.auth.signInWithPassword({email,password});
-        if (error) throw error;
-        authModal.classList.add("hidden"); showToast("Welcome to Noble Marketplace."); await updateAccountButton();
-      }
+        if (data.session) { authModal.classList.add("hidden"); await } else {
+  const {data, error} = await supabase.auth.signInWithPassword({email,password});
+  if (error) throw error;
+
+  const fullName = data.user?.user_metadata?.full_name || "";
+  const firstName = fullName.trim().split(/\s+/)[0]
+    || data.user?.email?.split("@")[0]
+    || "there";
+
+  authModal.classList.add("hidden");
+  showToast(`Welcome, ${firstName}! 👋`);
+  await updateAccountButton();
+}
     } catch (err) { setMessage(err.message || "Something went wrong. Please try again.", true); }
     finally { $("authSubmit").disabled = false; }
   });
