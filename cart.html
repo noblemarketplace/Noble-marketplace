@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Review your selected products in Noble Marketplace shopping cart.">
+  <meta name="theme-color" content="#081710">
+  <title>Your Cart | Noble Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="detail-page">
+  <header class="topbar">
+    <a class="brand" href="index.html#home" aria-label="Noble Marketplace home">
+      <span class="brand-mark">N</span>
+      <span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
+    </a>
+    <a class="nav-cta cart-nav-link" href="cart.html">Cart <span data-cart-count>0</span></a>
+  </header>
+  <main class="detail-main cart-main">
+    <a class="back-link" href="index.html#shop">← Continue shopping</a>
+    <div class="cart-heading">
+      <div><p class="eyebrow">YOUR NOBLE SELECTION</p><h1>Your shopping cart</h1><p id="cartItemCount" class="muted">0 items</p></div>
+    </div>
+    <section id="cartEmpty" class="cart-empty">
+      <div class="cart-empty-mark">🛒</div>
+      <h2>Your cart is waiting</h2>
+      <p class="muted">Explore the marketplace and add the tech you love.</p>
+      <a class="primary-btn" href="index.html#shop">Explore products →</a>
+    </section>
+    <section id="cartContent" class="cart-layout hidden">
+      <div id="cartItems" class="cart-items"></div>
+      <aside class="cart-summary">
+        <p class="eyebrow">ORDER SUMMARY</p>
+        <div class="cart-summary-line"><span>Subtotal</span><strong id="cartSubtotal">₦0</strong></div>
+        <p class="cart-summary-note">Delivery fees and payment will be added during checkout in the next development stage.</p>
+        <button class="primary-btn full" type="button" disabled>Checkout — coming next</button>
+        <a class="cart-continue" href="index.html#shop">Continue shopping</a>
+      </aside>
+    </section>
+  </main>
+  <footer>
+    <div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div>
+    <p>Discover your next tech find.</p>
+    <p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p>
+  </footer>
+  <script src="cart.js"></script>
+  <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+</html>
