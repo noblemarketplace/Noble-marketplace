@@ -14,7 +14,7 @@
       <span class="brand-mark">N</span>
       <span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
     </a>
-    <a class="nav-cta back-shop" href="index.html#shop">Back to shop</a>
+    <div class="product-nav-actions"><a class="nav-cta cart-nav-link" href="cart.html">Cart <span data-cart-count>0</span></a><a class="nav-cta back-shop" href="index.html#shop">Back to shop</a></div>
   </header>
   <main class="detail-main">
     <a class="back-link" href="index.html#shop">← Back to marketplace</a>
@@ -29,6 +29,8 @@
         <h1 id="detailTitle"></h1>
         <p id="detailPrice" class="detail-price"></p>
         <div class="detail-tags"><span id="detailCondition"></span><span id="detailStock"></span></div>
+        <div id="addCartControls" class="add-cart-controls hidden"><label for="detailQuantity">Quantity</label><input id="detailQuantity" type="number" min="1" value="1" inputmode="numeric"><button id="addToCartBtn" class="primary-btn" type="button">Add to cart →</button></div>
+        <p id="cartActionMessage" class="cart-action-message" role="status"></p>
         <div class="detail-divider"></div>
         <h2>Product description</h2>
         <p id="detailDescription" class="detail-description"></p>
@@ -47,6 +49,7 @@
   </footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <script src="cart.js"></script>
   <script src="product.js"></script>
 </body>
 </html>
