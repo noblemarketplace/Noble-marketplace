@@ -60,8 +60,16 @@
 
     <section id="shop" class="section shop-section">
       <div class="section-heading shop-heading">
-        <div><p class="eyebrow">THE MARKETPLACE</p><h2>Featured products</h2><p class="muted">Browse products currently available on Noble Marketplace.</p></div>
-        <div class="search-wrap"><input id="searchInput" type="search" placeholder="Search products..." aria-label="Search products"></div>
+        <div><p class="eyebrow">THE MARKETPLACE</p><h2>Explore the marketplace</h2><p class="muted">Find the right tech with simple search, filters and product details.</p></div>
+        <div class="shop-tools">
+          <label class="search-field"><span>Search</span><input id="searchInput" type="search" placeholder="Search phones, laptops, accessories..." aria-label="Search products"></label>
+          <div class="filter-row">
+            <label><span>Condition</span><select id="conditionFilter" aria-label="Filter by condition"><option value="">All conditions</option><option value="new">New</option><option value="fairly_used">Fairly used</option></select></label>
+            <label><span>Minimum price (₦)</span><input id="minPriceFilter" type="number" min="0" inputmode="numeric" placeholder="Any"></label>
+            <label><span>Maximum price (₦)</span><input id="maxPriceFilter" type="number" min="0" inputmode="numeric" placeholder="Any"></label>
+            <label><span>Sort by</span><select id="sortFilter" aria-label="Sort products"><option value="newest">Newest</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
+          </div>
+        </div>
       </div>
       <p id="productStatus" class="notice" role="status">Loading available products…</p>
       <div id="productGrid" class="product-grid"></div>
