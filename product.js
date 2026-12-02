@@ -1,0 +1,106 @@
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const formatNaira = (value) => new Intl.NumberFormat("en-NG", {
+    style: "currency", currency: "NGN", maximumFractionDigits: 0
+  }).format(Number(value || 0));
+
+  $("year").textContent = new Date().getFullYear();
+
+  function showError(message) {
+    $("detailStatus").textContent = message;
+    $("detailStatus").classList.remove("hidden");
+    $("productDetail").classList.add("hidden");
+  }
+
+  function setGallery(urls, title) {
+    const validUrls = urls.filter((url) => typeof url === "string" && /^https?:\/\//i.test(url));
+    const mainImage = $("detailImage");
+    const thumbnails = $("detailThumbnails");
+    thumbnails.replaceChildren();
+
+    if (!validUrls.length) {
+      mainImage.removeAttribute("src");
+      mainImage.alt = "No product photo available";
+      $("detailThumbnails").classList.add("hidden");
+      return;
+    }
+
+    mainImage.src = validUrls[0];
+    mainImage.alt = title || "Product photo";
+
+    if (validUrls.length > 1) {
+      $("detailThumbnails").classList.remove("hidden");
+      validUrls.forEach((url, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "detail-thumbnail";
+        if (index === 0) button.classList.add("active");
+        button.setAttribute("aria-label", `Show product photo ${index + 1}`);
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = `${title || "Product"} photo ${index + 1}`;
+        image.loading = "lazy";
+        button.appendChild(image);
+        button.addEventListener("click", () => {
+          mainImage.src = url;
+          thumbnails.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
+          button.classList.add("active");
+        });
+        thumbnails.appendChild(button);
+      });
+    } else {
+      $("detailThumbnails").classList.add("hidden");
+    }
+  }
+
+  async function loadProduct() {
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("id");
+    if (!productId) {
+      showError("This product link is incomplete. Return to the marketplace and choose a product.");
+      return;
+    }
+
+    const url = window.NOBLE_SUPABASE_URL;
+    const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key || !window.supabase || typeof window.supabase.createClient !== "function") {
+      showError("The marketplace connection is unavailable right now. Please try again later.");
+      return;
+    }
+
+    const db = window.supabase.createClient(url, key);
+    const { data: product, error } = await db
+      .from("products")
+      .select("id,title,description,category,condition,price_ngn,stock,image_url,image_urls")
+      .eq("id", productId)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (error || !product) {
+      showError("We couldn't find this active product. It may have been removed or is no longer available.");
+      return;
+    }
+
+    const photos = Array.isArray(product.image_urls) && product.image_urls.length
+      ? product.image_urls
+      : (product.image_url ? [product.image_url] : []);
+
+    $("detailCategory").textContent = product.category || "Noble Marketplace";
+    $("detailTitle").textContent = product.title || "Product details";
+    $("detailPrice").textContent = formatNaira(product.price_ngn);
+    $("detailCondition").textContent = product.condition === "new" ? "Brand new" : "Fairly used";
+    $("detailStock").textContent = Number(product.stock) > 0 ? "In stock" : "Currently unavailable";
+    $("detailDescription").textContent = product.description || "No additional description was provided by the seller.";
+    document.title = `${product.title || "Product"} | Noble Marketplace`;
+    setGallery(photos, product.title);
+
+    $("detailStatus").classList.add("hidden");
+    $("productDetail").classList.remove("hidden");
+  }
+
+  loadProduct().catch(() => {
+    showError("Something went wrong while loading this product. Please try again.");
+  });
+})();

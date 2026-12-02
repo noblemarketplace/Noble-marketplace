@@ -68,87 +68,47 @@
   }
 
   function makeProductCard(product) {
-    const card = document.createElement("article");
-    card.className = "product-card";
+    const card = document.createElement("a");
+    card.className = "product-card product-link";
+    card.href = `product.html?id=${encodeURIComponent(product.id)}`;
+    card.setAttribute("aria-label", `View ${product.title || "product"} details`);
 
     const image = document.createElement("div");
-    image.className = "product-image product-gallery";
-
+    image.className = "product-image";
     const photos = Array.isArray(product.image_urls) && product.image_urls.length
       ? product.image_urls
       : (product.image_url ? [product.image_url] : []);
-
-    let photoIndex = 0;
-
-    const img = document.createElement("img");
-    img.alt = product.title || "Product image";
-    img.loading = "lazy";
-
-    if (photos[0] && /^https?:\/\//i.test(photos[0])) {
-      img.src = photos[0];
+    const photo = photos.find((item) => typeof item === "string" && /^https?:\/\//i.test(item));
+    if (photo) {
+      const img = document.createElement("img");
+      img.src = photo;
+      img.alt = product.title || "Product photo";
+      img.loading = "lazy";
+      image.appendChild(img);
     } else {
       image.textContent = "✧";
     }
 
-    if (photos.length) image.appendChild(img);
-
-    if (photos.length > 1) {
-      const controls = document.createElement("div");
-      controls.className = "gallery-controls";
-
-      const previous = document.createElement("button");
-      previous.type = "button";
-      previous.className = "gallery-arrow";
-      previous.setAttribute("aria-label", "Previous product photo");
-      previous.textContent = "‹";
-
-      const count = document.createElement("span");
-      count.className = "gallery-count";
-      count.textContent = `1 / ${photos.length}`;
-
-      const next = document.createElement("button");
-      next.type = "button";
-      next.className = "gallery-arrow";
-      next.setAttribute("aria-label", "Next product photo");
-      next.textContent = "›";
-
-      const showPhoto = (step) => {
-        photoIndex = (photoIndex + step + photos.length) % photos.length;
-        img.src = photos[photoIndex];
-        count.textContent = `${photoIndex + 1} / ${photos.length}`;
-      };
-
-      previous.addEventListener("click", (event) => {
-        event.stopPropagation();
-        showPhoto(-1);
-      });
-
-      next.addEventListener("click", (event) => {
-        event.stopPropagation();
-        showPhoto(1);
-      });
-
-      controls.append(previous, count, next);
-      image.appendChild(controls);
-    }
-
     const info = document.createElement("div");
     info.className = "product-info";
-
+    const category = document.createElement("span");
+    category.className = "product-category";
+    category.textContent = product.category || "Tech";
     const title = document.createElement("h3");
     title.textContent = product.title || "Untitled product";
-
     const detail = document.createElement("p");
-    detail.textContent =
-      `${product.category || "Tech"} • ${product.condition === "new" ? "New" : "Fairly used"}`;
-
-    const price = document.createElement("div");
+    detail.textContent = product.condition === "new" ? "Brand new" : "Fairly used";
+    const footer = document.createElement("div");
+    footer.className = "product-card-footer";
+    const price = document.createElement("strong");
     price.className = "price";
     price.textContent = formatNaira(product.price_ngn);
-
-    info.append(title, detail, price);
+    const view = document.createElement("span");
+    view.className = "view-product";
+    view.textContent = "View details →";
+    footer.append(price, view);
+    info.append(category, title, detail, footer);
     card.append(image, info);
-
     return card;
   }
 
@@ -163,25 +123,36 @@
       return;
     }
 
-    status.textContent = "Loading available products…";
-
+    status.textContent = "Finding products…";
     let query = supabase
       .from("products")
-      .select("id,title,category,condition,price_ngn,image_url,image_urls")
-      .eq("status", "active")
-      .order("created_at", { ascending: false });
+      .select("id,title,description,category,condition,price_ngn,image_url,image_urls,created_at")
+      .eq("status", "active");
 
-    if (selectedCategory) {
-      query = query.eq("category", selectedCategory);
-    }
+    if (selectedCategory) query = query.eq("category", selectedCategory);
 
     const term = $("searchInput").value.trim();
+    if (term) query = query.ilike("title", `%${term}%`);
 
-    if (term) {
-      query = query.ilike("title", `%${term}%`);
+    const condition = $("conditionFilter").value;
+    if (condition) query = query.eq("condition", condition);
+
+    const minPrice = Number($("minPriceFilter").value);
+    const maxPrice = Number($("maxPriceFilter").value);
+    if ($("minPriceFilter").value !== "" && Number.isFinite(minPrice) && minPrice >= 0) {
+      query = query.gte("price_ngn", minPrice);
+    }
+    if ($("maxPriceFilter").value !== "" && Number.isFinite(maxPrice) && maxPrice >= 0) {
+      query = query.lte("price_ngn", maxPrice);
     }
 
-    const { data, error } = await query.limit(40);
+    const sort = $("sortFilter").value;
+    if (sort === "price_low") query = query.order("price_ngn", { ascending: true });
+    else if (sort === "price_high") query = query.order("price_ngn", { ascending: false });
+    else if (sort === "name") query = query.order("title", { ascending: true });
+    else query = query.order("created_at", { ascending: false });
+
+    const { data, error } = await query.limit(60);
 
     if (error) {
       status.textContent =
@@ -191,16 +162,13 @@
 
     if (!data || data.length === 0) {
       status.textContent =
-        "No active products yet. Products appear here after they are approved.";
+        "No products match those filters. Try changing your search or clearing a filter.";
       return;
     }
 
     status.textContent =
-      `${data.length} product${data.length === 1 ? "" : "s"} available`;
-
-    data.forEach((product) => {
-      grid.appendChild(makeProductCard(product));
-    });
+      `Showing ${data.length} product${data.length === 1 ? "" : "s"}`;
+    data.forEach((product) => grid.appendChild(makeProductCard(product)));
   }
 
   async function updateAccountButton(sessionOverride) {
@@ -620,7 +588,9 @@
     openAuth("signup");
   });
 
-  $("searchInput").addEventListener("input", loadProducts);
+  ["searchInput", "conditionFilter", "minPriceFilter", "maxPriceFilter", "sortFilter"].forEach((id) => {
+    $(id).addEventListener(id === "searchInput" ? "input" : "change", loadProducts);
+  });
 
   document.querySelectorAll(".category-card").forEach((button) => {
     button.addEventListener("click", () => {

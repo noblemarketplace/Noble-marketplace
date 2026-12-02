@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="View product photos, details and pricing on Noble Marketplace.">
+  <meta name="theme-color" content="#081710">
+  <title>Product details | Noble Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="detail-page">
+  <header class="topbar">
+    <a class="brand" href="index.html#home" aria-label="Noble Marketplace home">
+      <span class="brand-mark">N</span>
+      <span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
+    </a>
+    <a class="nav-cta back-shop" href="index.html#shop">Back to shop</a>
+  </header>
+  <main class="detail-main">
+    <a class="back-link" href="index.html#shop">← Back to marketplace</a>
+    <p id="detailStatus" class="notice" role="status">Loading product details…</p>
+    <section id="productDetail" class="product-detail hidden" aria-live="polite">
+      <div class="detail-gallery">
+        <div class="detail-main-image"><img id="detailImage" alt="Product photo"></div>
+        <div id="detailThumbnails" class="detail-thumbnails"></div>
+      </div>
+      <div class="detail-copy">
+        <p id="detailCategory" class="eyebrow"></p>
+        <h1 id="detailTitle"></h1>
+        <p id="detailPrice" class="detail-price"></p>
+        <div class="detail-tags"><span id="detailCondition"></span><span id="detailStock"></span></div>
+        <div class="detail-divider"></div>
+        <h2>Product description</h2>
+        <p id="detailDescription" class="detail-description"></p>
+        <div class="detail-assurance">
+          <strong>Noble Marketplace</strong>
+          <span>Product listings are reviewed before they become visible in the marketplace.</span>
+        </div>
+        <a class="primary-btn detail-back-button" href="index.html#shop">Continue browsing <span>→</span></a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div>
+    <p>Discover your next tech find.</p>
+    <p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="product.js"></script>
+</body>
+</html>
