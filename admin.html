@@ -6,57 +6,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b100e">
 <title>Noble Marketplace | Admin</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-
 <style>
-:root {
-  --bg:#0b100e;
-  --panel:#121a16;
-  --panel2:#18231d;
-  --line:#26352c;
-  --green:#19bd75;
-  --green2:#0d8b55;
-  --white:#f3f8f4;
-  --muted:#8c9b91;
-  --red:#ed626b;
-  --gold:#e6b75c;
-}
+:root{--bg:#0b100e;--panel:#121a16;--panel2:#18231d;--line:#26352c;--green:#19bd75;--white:#f3f8f4;--muted:#8c9b91;--red:#ed626b;--gold:#e6b75c}
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--white);
-  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-}
-button,input{font:inherit}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-#loginScreen{
-  min-height:100vh;display:grid;place-items:center;padding:22px;
-  background:radial-gradient(ellipse at top,#163c2a 0%,#0b100e 60%);
-}
-.login-card{
-  width:100%;max-width:410px;background:#111a15;
-  border:1px solid var(--line);border-radius:22px;padding:30px;
-  box-shadow:0 25px 90px #0008;
-}
-.logo{
-  width:48px;height:48px;border-radius:15px;
-  display:grid;place-items:center;background:var(--green);
-  color:#06140d;font-weight:900;font-size:22px;
-}
+#loginScreen{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at top,#163c2a,#0b100e 60%)}
+.login-card{width:100%;max-width:410px;background:#111a15;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 25px 90px #0008}
+.logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--green);color:#06140d;font-weight:900;font-size:22px}
 .brand{font-size:23px;font-weight:800;letter-spacing:-1px;margin-top:20px}
 .brand span{color:var(--green)}
 .sub{color:var(--muted);font-size:13px;line-height:1.6}
-.field{
-  width:100%;padding:14px;background:#0b120e;border:1px solid var(--line);
-  border-radius:10px;color:white;margin-top:12px;outline:none;
-}
+.field{width:100%;padding:14px;background:#0b120e;border:1px solid var(--line);border-radius:10px;color:white;margin-top:12px;outline:none}
 .field:focus{border-color:var(--green)}
-.btn{
-  border:0;border-radius:10px;padding:12px 16px;font-weight:750;
-  transition:.2s;
-}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:750;transition:.2s}
 .btn-green{background:var(--green);color:#062013}
 .btn-green:hover{background:#35d88e}
 .btn-dark{background:var(--panel2);color:white;border:1px solid var(--line)}
@@ -65,21 +32,13 @@ button{cursor:pointer}
 .full{width:100%;margin-top:16px}
 #loginMessage,.message{font-size:13px;color:var(--green);margin-top:12px}
 .layout{min-height:100vh;display:flex}
-.sidebar{
-  width:245px;flex-shrink:0;background:#0e1511;
-  border-right:1px solid var(--line);padding:25px 17px;
-  display:flex;flex-direction:column;
-}
+.sidebar{width:245px;flex-shrink:0;background:#0e1511;border-right:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column}
 .side-brand{display:flex;align-items:center;gap:12px;padding:0 8px 30px}
 .side-brand .logo{width:40px;height:40px}
 .side-brand strong{font-size:17px}
 .side-brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}
-.nav-label{font-size:10px;color:#64756a;letter-spacing:1.8px;padding:12px 12px}
-.nav-btn{
-  width:100%;display:flex;align-items:center;gap:12px;
-  padding:13px 12px;background:transparent;border:0;
-  border-radius:9px;color:#9aaba0;text-align:left;margin:3px 0;
-}
+.nav-label{font-size:10px;color:#64756a;letter-spacing:1.8px;padding:12px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;background:transparent;border:0;border-radius:9px;color:#9aaba0;text-align:left;margin:3px 0}
 .nav-btn.active{background:#173a29;color:#5ce5a2}
 .nav-btn:hover{background:#17251d;color:white}
 .nav-icon{width:20px;text-align:center;font-size:17px}
@@ -90,15 +49,9 @@ button{cursor:pointer}
 .topbar h1{font-size:27px;letter-spacing:-1px;margin:0}
 .topbar p{font-size:13px;color:var(--muted);margin:7px 0 0}
 .top-actions{display:flex;gap:10px;align-items:center}
-.live{
-  color:#5ce5a2;background:#123322;border:1px solid #24583b;
-  border-radius:30px;padding:8px 12px;font-size:11px;font-weight:700;
-}
+.live{color:#5ce5a2;background:#123322;border:1px solid #24583b;border-radius:30px;padding:8px 12px;font-size:11px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
-.stat{
-  padding:20px;background:linear-gradient(145deg,#17231c,#111813);
-  border:1px solid var(--line);border-radius:15px;min-width:0;
-}
+.stat{padding:20px;background:linear-gradient(145deg,#17231c,#111813);border:1px solid var(--line);border-radius:15px;min-width:0}
 .stat-top{display:flex;justify-content:space-between;align-items:center}
 .stat-icon{width:35px;height:35px;border-radius:10px;background:#20372a;display:grid;place-items:center}
 .stat small{color:var(--muted);font-size:12px}
@@ -107,74 +60,56 @@ button{cursor:pointer}
 .section{margin-top:28px}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
 .section-head h2{font-size:17px;margin:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:18px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}
 .search{flex:1;min-width:180px}
-.search input,.filter{
-  background:#0b120e;color:white;border:1px solid var(--line);
-  border-radius:9px;padding:11px 13px;outline:none;
-}
+.search input,.filter{background:#0b120e;color:white;border:1px solid var(--line);border-radius:9px;padding:11px 13px;outline:none}
 .filter{min-width:130px}
-.product-list{display:grid;gap:12px}
-.product{
-  display:grid;grid-template-columns:100px minmax(0,1fr) auto;
-  gap:16px;padding:14px;background:#111914;
-  border:1px solid var(--line);border-radius:12px;align-items:center;
-}
-.product-image{
-  width:100px;height:100px;object-fit:cover;
-  border-radius:9px;background:#202a23;
-}
-.product h3{font-size:15px;margin:0 0 7px}
-.product p{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.5}
+.product-list,.seller-list{display:grid;gap:12px}
+.product,.seller{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:16px;padding:14px;background:#111914;border:1px solid var(--line);border-radius:12px;align-items:center}
+.product-image{width:100px;height:100px;object-fit:cover;border-radius:9px;background:#202a23}
+.product h3,.seller h3{font-size:15px;margin:0 0 7px;overflow-wrap:anywhere}
+.product p,.seller p{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.5;overflow-wrap:anywhere}
 .price{color:#60dfa0!important;font-weight:800;font-size:14px!important}
-.status{
-  display:inline-block;border-radius:30px;padding:5px 9px;
-  font-size:10px;font-weight:800;text-transform:uppercase;
-  background:#3c3020;color:var(--gold);
-}
-.status.active{background:#143c29;color:#65e5a2}
+.status{display:inline-block;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800;text-transform:uppercase;background:#3c3020;color:var(--gold)}
+.status.active,.status.approved{background:#143c29;color:#65e5a2}
 .status.rejected{background:#402126;color:#ff8991}
-.product-actions{display:flex;flex-direction:column;gap:7px;min-width:105px}
-.product-actions button{font-size:11px;padding:10px 12px}
-.empty{text-align:center;padding:45px 15px;color:var(--muted)}
+.product-actions,.seller-actions{display:flex;flex-direction:column;gap:7px;min-width:105px}
+.product-actions button,.seller-actions button{font-size:11px;padding:10px 12px}
+.empty{text-align:center;padding:35px 15px;color:var(--muted)}
 .empty strong{display:block;color:white;margin-bottom:7px}
 .footer-note{font-size:11px;color:#718078;margin-top:20px}
-.mobile-menu{display:none}
 .gallery{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .gallery img{width:38px;height:38px;object-fit:cover;border-radius:6px}
-@media(max-width:1000px){
- .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .sidebar{width:210px}
- .main{padding:24px}
-}
+.seller{grid-template-columns:minmax(0,1fr) auto}
+.seller-details{min-width:0}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{width:210px}.main{padding:24px}}
 @media(max-width:700px){
- .layout{display:block}
- .sidebar{
-   width:100%;height:auto;padding:12px 14px;
-   border-right:0;border-bottom:1px solid var(--line);
- }
- .side-brand{padding:0}
- .side-brand .logo{width:35px;height:35px}
- .nav-label,.side-bottom{display:none}
- .nav-list{display:flex;overflow-x:auto;gap:5px;margin-top:12px}
- .nav-btn{width:auto;white-space:nowrap;padding:10px;font-size:12px}
- .main{padding:22px 15px 40px}
- .topbar h1{font-size:22px}
- .live{display:none}
- .product{grid-template-columns:75px minmax(0,1fr);gap:11px}
- .product-image{width:75px;height:85px}
- .product-actions{grid-column:1/-1;flex-direction:row}
- .product-actions button{flex:1}
- .grid{gap:9px}
- .stat{padding:14px}
- .stat h2{font-size:24px}
- .stat small{font-size:11px}
- .panel{padding:14px}
+.layout{display:block}
+.sidebar{width:100%;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}
+.side-brand{padding:0}
+.side-brand .logo{width:35px;height:35px}
+.nav-label,.side-bottom{display:none}
+.nav-list{display:flex;overflow-x:auto;gap:5px;margin-top:12px}
+.nav-btn{width:auto;white-space:nowrap;padding:10px;font-size:12px}
+.main{padding:22px 15px 40px}
+.topbar h1{font-size:22px}
+.live{display:none}
+.product{grid-template-columns:75px minmax(0,1fr);gap:11px}
+.product-image{width:75px;height:85px}
+.product-actions{grid-column:1/-1;flex-direction:row}
+.product-actions button{flex:1}
+.seller{grid-template-columns:minmax(0,1fr)}
+.seller-actions{flex-direction:row}
+.seller-actions button{flex:1}
+.grid{gap:9px}
+.stat{padding:14px}
+.stat h2{font-size:24px}
+.stat small{font-size:11px}
+.panel{padding:14px}
 }
 </style>
 </head>
-
 <body>
 
 <section id="loginScreen">
@@ -196,13 +131,12 @@ button{cursor:pointer}
    <div class="logo">N</div>
    <div><strong>NOBLE MARKETPLACE</strong><small>ADMINISTRATION</small></div>
   </div>
-
   <div class="nav-label">WORKSPACE</div>
   <div class="nav-list">
    <button class="nav-btn active" data-view="overview"><span class="nav-icon">▦</span> Overview</button>
    <button class="nav-btn" data-view="products"><span class="nav-icon">◇</span> Product review</button>
+   <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
   </div>
-
   <div class="side-bottom">
    <div class="admin-mini" id="adminEmail"></div>
    <button class="nav-btn" id="logoutButton"><span class="nav-icon">↪</span> Sign out</button>
@@ -223,47 +157,22 @@ button{cursor:pointer}
 
   <section id="overviewView">
    <div class="grid">
-    <div class="stat">
-     <div class="stat-top"><small>Total listings</small><span class="stat-icon">▣</span></div>
-     <h2 id="totalCount">—</h2><div class="stat-foot">All marketplace products</div>
-    </div>
-    <div class="stat">
-     <div class="stat-top"><small>Pending review</small><span class="stat-icon">◷</span></div>
-     <h2 id="pendingCount">—</h2><div class="stat-foot">Awaiting your decision</div>
-    </div>
-    <div class="stat">
-     <div class="stat-top"><small>Live products</small><span class="stat-icon">↗</span></div>
-     <h2 id="activeCount">—</h2><div class="stat-foot">Visible to customers</div>
-    </div>
-    <div class="stat">
-     <div class="stat-top"><small>Rejected</small><span class="stat-icon">⊘</span></div>
-     <h2 id="rejectedCount">—</h2><div class="stat-foot">Listings not approved</div>
-    </div>
+    <div class="stat"><div class="stat-top"><small>Total listings</small><span class="stat-icon">▣</span></div><h2 id="totalCount">—</h2><div class="stat-foot">All marketplace products</div></div>
+    <div class="stat"><div class="stat-top"><small>Pending review</small><span class="stat-icon">◷</span></div><h2 id="pendingCount">—</h2><div class="stat-foot">Awaiting your decision</div></div>
+    <div class="stat"><div class="stat-top"><small>Live products</small><span class="stat-icon">↗</span></div><h2 id="activeCount">—</h2><div class="stat-foot">Visible to customers</div></div>
+    <div class="stat"><div class="stat-top"><small>Rejected</small><span class="stat-icon">⊘</span></div><h2 id="rejectedCount">—</h2><div class="stat-foot">Listings not approved</div></div>
    </div>
-
    <div class="section">
-    <div class="section-head">
-     <h2>Needs your attention</h2>
-     <button class="btn btn-dark" id="viewPendingButton">Review products →</button>
-    </div>
-    <div class="panel">
-     <div id="recentPending" class="product-list">
-      <div class="empty">Loading your marketplace...</div>
-     </div>
-    </div>
+    <div class="section-head"><h2>Needs your attention</h2><button class="btn btn-dark" id="viewPendingButton">Review products →</button></div>
+    <div class="panel"><div id="recentPending" class="product-list"><div class="empty">Loading your marketplace...</div></div></div>
    </div>
   </section>
 
   <section id="productsView" class="hidden">
    <div class="panel">
-    <div class="section-head">
-     <h2>Marketplace listings</h2>
-     <span class="sub" id="resultCount"></span>
-    </div>
+    <div class="section-head"><h2>Marketplace listings</h2><span class="sub" id="resultCount"></span></div>
     <div class="toolbar">
-     <div class="search">
-      <input id="searchInput" class="field" style="margin:0" placeholder="Search products or sellers...">
-     </div>
+     <div class="search"><input id="searchInput" class="field" style="margin:0" placeholder="Search products or sellers..."></div>
      <select id="statusFilter" class="filter">
       <option value="all">All statuses</option>
       <option value="pending">Pending</option>
@@ -271,9 +180,27 @@ button{cursor:pointer}
       <option value="rejected">Rejected</option>
      </select>
     </div>
-    <div id="productList" class="product-list">
-     <div class="empty">Loading products...</div>
+    <div id="productList" class="product-list"><div class="empty">Loading products...</div></div>
+   </div>
+  </section>
+
+  <section id="sellersView" class="hidden">
+   <div class="panel">
+    <div class="section-head"><h2>Seller applications</h2><span class="sub" id="applicationCount"></span></div>
+    <div class="toolbar">
+     <div class="search"><input id="sellerSearch" class="field" style="margin:0" placeholder="Search applicants or businesses..."></div>
+     <select id="applicationFilter" class="filter">
+      <option value="all">All applications</option>
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+     </select>
     </div>
+    <div id="applicationList" class="seller-list"><div class="empty">Loading seller applications...</div></div>
+   </div>
+   <div class="panel">
+    <div class="section-head"><h2>Approved seller accounts</h2><span class="sub" id="approvedSellerCount"></span></div>
+    <div id="approvedSellerList" class="seller-list"><div class="empty">Loading approved sellers...</div></div>
    </div>
   </section>
 
@@ -289,6 +216,8 @@ button{cursor:pointer}
  const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
  let db = null;
  let products = [];
+ let applications = [];
+ let approvedSellers = [];
  let busy = false;
 
  function message(text,error=false){
@@ -307,9 +236,8 @@ button{cursor:pointer}
   return "₦"+Number(value||0).toLocaleString("en-NG");
  }
  function safeStatus(status){
-  return ["pending","active","rejected"].includes(status)?status:"unknown";
+  return ["pending","active","rejected","approved"].includes(status)?status:"unknown";
  }
-
  async function verifyAdmin(){
   const {data,error}=await db.rpc("is_noble_admin");
   if(error || data!==true){
@@ -329,17 +257,41 @@ button{cursor:pointer}
    .select("id,seller_id,title,description,category,condition,price_ngn,stock,image_url,image_urls,status,created_at")
    .order("created_at",{ascending:false});
   busy=false;
-
   if(error){
    message("Could not load products: "+error.message,true);
    return;
   }
-
   products=data||[];
   updateStats();
   renderProducts();
   renderRecent();
-  message("Marketplace data updated successfully.");
+  message("Marketplace products updated.");
+ }
+
+ async function loadSellers(){
+  message("Refreshing seller information...");
+  const [appResult,profileResult]=await Promise.all([
+   db.from("seller_applications")
+    .select("id,user_id,full_name,phone,business_name,business_description,status,created_at")
+    .order("created_at",{ascending:false}),
+   db.from("profiles")
+    .select("id,full_name,phone,role,seller_status,created_at")
+    .eq("role","seller")
+    .order("created_at",{ascending:false})
+  ]);
+  if(appResult.error){
+   message("Could not load applications: "+appResult.error.message,true);
+   return;
+  }
+  if(profileResult.error){
+   message("Could not load seller profiles: "+profileResult.error.message,true);
+   return;
+  }
+  applications=appResult.data||[];
+  approvedSellers=profileResult.data||[];
+  renderApplications();
+  renderApprovedSellers();
+  message("Seller information updated.");
  }
 
  function updateStats(){
@@ -352,10 +304,7 @@ button{cursor:pointer}
  function makeProductCard(p){
   const card=document.createElement("article");
   card.className="product";
-
-  const images=Array.isArray(p.image_urls)&&p.image_urls.length
-   ?p.image_urls:(p.image_url?[p.image_url]:[]);
-
+  const images=Array.isArray(p.image_urls)&&p.image_urls.length?p.image_urls:(p.image_url?[p.image_url]:[]);
   const img=document.createElement("img");
   img.className="product-image";
   img.alt=p.title||"Product";
@@ -367,20 +316,16 @@ button{cursor:pointer}
   const title=document.createElement("h3");
   title.textContent=p.title||"Untitled product";
   info.appendChild(title);
-
   const price=document.createElement("p");
   price.className="price";
   price.textContent=money(p.price_ngn);
   info.appendChild(price);
-
   const details=document.createElement("p");
   details.textContent=(p.category||"Uncategorized")+" · "+(p.condition||"Condition not specified")+" · Stock: "+(p.stock??0);
   info.appendChild(details);
-
   const seller=document.createElement("p");
   seller.textContent="Seller ID: "+(p.seller_id||"Unknown");
   info.appendChild(seller);
-
   const status=document.createElement("span");
   status.className="status "+safeStatus(p.status);
   status.textContent=safeStatus(p.status);
@@ -397,19 +342,16 @@ button{cursor:pointer}
    });
    info.appendChild(gallery);
   }
-
   card.appendChild(info);
 
   const actions=document.createElement("div");
   actions.className="product-actions";
-
   if(p.status==="pending"){
    const approve=document.createElement("button");
    approve.className="btn btn-green";
    approve.textContent="✓ Approve";
    approve.addEventListener("click",()=>updateProduct(p.id,"active"));
    actions.appendChild(approve);
-
    const reject=document.createElement("button");
    reject.className="btn btn-red";
    reject.textContent="✕ Reject";
@@ -433,10 +375,8 @@ button{cursor:pointer}
    const text=[p.title,p.category,p.description,p.seller_id].join(" ").toLowerCase();
    return matchesStatus&&text.includes(query);
   });
-
   $("productList").innerHTML="";
   $("resultCount").textContent=list.length+" results";
-
   if(!list.length){
    const empty=document.createElement("div");
    empty.className="empty";
@@ -473,17 +413,124 @@ button{cursor:pointer}
   await loadProducts();
  }
 
+ function renderApplications(){
+  const query=$("sellerSearch").value.toLowerCase().trim();
+  const filter=$("applicationFilter").value;
+  const list=applications.filter(a=>{
+   const status=(a.status||"pending").toLowerCase();
+   const matchesStatus=filter==="all"||status===filter;
+   const text=[a.full_name,a.phone,a.business_name,a.business_description,a.user_id].join(" ").toLowerCase();
+   return matchesStatus&&text.includes(query);
+  });
+  $("applicationList").innerHTML="";
+  $("applicationCount").textContent=list.length+" applications";
+  if(!list.length){
+   $("applicationList").innerHTML='<div class="empty"><strong>No applications found</strong>There are no matching seller applications.</div>';
+   return;
+  }
+  list.forEach(a=>{
+   const card=document.createElement("article");
+   card.className="seller";
+   const info=document.createElement("div");
+   info.className="seller-details";
+   const name=document.createElement("h3");
+   name.textContent=a.business_name||a.full_name||"Seller application";
+   info.appendChild(name);
+   const person=document.createElement("p");
+   person.textContent="Applicant: "+(a.full_name||"Not provided")+" · Phone: "+(a.phone||"Not provided");
+   info.appendChild(person);
+   const description=document.createElement("p");
+   description.textContent=a.business_description||"No business description provided.";
+   info.appendChild(description);
+   const user=document.createElement("p");
+   user.textContent="Account ID: "+(a.user_id||"Unknown");
+   info.appendChild(user);
+   const status=document.createElement("span");
+   status.className="status "+safeStatus(a.status||"pending");
+   status.textContent=a.status||"pending";
+   info.appendChild(status);
+   card.appendChild(info);
+
+   const actions=document.createElement("div");
+   actions.className="seller-actions";
+   if((a.status||"pending")==="pending"){
+    const approve=document.createElement("button");
+    approve.className="btn btn-green";
+    approve.textContent="✓ Approve";
+    approve.addEventListener("click",()=>updateApplication(a.id,"approved"));
+    actions.appendChild(approve);
+    const reject=document.createElement("button");
+    reject.className="btn btn-red";
+    reject.textContent="✕ Reject";
+    reject.addEventListener("click",()=>updateApplication(a.id,"rejected"));
+    actions.appendChild(reject);
+   }
+   card.appendChild(actions);
+   $("applicationList").appendChild(card);
+  });
+ }
+
+ function renderApprovedSellers(){
+  $("approvedSellerList").innerHTML="";
+  $("approvedSellerCount").textContent=approvedSellers.length+" sellers";
+  if(!approvedSellers.length){
+   $("approvedSellerList").innerHTML='<div class="empty"><strong>No approved seller accounts found</strong>Approved seller profiles will appear here.</div>';
+   return;
+  }
+  approvedSellers.forEach(s=>{
+   const card=document.createElement("article");
+   card.className="seller";
+   const info=document.createElement("div");
+   info.className="seller-details";
+   const name=document.createElement("h3");
+   name.textContent=s.full_name||"Seller account";
+   info.appendChild(name);
+   const phone=document.createElement("p");
+   phone.textContent="Phone: "+(s.phone||"Not provided");
+   info.appendChild(phone);
+   const id=document.createElement("p");
+   id.textContent="Account ID: "+s.id;
+   info.appendChild(id);
+   const status=document.createElement("span");
+   status.className="status approved";
+   status.textContent="Approved seller";
+   info.appendChild(status);
+   card.appendChild(info);
+   $("approvedSellerList").appendChild(card);
+  });
+ }
+
+ async function updateApplication(id,status){
+  const action=status==="approved"?"approve":"reject";
+  if(!confirm("Are you sure you want to "+action+" this seller application?"))return;
+  message("Updating seller application...");
+  const {error}=await db.rpc("admin_update_seller_application",{
+   p_application_id:id,
+   p_status:status
+  });
+  if(error){
+   message("Could not update seller application: "+error.message,true);
+   return;
+  }
+  message("Seller application "+action+"d successfully.");
+  await loadSellers();
+ }
+
  function navigate(view){
-  const overview=view==="overview";
-  $("overviewView").classList.toggle("hidden",!overview);
-  $("productsView").classList.toggle("hidden",overview);
-  $("pageTitle").textContent=overview?"Overview":"Product review";
-  $("pageSubtitle").textContent=overview
-   ?"Welcome to your Noble Marketplace command centre."
-   :"Review listings and manage what appears in your marketplace.";
+  const views=["overview","products","sellers"];
+  views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
+  const titles={
+   overview:["Overview","Welcome to your Noble Marketplace command centre."],
+   products:["Product review","Review listings and manage what appears in your marketplace."],
+   sellers:["Seller management","Review seller applications and view approved seller accounts."]
+  };
+  $("pageTitle").textContent=titles[view][0];
+  $("pageSubtitle").textContent=titles[view][1];
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
    btn.classList.toggle("active",btn.dataset.view===view);
   });
+  if(view==="sellers")loadSellers();
+  if(view==="products")renderProducts();
  }
 
  async function signIn(){
@@ -511,8 +558,15 @@ button{cursor:pointer}
  async function logout(){
   await db.auth.signOut();
   products=[];
+  applications=[];
+  approvedSellers=[];
   showApp(false);
   loginMessage("You have signed out.");
+ }
+
+ async function refreshAll(){
+  await loadProducts();
+  await loadSellers();
  }
 
  async function start(){
@@ -521,18 +575,18 @@ button{cursor:pointer}
    return;
   }
   db=window.supabase.createClient(url,key);
-
   $("loginButton").addEventListener("click",signIn);
   $("logoutButton").addEventListener("click",logout);
-  $("refreshButton").addEventListener("click",loadProducts);
+  $("refreshButton").addEventListener("click",refreshAll);
   $("viewPendingButton").addEventListener("click",()=>navigate("products"));
   $("searchInput").addEventListener("input",renderProducts);
   $("statusFilter").addEventListener("change",renderProducts);
+  $("sellerSearch").addEventListener("input",renderApplications);
+  $("applicationFilter").addEventListener("change",renderApplications);
 
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
    btn.addEventListener("click",()=>navigate(btn.dataset.view));
   });
-
   $("password").addEventListener("keydown",e=>{
    if(e.key==="Enter")signIn();
   });
@@ -545,7 +599,6 @@ button{cursor:pointer}
     await loadProducts();
    }
   }
-
   db.auth.onAuthStateChange((event,session)=>{
    if(event==="SIGNED_OUT"||!session)showApp(false);
   });
