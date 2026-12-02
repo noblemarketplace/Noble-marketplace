@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="description" content="Discover phones, accessories, computers, and gaming gear at Noble Marketplace.">
+
+  <title>Noble Marketplace</title>
+
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+  <header class="topbar">
+
+    <a class="brand" href="#home" aria-label="Noble Marketplace home">
+
+      <span class="brand-mark">N</span>
+
+      <span>
+
+        NOBLE MARKETPLACE
+
+        <small>TECH • GADGETS • GEAR</small>
+
+      </span>
+
+    </a>
+
+    <button id="menuBtn" class="menu-btn" type="button" aria-label="Open navigation">☰</button>
+
+    <nav id="nav" aria-label="Main navigation">
+
+      <a href="#home">Home</a>
+
+      <a href="#categories">Categories</a>
+
+      <a href="#shop">Shop</a>
+
+      <button id="sellerBtn" class="nav-cta" type="button">Sell on Noble</button>
+
+      <button id="accountBtn" class="nav-cta" type="button">Sign in</button>
+
+    </nav>
+
+  </header>
+
+  <main>
+
+    <section id="home" class="hero">
+
+      <div class="hero-content">
+
+        <p class="eyebrow">YOUR TECH MARKETPLACE</p>
+
+        <h1>Find your next<br><span>favorite tech.</span></h1>
+
+        <p class="hero-text">
+
+          Shop phones, accessories, computers, and gaming gear in one place.
+
+          Discover great finds from sellers on Noble Marketplace.
+
+        </p>
+
+        <a class="primary-btn" href="#shop">Explore marketplace <span>→</span></a>
+
+        <p class="hero-note"><span class="pulse"></span>Discover tech. Shop with confidence.</p>
+
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+
+        <div class="glow"></div>
+
+        <div class="device tablet">
+
+          <div class="tablet-screen"></div>
+
+        </div>
+
+        <div class="device phone">
+
+          <div class="camera"></div>
+
+          <div class="screen-shine"></div>
+
+        </div>
+
+        <div class="float-tag">YOUR NEXT TECH FIND</div>
+
+      </div>
+
+    </section>
+
+    <section class="trust-strip" aria-label="Marketplace highlights">
+
+      <div><strong>01</strong><span>Phones & accessories</span></div>
+
+      <div><strong>02</strong><span>Computers & tech</span></div>
+
+      <div><strong>03</strong><span>Gaming gear</span></div>
+
+    </section>
+
+    <section id="categories" class="section">
+
+      <div class="section-heading">
+
+        <div>
+
+          <p class="eyebrow">BROWSE BY CATEGORY</p>
+
+          <h2>What are you looking for?</h2>
+
+        </div>
+
+      </div>
+
+      <div class="category-grid">
+
+        <button class="category-card" type="button" data-category="Phones">
+
+          <span>▯</span>
+
+          <b>Phones</b>
+
+          <small>New and fairly used devices</small>
+
+        </button>
+
+        <button class="category-card" type="button" data-category="Accessories">
+
+          <span>⌁</span>
+
+          <b>Accessories</b>
+
+          <small>Chargers, cases, and more</small>
+
+        </button>
+
+        <button class="category-card" type="button" data-category="Computers">
+
+          <span>▣</span>
+
+          <b>Computers</b>
+
+          <small>Laptops and computer gear</small>
+
+        </button>
+
+        <button class="category-card" type="button" data-category="Gaming">
+
+          <span>⌘</span>
+
+          <b>Gaming</b>
+
+          <small>Gaming accessories and gear</small>
+
+        </button>
+
+      </div>
+
+    </section>
+
+    <section id="shop" class="section shop-section">
+
+      <div class="section-heading shop-heading">
+
+        <div>
+
+          <p class="eyebrow">THE MARKETPLACE</p>
+
+          <h2>Featured products</h2>
+
+          <p class="muted">Browse products currently available on Noble Marketplace.</p>
+
+        </div>
+
+        <div class="search-wrap">
+
+          <input
+
+            id="searchInput"
+
+            type="search"
+
+            placeholder="Search products..."
+
+            aria-label="Search products"
+
+          >
+
+        </div>
+
+      </div>
+
+      <p id="productStatus" class="notice" role="status">
+
+        Loading available products…
+
+      </p>
+
+      <div id="productGrid" class="product-grid"></div>
+
+    </section>
+
+    <section class="seller-banner">
+
+      <div>
+
+        <p class="eyebrow">GROW WITH NOBLE</p>
+
+        <h2>Have tech to sell?</h2>
+
+        <p>
+
+          Apply to become a seller on Noble Marketplace. Applications are reviewed
+
+          before sellers can publish products.
+
+        </p>
+
+      </div>
+
+      <button class="light-btn" type="button" onclick="document.getElementById('sellerModal').classList.remove('hidden')">
+
+        Apply to sell <span>→</span>
+
+      </button>
+
+    </section>
+
+  </main>
+
+  <footer>
+
+    <div class="brand footer-brand">
+
+      <span class="brand-mark">N</span>
+
+      <span>
+
+        NOBLE MARKETPLACE
+
+        <small>TECH • GADGETS • GEAR</small>
+
+      </span>
+
+    </div>
+
+    <p>Discover your next tech find.</p>
+
+    <p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p>
+
+  </footer>
+
+  <!-- Sign-in / create-account modal -->
+
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+
+    <div class="modal-card">
+
+      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
+
+      <p class="eyebrow">NOBLE ACCOUNT</p>
+
+      <h2 id="authTitle">Welcome back</h2>
+
+      <div class="tabs">
+
+        <button id="loginTab" class="tab active" type="button">Sign in</button>
+
+        <button id="signupTab" class="tab" type="button">Create account</button>
+
+      </div>
+
+      <form id="authForm">
+
+        <label id="nameLabel" class="hidden" for="fullName">
+
+          Full name
+
+          <input id="fullName" name="full_name" type="text" autocomplete="name">
+
+        </label>
+
+        <label for="email">
+
+          Email address
+
+          <input id="email" name="email" type="email" autocomplete="email" required>
+
+        </label>
+
+        <label for="password">
+
+          Password
+
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+        </label>
+
+        <button id="authSubmit" class="primary-btn full" type="submit">
+
+          Sign in <span>→</span>
+
+        </button>
+
+      </form>
+
+      <p id="authMessage" class="form-message" role="status"></p>
+
+    </div>
+
+  </div>
+
+  <!-- Seller application modal -->
+
+  <div id="sellerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sellerTitle">
+
+    <div class="modal-card">
+
+      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
+
+      <p class="eyebrow">SELL ON NOBLE</p>
+
+      <h2 id="sellerTitle">Seller application</h2>
+
+      <p id="sellerMessage" class="muted">
+
+        Sign in to submit your application. Applications are reviewed before sellers can publish products.
+
+      </p>
+
+      <form id="sellerApplicationForm" class="hidden">
+
+        <label for="sellerFullName">Full name</label>
+
+        <input
+
+          id="sellerFullName"
+
+          name="full_name"
+
+          type="text"
+
+          autocomplete="name"
+
+          required
+
+        >
+
+        <label for="sellerPhone">Phone number</label>
+
+        <input
+
+          id="sellerPhone"
+
+          name="phone"
+
+          type="tel"
+
+          autocomplete="tel"
+
+          required
+
+        >
+
+        <label for="sellerBusinessName">Business name (optional)</label>
+
+        <input
+
+          id="sellerBusinessName"
+
+          name="business_name"
+
+          type="text"
+
+        >
+
+        <label for="sellerBusinessDescription">What do you plan to sell? (optional)</label>
+
+        <textarea
+
+          id="sellerBusinessDescription"
+
+          name="business_description"
+
+          rows="3"
+
+        ></textarea>
+
+        <button id="sellerSubmit" class="primary-btn full" type="submit">
+
+          Submit application <span>→</span>
+
+        </button>
+
+      </form>
+
+      <button id="sellerAuthBtn" class="primary-btn full" type="button">
+
+        Sign in / Create account <span>→</span>
+
+      </button>
+
+      <p class="fine-print">
+
+        Submitting an application does not approve your seller account or enable product uploads.
+
+        Never share your password or private verification documents in public messages.
+
+      </p>
+
+    </div>
+
+  </div>
+
+  <div id="cartToast" class="toast hidden" role="status"></div>
+
+  <!-- Keep these scripts in this order. -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script src="config.js"></script>
+
+  <script src="script.js"></script>
+
+</body>
+
+</html>
