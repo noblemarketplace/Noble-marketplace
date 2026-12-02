@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Enter your delivery details for your Noble Marketplace order.">
+  <meta name="theme-color" content="#081710">
+  <title>Checkout | Noble Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="checkout.css">
+</head>
+<body class="detail-page">
+  <header class="topbar">
+    <a class="brand" href="index.html#home" aria-label="Noble Marketplace home">
+      <span class="brand-mark">N</span>
+      <span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
+    </a>
+    <a class="nav-cta cart-nav-link" href="cart.html">Cart <span data-cart-count>0</span></a>
+  </header>
+
+  <main class="detail-main checkout-main">
+    <a class="back-link" href="cart.html">← Back to cart</a>
+    <div class="checkout-heading">
+      <p class="eyebrow">NOBLE MARKETPLACE</p>
+      <h1>Checkout</h1>
+      <p class="muted">Enter where you'd like your order delivered.</p>
+    </div>
+
+    <div id="checkoutEmpty" class="checkout-empty hidden">
+      <h2>Your cart is empty</h2>
+      <p class="muted">Add a product before continuing to checkout.</p>
+      <a class="primary-btn" href="index.html#shop">Explore products →</a>
+    </div>
+
+    <div id="checkoutLayout" class="checkout-layout hidden">
+      <section class="checkout-panel">
+        <h2>Delivery information</h2>
+        <p class="checkout-intro">Please provide a phone number we can use to contact you about delivery.</p>
+        <form id="deliveryForm" novalidate>
+          <label for="deliveryName">Full name
+            <input id="deliveryName" name="fullName" type="text" autocomplete="name" maxlength="100" required>
+          </label>
+          <label for="deliveryPhone">Phone number
+            <input id="deliveryPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" maxlength="20" required>
+          </label>
+          <label for="deliveryAddress">Full delivery address
+            <textarea id="deliveryAddress" name="address" rows="3" maxlength="500" autocomplete="street-address" required></textarea>
+          </label>
+          <div class="checkout-two">
+            <label for="deliveryCity">City
+              <input id="deliveryCity" name="city" type="text" autocomplete="address-level2" maxlength="80" required>
+            </label>
+            <label for="deliveryState">State
+              <select id="deliveryState" name="state" autocomplete="address-level1" required>
+                <option value="">Select state</option>
+                <option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option>
+                <option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option>
+                <option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option>
+                <option>Ekiti</option><option>Enugu</option><option>FCT</option><option>Gombe</option>
+                <option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option>
+                <option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option>
+                <option>Lagos</option><optionNiger></optionNiger><option>Ogun</option><option>Ondo</option>
+                <option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option>
+                <option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option>
+              </select>
+            </label>
+          </div>
+          <label for="deliveryNotes">Delivery notes <span class="optional-label">(optional)</span>
+            <textarea id="deliveryNotes" name="notes" rows="2" maxlength="300" placeholder="Landmark or extra directions"></textarea>
+          </label>
+          <p id="checkoutMessage" class="checkout-message" role="alert" aria-live="polite"></p>
+          <button class="primary-btn full" type="submit">Review delivery details →</button>
+        </form>
+
+        <section id="deliveryReview" class="delivery-review hidden" aria-live="polite">
+          <p class="eyebrow">DETAILS REVIEW</p>
+          <h2>Check your delivery details</h2>
+          <dl>
+            <div><dt>Full name</dt><dd id="reviewName"></dd></div>
+            <div><dt>Phone</dt><dd id="reviewPhone"></dd></div>
+            <div><dt>Address</dt><dd id="reviewAddress"></dd></div>
+            <div><dt>City and state</dt><dd id="reviewLocation"></dd></div>
+            <div id="reviewNotesRow" class="hidden"><dt>Delivery notes</dt><dd id="reviewNotes"></dd></div>
+          </dl>
+          <p class="review-notice">This is a preview only. Your order has not been submitted and no payment has been collected. Secure order submission and payment will be added in the next steps.</p>
+          <button id="editDelivery" class="secondary-btn full" type="button">Edit delivery details</button>
+        </section>
+      </section>
+
+      <aside class="checkout-panel order-panel">
+        <p class="eyebrow">YOUR ORDER</p>
+        <div id="checkoutItems" class="checkout-items"></div>
+        <div class="checkout-total"><span>Subtotal</span><strong id="checkoutSubtotal">₦0</strong></div>
+        <div class="checkout-total"><span>Delivery fee</span><span class="delivery-pending">To be confirmed</span></div>
+        <div class="checkout-grand-total"><span>Estimated total</span><strong id="checkoutTotal">₦0</strong></div>
+        <p class="checkout-footnote">The final delivery fee will be shown before payment. Paystack will be connected after your account is approved.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div>
+    <p>Discover your next tech find.</p>
+    <p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="cart.js"></script>
+  <script src="checkout.js"></script>
+</body>
+</html>
