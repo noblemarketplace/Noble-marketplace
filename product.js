@@ -93,6 +93,30 @@
     $("detailCondition").textContent = product.condition === "new" ? "Brand new" : "Fairly used";
     $("detailStock").textContent = Number(product.stock) > 0 ? "In stock" : "Currently unavailable";
     $("detailDescription").textContent = product.description || "No additional description was provided by the seller.";
+    const quantityInput = $("detailQuantity");
+    const addControls = $("addCartControls");
+    const addButton = $("addToCartBtn");
+    if (Number(product.stock) > 0) {
+      quantityInput.max = String(product.stock);
+      addControls.classList.remove("hidden");
+      addButton.addEventListener("click", () => {
+        const quantity = Math.floor(Number(quantityInput.value));
+        const message = $("cartActionMessage");
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(product.stock)) {
+          message.textContent = "Choose a quantity between 1 and " + product.stock + ".";
+          return;
+        }
+        const result = window.NobleCart.add({
+          id: product.id, title: product.title, price_ngn: product.price_ngn,
+          image: photos[0] || product.image_url, category: product.category,
+          condition: product.condition, stock: product.stock
+        }, quantity);
+        message.textContent = result.message;
+        message.style.color = result.ok ? "#c6ff4d" : "#ffb0b0";
+      });
+    } else {
+      addControls.classList.add("hidden");
+    }
     document.title = `${product.title || "Product"} | Noble Marketplace`;
     setGallery(photos, product.title);
 
