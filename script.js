@@ -78,7 +78,7 @@
     const photos = Array.isArray(product.image_urls) && product.image_urls.length
       ? product.image_urls
       : (product.image_url ? [product.image_url] : []);
-    const photo = photos.find((item) => typeof item === "string" && /^https?:\\/\\//i.test(item));
+    const photo = photos.find((item) => typeof item === "string" && /^https?:\/\//i.test(item));
     if (photo) {
       const img = document.createElement("img");
       img.src = photo;
