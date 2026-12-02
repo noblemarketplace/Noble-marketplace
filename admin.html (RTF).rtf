@@ -1,1606 +1,557 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2908
-\cocoatextscaling1\cocoaplatform1{\fonttbl\f0\fswiss\fcharset0 Helvetica;\f1\fmodern\fcharset0 Courier;\f2\fmodern\fcharset0 Courier-Oblique;
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b100e">
+<title>Noble Marketplace | Admin</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<style>
+:root {
+  --bg:#0b100e;
+  --panel:#121a16;
+  --panel2:#18231d;
+  --line:#26352c;
+  --green:#19bd75;
+  --green2:#0d8b55;
+  --white:#f3f8f4;
+  --muted:#8c9b91;
+  --red:#ed626b;
+  --gold:#e6b75c;
 }
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\pard\tx560\tx1120\tx1680\tx2240\tx2800\tx3360\tx3920\tx4480\tx5040\tx5600\tx6160\tx6720\pardirnatural\partightenfactor0
-
-\f0\fs24 \cf0 \
-\
-
-\f1\fs28 <!DOCTYPE html>
-\f0\fs24 \
-\
-
-\f1\fs28 <html lang="en">
-\f0\fs24 \
-\
-
-\f1\fs28 <head>
-\f0\fs24 \
-\
-
-\f1\fs28   <meta charset="UTF-8">
-\f0\fs24 \
-\
-
-\f1\fs28   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-\f0\fs24 \
-\
-
-\f1\fs28   <meta name="theme-color" content="#071b14">
-\f0\fs24 \
-\
-
-\f1\fs28   <title>Admin Dashboard | Noble Marketplace</title>
-\f0\fs24 \
-\
-
-\f1\fs28   <link rel="stylesheet" href="style.css">
-\f0\fs24 \
-\
-
-\f1\fs28   <style>
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-layout \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: grid;
-\f0\fs24 \
-\
-
-\f1\fs28       grid-template-columns: 245px minmax(0, 1fr);
-\f0\fs24 \
-\
-
-\f1\fs28       min-height: 100vh;
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--bg, #071b14);
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-sidebar \{
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel, #0d261d);
-\f0\fs24 \
-\
-
-\f1\fs28       border-right: 1px solid rgba(255,255,255,.08);
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 25px 16px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-brand \{
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 21px;
-\f0\fs24 \
-\
-
-\f1\fs28       font-weight: 800;
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 35px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-brand span \{ color: var(--lime, #c6ff4d); \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-nav \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: grid;
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 8px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-nav button \{
-\f0\fs24 \
-\
-
-\f1\fs28       width: 100%;
-\f0\fs24 \
-\
-
-\f1\fs28       text-align: left;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 13px;
-\f0\fs24 \
-\
-
-\f1\fs28       border: 0;
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 9px;
-\f0\fs24 \
-\
-
-\f1\fs28       color: var(--white, #f5f8f3);
-\f0\fs24 \
-\
-
-\f1\fs28       background: transparent;
-\f0\fs24 \
-\
-
-\f1\fs28       cursor: pointer;
-\f0\fs24 \
-\
-
-\f1\fs28       font: inherit;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-nav button:hover,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-nav button.active \{
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel2, #102f23);
-\f0\fs24 \
-\
-
-\f1\fs28       color: var(--lime, #c6ff4d);
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-main \{
-\f0\fs24 \
-\
-
-\f1\fs28       min-width: 0;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 25px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-topbar \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: flex;
-\f0\fs24 \
-\
-
-\f1\fs28       justify-content: space-between;
-\f0\fs24 \
-\
-
-\f1\fs28       align-items: center;
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 15px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 28px;
-\f0\fs24 \
-\
-
-\f1\fs28       flex-wrap: wrap;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-topbar h1 \{
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 25px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin: 0;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-topbar p \{
-\f0\fs24 \
-\
-
-\f1\fs28       opacity: .7;
-\f0\fs24 \
-\
-
-\f1\fs28       margin: 6px 0 0;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-button \{
-\f0\fs24 \
-\
-
-\f1\fs28       border: 0;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 11px 16px;
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 8px;
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--lime, #c6ff4d);
-\f0\fs24 \
-\
-
-\f1\fs28       color: #071b14;
-\f0\fs24 \
-\
-
-\f1\fs28       font-weight: 700;
-\f0\fs24 \
-\
-
-\f1\fs28       cursor: pointer;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-button.secondary \{
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel2, #102f23);
-\f0\fs24 \
-\
-
-\f1\fs28       color: var(--white, #f5f8f3);
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-stats \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: grid;
-\f0\fs24 \
-\
-
-\f1\fs28       grid-template-columns: repeat(4, minmax(0, 1fr));
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 15px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 25px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-stat,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-panel \{
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel, #0d261d);
-\f0\fs24 \
-\
-
-\f1\fs28       border: 1px solid rgba(255,255,255,.08);
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 13px;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 20px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-stat p \{
-\f0\fs24 \
-\
-
-\f1\fs28       opacity: .7;
-\f0\fs24 \
-\
-
-\f1\fs28       margin: 0 0 10px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-stat strong \{
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 27px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-section \{ display: none; \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-section.active \{ display: block; \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-panel \{
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 20px;
-\f0\fs24 \
-\
-
-\f1\fs28       overflow-x: auto;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-panel h2 \{
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 18px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin: 0 0 18px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-table \{
-\f0\fs24 \
-\
-
-\f1\fs28       width: 100%;
-\f0\fs24 \
-\
-
-\f1\fs28       border-collapse: collapse;
-\f0\fs24 \
-\
-
-\f1\fs28       min-width: 600px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-table th,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-table td \{
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 13px 10px;
-\f0\fs24 \
-\
-
-\f1\fs28       text-align: left;
-\f0\fs24 \
-\
-
-\f1\fs28       border-bottom: 1px solid rgba(255,255,255,.08);
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 13px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-table th \{ opacity: .65; \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-status \{
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 5px 9px;
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 20px;
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel2, #102f23);
-\f0\fs24 \
-\
-
-\f1\fs28       font-size: 12px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-empty \{
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 25px 10px;
-\f0\fs24 \
-\
-
-\f1\fs28       text-align: center;
-\f0\fs24 \
-\
-
-\f1\fs28       opacity: .65;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-toolbar \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: flex;
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 10px;
-\f0\fs24 \
-\
-
-\f1\fs28       flex-wrap: wrap;
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 15px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-toolbar input,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-toolbar select,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-form input,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-form select,
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-form textarea \{
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel2, #102f23);
-\f0\fs24 \
-\
-
-\f1\fs28       color: var(--white, #f5f8f3);
-\f0\fs24 \
-\
-
-\f1\fs28       border: 1px solid rgba(255,255,255,.12);
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 8px;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 11px;
-\f0\fs24 \
-\
-
-\f1\fs28       font: inherit;
-\f0\fs24 \
-\
-
-\f1\fs28       max-width: 100%;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-form \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: grid;
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 13px;
-\f0\fs24 \
-\
-
-\f1\fs28       max-width: 500px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-form label \{
-\f0\fs24 \
-\
-
-\f1\fs28       display: grid;
-\f0\fs24 \
-\
-
-\f1\fs28       gap: 7px;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-message \{
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 12px;
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 8px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin-bottom: 15px;
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel2, #102f23);
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-access \{
-\f0\fs24 \
-\
-
-\f1\fs28       max-width: 500px;
-\f0\fs24 \
-\
-
-\f1\fs28       margin: 100px auto;
-\f0\fs24 \
-\
-
-\f1\fs28       padding: 25px;
-\f0\fs24 \
-\
-
-\f1\fs28       background: var(--panel, #0d261d);
-\f0\fs24 \
-\
-
-\f1\fs28       border-radius: 13px;
-\f0\fs24 \
-\
-
-\f1\fs28       text-align: center;
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     .admin-mobile-menu \{ display: none; \}
-\f0\fs24 \
-\
-
-\f1\fs28     @media(max-width: 900px) \{
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-stats \{
-\f0\fs24 \
-\
-
-\f1\fs28         grid-template-columns: repeat(2, minmax(0, 1fr));
-\f0\fs24 \
-\
-
-\f1\fs28       \}
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28     @media(max-width: 650px) \{
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-layout \{ display: block; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-sidebar \{
-\f0\fs24 \
-\
-
-\f1\fs28         border-right: 0;
-\f0\fs24 \
-\
-
-\f1\fs28         border-bottom: 1px solid rgba(255,255,255,.08);
-\f0\fs24 \
-\
-
-\f1\fs28         padding: 15px;
-\f0\fs24 \
-\
-
-\f1\fs28       \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-brand \{ margin-bottom: 12px; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-nav \{
-\f0\fs24 \
-\
-
-\f1\fs28         display: flex;
-\f0\fs24 \
-\
-
-\f1\fs28         overflow-x: auto;
-\f0\fs24 \
-\
-
-\f1\fs28       \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-nav button \{
-\f0\fs24 \
-\
-
-\f1\fs28         white-space: nowrap;
-\f0\fs24 \
-\
-
-\f1\fs28         width: auto;
-\f0\fs24 \
-\
-
-\f1\fs28       \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-main \{ padding: 16px; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-stats \{ gap: 10px; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-stat \{ padding: 14px; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-stat strong \{ font-size: 21px; \}
-\f0\fs24 \
-\
-
-\f1\fs28       .admin-topbar h1 \{ font-size: 21px; \}
-\f0\fs24 \
-\
-
-\f1\fs28     \}
-\f0\fs24 \
-\
-
-\f1\fs28   </style>
-\f0\fs24 \
-\
-
-\f1\fs28 </head>
-\f0\fs24 \
-\
-
-\f1\fs28 <body>
-\f0\fs24 \
-\
-
-\f1\fs28   <div id="adminAccessState" class="admin-access">
-\f0\fs24 \
-\
-
-\f1\fs28     <h2>Noble Marketplace</h2>
-\f0\fs24 \
-\
-
-\f1\fs28     <p id="accessMessage">Verifying administrator access...</p>
-\f0\fs24 \
-\
-
-\f1\fs28     <a href="index.html">Return to Marketplace</a>
-\f0\fs24 \
-\
-
-\f1\fs28   </div>
-\f0\fs24 \
-\
-
-\f1\fs28   <div id="adminApp" class="admin-layout" hidden>
-\f0\fs24 \
-\
-
-\f1\fs28     <aside class="admin-sidebar">
-\f0\fs24 \
-\
-
-\f1\fs28       <div class="admin-brand">
-\f0\fs24 \
-\
-
-\f1\fs28         NOBLE <span>MARKETPLACE</span>
-\f0\fs24 \
-\
-
-\f1\fs28       </div>
-\f0\fs24 \
-\
-
-\f1\fs28       <nav class="admin-nav">
-\f0\fs24 \
-\
-
-\f1\fs28         <button class="active" data-section="overview">Overview</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="sellers">Seller Applications</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="products">Products</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="orders">Orders</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="commissions">Commissions</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="payouts">Seller Payouts</button>
-\f0\fs24 \
-\
-
-\f1\fs28         <button data-section="reviews">Reviews</button>
-\f0\fs24 \
-\
-
-\f1\fs28       </nav>
-\f0\fs24 \
-\
-
-\f1\fs28       <div style="margin-top:30px">
-\f0\fs24 \
-\
-
-\f1\fs28         <a href="index.html">\uc0\u8592  Visit Marketplace</a>
-\f0\fs24 \
-\
-
-\f1\fs28         <p id="adminUserName">Administrator</p>
-\f0\fs24 \
-\
-
-\f1\fs28         <button id="adminLogout" class="admin-button secondary">
-\f0\fs24 \
-\
-
-\f1\fs28           Sign Out
-\f0\fs24 \
-\
-
-\f1\fs28         </button>
-\f0\fs24 \
-\
-
-\f1\fs28       </div>
-\f0\fs24 \
-\
-
-\f1\fs28     </aside>
-\f0\fs24 \
-\
-
-\f1\fs28     <main class="admin-main">
-\f0\fs24 \
-\
-
-\f1\fs28       <header class="admin-topbar">
-\f0\fs24 \
-\
-
-\f1\fs28         <div>
-\f0\fs24 \
-\
-
-\f1\fs28           <h1 id="sectionTitle">Dashboard Overview</h1>
-\f0\fs24 \
-\
-
-\f1\fs28           <p>Manage your Noble Marketplace operations.</p>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28         <button id="adminRefresh" class="admin-button secondary">
-\f0\fs24 \
-\
-
-\f1\fs28           Refresh Data
-\f0\fs24 \
-\
-
-\f1\fs28         </button>
-\f0\fs24 \
-\
-
-\f1\fs28       </header>
-\f0\fs24 \
-\
-
-\f1\fs28       <div id="adminMessage" class="admin-message" hidden></div>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- OVERVIEW -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="overview" class="admin-section active">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-stats">
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-stat">
-\f0\fs24 \
-\
-
-\f1\fs28             <p>Total Products</p>
-\f0\fs24 \
-\
-
-\f1\fs28             <strong id="statProducts">\'97</strong>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-stat">
-\f0\fs24 \
-\
-
-\f1\fs28             <p>Total Orders</p>
-\f0\fs24 \
-\
-
-\f1\fs28             <strong id="statOrders">\'97</strong>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-stat">
-\f0\fs24 \
-\
-
-\f1\fs28             <p>Seller Applications</p>
-\f0\fs24 \
-\
-
-\f1\fs28             <strong id="statSellers">\'97</strong>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-stat">
-\f0\fs24 \
-\
-
-\f1\fs28             <p>Total Sales (NGN)</p>
-\f0\fs24 \
-\
-
-\f1\fs28             <strong id="statSales">\'97</strong>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Recent Orders</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="recentOrders">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Loading orders...</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Pending Seller Applications</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="pendingSellers">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Loading applications...</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- SELLERS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="sellers" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Seller Applications</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-toolbar">
-\f0\fs24 \
-\
-
-\f1\fs28             <select id="sellerFilter">
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="pending">Pending</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="approved">Approved</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="rejected">Rejected</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="all">All Applications</option>
-\f0\fs24 \
-\
-
-\f1\fs28             </select>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="sellerTable">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Seller applications will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- PRODUCTS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="products" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Product Management</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-toolbar">
-\f0\fs24 \
-\
-
-\f1\fs28             <input id="productSearch" type="search"
-\f0\fs24 \
-\
-
-\f1\fs28               placeholder="Search products...">
-\f0\fs24 \
-\
-
-\f1\fs28             <select id="productFilter">
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="pending">Pending approval</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="active">Active</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="rejected">Rejected</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="sold_out">Sold out</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="all">All Products</option>
-\f0\fs24 \
-\
-
-\f1\fs28             </select>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="productTable">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Products will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- ORDERS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="orders" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Order Management</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-toolbar">
-\f0\fs24 \
-\
-
-\f1\fs28             <select id="orderFilter">
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="all">All Orders</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="pending">Pending</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="paid">Paid</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="processing">Processing</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="shipped">Shipped</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="delivered">Delivered</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="cancelled">Cancelled</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="refunded">Refunded</option>
-\f0\fs24 \
-\
-
-\f1\fs28             </select>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="orderTable">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Orders will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- COMMISSIONS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="commissions" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Marketplace Commission Rates</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <form id="commissionForm" class="admin-form">
-\f0\fs24 \
-\
-
-\f1\fs28             <label>
-\f0\fs24 \
-\
-
-\f1\fs28               Product Category
-\f0\fs24 \
-\
-
-\f1\fs28               <select id="commissionCategory" required>
-\f0\fs24 \
-\
-
-\f1\fs28                 <option value="Phones">Phones</option>
-\f0\fs24 \
-\
-
-\f1\fs28                 <option value="Computers">Computers</option>
-\f0\fs24 \
-\
-
-\f1\fs28                 <option value="Gaming">Gaming</option>
-\f0\fs24 \
-\
-
-\f1\fs28                 <option value="Accessories">Accessories</option>
-\f0\fs24 \
-\
-
-\f1\fs28               </select>
-\f0\fs24 \
-\
-
-\f1\fs28             </label>
-\f0\fs24 \
-\
-
-\f1\fs28             <label>
-\f0\fs24 \
-\
-
-\f1\fs28               Commission Percentage
-\f0\fs24 \
-\
-
-\f1\fs28               <input id="commissionPercent" type="number"
-\f0\fs24 \
-\
-
-\f1\fs28                 min="0" max="100" step="0.01" required>
-\f0\fs24 \
-\
-
-\f1\fs28             </label>
-\f0\fs24 \
-\
-
-\f1\fs28             <button type="submit" class="admin-button">
-\f0\fs24 \
-\
-
-\f1\fs28               Save Commission Rate
-\f0\fs24 \
-\
-
-\f1\fs28             </button>
-\f0\fs24 \
-\
-
-\f1\fs28           </form>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="commissionTable" style="margin-top:25px">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Commission rates will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- PAYOUTS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="payouts" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Seller Payout Management</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div class="admin-toolbar">
-\f0\fs24 \
-\
-
-\f1\fs28             <select id="payoutFilter">
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="all">All Payouts</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="pending">Pending</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="approved">Approved</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="processing">Processing</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="paid">Paid</option>
-\f0\fs24 \
-\
-
-\f1\fs28               <option value="rejected">Rejected</option>
-\f0\fs24 \
-\
-
-\f1\fs28             </select>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="payoutTable">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Seller payouts will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28       
-\f2\i <!-- REVIEWS -->
-\f0\i0\fs24 \
-\
-
-\f1\fs28       <section id="reviews" class="admin-section">
-\f0\fs24 \
-\
-
-\f1\fs28         <div class="admin-panel">
-\f0\fs24 \
-\
-
-\f1\fs28           <h2>Customer Reviews</h2>
-\f0\fs24 \
-\
-
-\f1\fs28           <div id="reviewTable">
-\f0\fs24 \
-\
-
-\f1\fs28             <p class="admin-empty">Reviews will appear here.</p>
-\f0\fs24 \
-\
-
-\f1\fs28           </div>
-\f0\fs24 \
-\
-
-\f1\fs28         </div>
-\f0\fs24 \
-\
-
-\f1\fs28       </section>
-\f0\fs24 \
-\
-
-\f1\fs28     </main>
-\f0\fs24 \
-\
-
-\f1\fs28   </div>
-\f0\fs24 \
-\
-
-\f1\fs28   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-\f0\fs24 \
-\
-
-\f1\fs28   <script src="config.js"></script>
-\f0\fs24 \
-\
-
-\f1\fs28   <script src="admin.js"></script>
-\f0\fs24 \
-\
-
-\f1\fs28 </body>
-\f0\fs24 \
-\
-
-\f1\fs28 </html>}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--white);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#loginScreen{
+  min-height:100vh;display:grid;place-items:center;padding:22px;
+  background:radial-gradient(ellipse at top,#163c2a 0%,#0b100e 60%);
+}
+.login-card{
+  width:100%;max-width:410px;background:#111a15;
+  border:1px solid var(--line);border-radius:22px;padding:30px;
+  box-shadow:0 25px 90px #0008;
+}
+.logo{
+  width:48px;height:48px;border-radius:15px;
+  display:grid;place-items:center;background:var(--green);
+  color:#06140d;font-weight:900;font-size:22px;
+}
+.brand{font-size:23px;font-weight:800;letter-spacing:-1px;margin-top:20px}
+.brand span{color:var(--green)}
+.sub{color:var(--muted);font-size:13px;line-height:1.6}
+.field{
+  width:100%;padding:14px;background:#0b120e;border:1px solid var(--line);
+  border-radius:10px;color:white;margin-top:12px;outline:none;
+}
+.field:focus{border-color:var(--green)}
+.btn{
+  border:0;border-radius:10px;padding:12px 16px;font-weight:750;
+  transition:.2s;
+}
+.btn-green{background:var(--green);color:#062013}
+.btn-green:hover{background:#35d88e}
+.btn-dark{background:var(--panel2);color:white;border:1px solid var(--line)}
+.btn-red{background:#3a2023;color:#ff9299;border:1px solid #663238}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%;margin-top:16px}
+#loginMessage,.message{font-size:13px;color:var(--green);margin-top:12px}
+.layout{min-height:100vh;display:flex}
+.sidebar{
+  width:245px;flex-shrink:0;background:#0e1511;
+  border-right:1px solid var(--line);padding:25px 17px;
+  display:flex;flex-direction:column;
+}
+.side-brand{display:flex;align-items:center;gap:12px;padding:0 8px 30px}
+.side-brand .logo{width:40px;height:40px}
+.side-brand strong{font-size:17px}
+.side-brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}
+.nav-label{font-size:10px;color:#64756a;letter-spacing:1.8px;padding:12px 12px}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:13px 12px;background:transparent;border:0;
+  border-radius:9px;color:#9aaba0;text-align:left;margin:3px 0;
+}
+.nav-btn.active{background:#173a29;color:#5ce5a2}
+.nav-btn:hover{background:#17251d;color:white}
+.nav-icon{width:20px;text-align:center;font-size:17px}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:18px}
+.admin-mini{font-size:12px;color:var(--muted);padding:10px;overflow-wrap:anywhere}
+.main{flex:1;min-width:0;padding:28px 34px 50px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+.topbar h1{font-size:27px;letter-spacing:-1px;margin:0}
+.topbar p{font-size:13px;color:var(--muted);margin:7px 0 0}
+.top-actions{display:flex;gap:10px;align-items:center}
+.live{
+  color:#5ce5a2;background:#123322;border:1px solid #24583b;
+  border-radius:30px;padding:8px 12px;font-size:11px;font-weight:700;
+}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.stat{
+  padding:20px;background:linear-gradient(145deg,#17231c,#111813);
+  border:1px solid var(--line);border-radius:15px;min-width:0;
+}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-icon{width:35px;height:35px;border-radius:10px;background:#20372a;display:grid;place-items:center}
+.stat small{color:var(--muted);font-size:12px}
+.stat h2{font-size:29px;margin:17px 0 4px;letter-spacing:-1px}
+.stat-foot{font-size:11px;color:var(--muted)}
+.section{margin-top:28px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.section-head h2{font-size:17px;margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}
+.search{flex:1;min-width:180px}
+.search input,.filter{
+  background:#0b120e;color:white;border:1px solid var(--line);
+  border-radius:9px;padding:11px 13px;outline:none;
+}
+.filter{min-width:130px}
+.product-list{display:grid;gap:12px}
+.product{
+  display:grid;grid-template-columns:100px minmax(0,1fr) auto;
+  gap:16px;padding:14px;background:#111914;
+  border:1px solid var(--line);border-radius:12px;align-items:center;
+}
+.product-image{
+  width:100px;height:100px;object-fit:cover;
+  border-radius:9px;background:#202a23;
+}
+.product h3{font-size:15px;margin:0 0 7px}
+.product p{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.5}
+.price{color:#60dfa0!important;font-weight:800;font-size:14px!important}
+.status{
+  display:inline-block;border-radius:30px;padding:5px 9px;
+  font-size:10px;font-weight:800;text-transform:uppercase;
+  background:#3c3020;color:var(--gold);
+}
+.status.active{background:#143c29;color:#65e5a2}
+.status.rejected{background:#402126;color:#ff8991}
+.product-actions{display:flex;flex-direction:column;gap:7px;min-width:105px}
+.product-actions button{font-size:11px;padding:10px 12px}
+.empty{text-align:center;padding:45px 15px;color:var(--muted)}
+.empty strong{display:block;color:white;margin-bottom:7px}
+.footer-note{font-size:11px;color:#718078;margin-top:20px}
+.mobile-menu{display:none}
+.gallery{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gallery img{width:38px;height:38px;object-fit:cover;border-radius:6px}
+@media(max-width:1000px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sidebar{width:210px}
+ .main{padding:24px}
+}
+@media(max-width:700px){
+ .layout{display:block}
+ .sidebar{
+   width:100%;height:auto;padding:12px 14px;
+   border-right:0;border-bottom:1px solid var(--line);
+ }
+ .side-brand{padding:0}
+ .side-brand .logo{width:35px;height:35px}
+ .nav-label,.side-bottom{display:none}
+ .nav-list{display:flex;overflow-x:auto;gap:5px;margin-top:12px}
+ .nav-btn{width:auto;white-space:nowrap;padding:10px;font-size:12px}
+ .main{padding:22px 15px 40px}
+ .topbar h1{font-size:22px}
+ .live{display:none}
+ .product{grid-template-columns:75px minmax(0,1fr);gap:11px}
+ .product-image{width:75px;height:85px}
+ .product-actions{grid-column:1/-1;flex-direction:row}
+ .product-actions button{flex:1}
+ .grid{gap:9px}
+ .stat{padding:14px}
+ .stat h2{font-size:24px}
+ .stat small{font-size:11px}
+ .panel{padding:14px}
+}
+</style>
+</head>
+
+<body>
+
+<section id="loginScreen">
+ <div class="login-card">
+  <div class="logo">N</div>
+  <div class="brand">NOBLE <span>ADMIN</span></div>
+  <p class="sub">Your marketplace command centre. Sign in with an authorized administrator account.</p>
+  <input class="field" id="email" type="email" placeholder="Email address" autocomplete="username">
+  <input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password">
+  <button class="btn btn-green full" id="loginButton">Access dashboard →</button>
+  <div id="loginMessage"></div>
+  <p class="sub" style="margin-top:25px">SECURE ADMINISTRATOR ACCESS</p>
+ </div>
+</section>
+
+<div id="app" class="layout hidden">
+ <aside class="sidebar">
+  <div class="side-brand">
+   <div class="logo">N</div>
+   <div><strong>NOBLE MARKETPLACE</strong><small>ADMINISTRATION</small></div>
+  </div>
+
+  <div class="nav-label">WORKSPACE</div>
+  <div class="nav-list">
+   <button class="nav-btn active" data-view="overview"><span class="nav-icon">▦</span> Overview</button>
+   <button class="nav-btn" data-view="products"><span class="nav-icon">◇</span> Product review</button>
+  </div>
+
+  <div class="side-bottom">
+   <div class="admin-mini" id="adminEmail"></div>
+   <button class="nav-btn" id="logoutButton"><span class="nav-icon">↪</span> Sign out</button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <div class="topbar">
+   <div>
+    <h1 id="pageTitle">Overview</h1>
+    <p id="pageSubtitle">Welcome to your Noble Marketplace command centre.</p>
+   </div>
+   <div class="top-actions">
+    <span class="live">● ADMIN ACCESS ACTIVE</span>
+    <button class="btn btn-dark" id="refreshButton">↻ Refresh</button>
+   </div>
+  </div>
+
+  <section id="overviewView">
+   <div class="grid">
+    <div class="stat">
+     <div class="stat-top"><small>Total listings</small><span class="stat-icon">▣</span></div>
+     <h2 id="totalCount">—</h2><div class="stat-foot">All marketplace products</div>
+    </div>
+    <div class="stat">
+     <div class="stat-top"><small>Pending review</small><span class="stat-icon">◷</span></div>
+     <h2 id="pendingCount">—</h2><div class="stat-foot">Awaiting your decision</div>
+    </div>
+    <div class="stat">
+     <div class="stat-top"><small>Live products</small><span class="stat-icon">↗</span></div>
+     <h2 id="activeCount">—</h2><div class="stat-foot">Visible to customers</div>
+    </div>
+    <div class="stat">
+     <div class="stat-top"><small>Rejected</small><span class="stat-icon">⊘</span></div>
+     <h2 id="rejectedCount">—</h2><div class="stat-foot">Listings not approved</div>
+    </div>
+   </div>
+
+   <div class="section">
+    <div class="section-head">
+     <h2>Needs your attention</h2>
+     <button class="btn btn-dark" id="viewPendingButton">Review products →</button>
+    </div>
+    <div class="panel">
+     <div id="recentPending" class="product-list">
+      <div class="empty">Loading your marketplace...</div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <section id="productsView" class="hidden">
+   <div class="panel">
+    <div class="section-head">
+     <h2>Marketplace listings</h2>
+     <span class="sub" id="resultCount"></span>
+    </div>
+    <div class="toolbar">
+     <div class="search">
+      <input id="searchInput" class="field" style="margin:0" placeholder="Search products or sellers...">
+     </div>
+     <select id="statusFilter" class="filter">
+      <option value="all">All statuses</option>
+      <option value="pending">Pending</option>
+      <option value="active">Active</option>
+      <option value="rejected">Rejected</option>
+     </select>
+    </div>
+    <div id="productList" class="product-list">
+     <div class="empty">Loading products...</div>
+    </div>
+   </div>
+  </section>
+
+  <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
+  <div class="message" id="globalMessage"></div>
+ </main>
+</div>
+
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const url = window.NOBLE_SUPABASE_URL;
+ const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
+ let db = null;
+ let products = [];
+ let busy = false;
+
+ function message(text,error=false){
+  $("globalMessage").textContent=text;
+  $("globalMessage").style.color=error?"#ed626b":"#19bd75";
+ }
+ function loginMessage(text,error=false){
+  $("loginMessage").textContent=text;
+  $("loginMessage").style.color=error?"#ed626b":"#19bd75";
+ }
+ function showApp(yes){
+  $("app").classList.toggle("hidden",!yes);
+  $("loginScreen").classList.toggle("hidden",yes);
+ }
+ function money(value){
+  return "₦"+Number(value||0).toLocaleString("en-NG");
+ }
+ function safeStatus(status){
+  return ["pending","active","rejected"].includes(status)?status:"unknown";
+ }
+
+ async function verifyAdmin(){
+  const {data,error}=await db.rpc("is_noble_admin");
+  if(error || data!==true){
+   await db.auth.signOut();
+   showApp(false);
+   loginMessage("This account is not authorized to access Noble Admin.",true);
+   return false;
+  }
+  return true;
+ }
+
+ async function loadProducts(){
+  if(busy)return;
+  busy=true;
+  message("Refreshing marketplace data...");
+  const {data,error}=await db.from("products")
+   .select("id,seller_id,title,description,category,condition,price_ngn,stock,image_url,image_urls,status,created_at")
+   .order("created_at",{ascending:false});
+  busy=false;
+
+  if(error){
+   message("Could not load products: "+error.message,true);
+   return;
+  }
+
+  products=data||[];
+  updateStats();
+  renderProducts();
+  renderRecent();
+  message("Marketplace data updated successfully.");
+ }
+
+ function updateStats(){
+  $("totalCount").textContent=products.length;
+  $("pendingCount").textContent=products.filter(p=>p.status==="pending").length;
+  $("activeCount").textContent=products.filter(p=>p.status==="active").length;
+  $("rejectedCount").textContent=products.filter(p=>p.status==="rejected").length;
+ }
+
+ function makeProductCard(p){
+  const card=document.createElement("article");
+  card.className="product";
+
+  const images=Array.isArray(p.image_urls)&&p.image_urls.length
+   ?p.image_urls:(p.image_url?[p.image_url]:[]);
+
+  const img=document.createElement("img");
+  img.className="product-image";
+  img.alt=p.title||"Product";
+  img.src=images[0]||"";
+  if(!images.length)img.style.visibility="hidden";
+  card.appendChild(img);
+
+  const info=document.createElement("div");
+  const title=document.createElement("h3");
+  title.textContent=p.title||"Untitled product";
+  info.appendChild(title);
+
+  const price=document.createElement("p");
+  price.className="price";
+  price.textContent=money(p.price_ngn);
+  info.appendChild(price);
+
+  const details=document.createElement("p");
+  details.textContent=(p.category||"Uncategorized")+" · "+(p.condition||"Condition not specified")+" · Stock: "+(p.stock??0);
+  info.appendChild(details);
+
+  const seller=document.createElement("p");
+  seller.textContent="Seller ID: "+(p.seller_id||"Unknown");
+  info.appendChild(seller);
+
+  const status=document.createElement("span");
+  status.className="status "+safeStatus(p.status);
+  status.textContent=safeStatus(p.status);
+  info.appendChild(status);
+
+  if(images.length>1){
+   const gallery=document.createElement("div");
+   gallery.className="gallery";
+   images.slice(0,5).forEach(src=>{
+    const thumb=document.createElement("img");
+    thumb.src=src;
+    thumb.alt="Product photo";
+    gallery.appendChild(thumb);
+   });
+   info.appendChild(gallery);
+  }
+
+  card.appendChild(info);
+
+  const actions=document.createElement("div");
+  actions.className="product-actions";
+
+  if(p.status==="pending"){
+   const approve=document.createElement("button");
+   approve.className="btn btn-green";
+   approve.textContent="✓ Approve";
+   approve.addEventListener("click",()=>updateProduct(p.id,"active"));
+   actions.appendChild(approve);
+
+   const reject=document.createElement("button");
+   reject.className="btn btn-red";
+   reject.textContent="✕ Reject";
+   reject.addEventListener("click",()=>updateProduct(p.id,"rejected"));
+   actions.appendChild(reject);
+  }else{
+   const label=document.createElement("span");
+   label.className="sub";
+   label.textContent=p.status==="active"?"Published":"Not published";
+   actions.appendChild(label);
+  }
+  card.appendChild(actions);
+  return card;
+ }
+
+ function renderProducts(){
+  const query=$("searchInput").value.toLowerCase().trim();
+  const filter=$("statusFilter").value;
+  const list=products.filter(p=>{
+   const matchesStatus=filter==="all"||p.status===filter;
+   const text=[p.title,p.category,p.description,p.seller_id].join(" ").toLowerCase();
+   return matchesStatus&&text.includes(query);
+  });
+
+  $("productList").innerHTML="";
+  $("resultCount").textContent=list.length+" results";
+
+  if(!list.length){
+   const empty=document.createElement("div");
+   empty.className="empty";
+   empty.innerHTML="<strong>No matching products</strong>Try another search or status filter.";
+   $("productList").appendChild(empty);
+   return;
+  }
+  list.forEach(p=>$("productList").appendChild(makeProductCard(p)));
+ }
+
+ function renderRecent(){
+  const pending=products.filter(p=>p.status==="pending").slice(0,4);
+  $("recentPending").innerHTML="";
+  if(!pending.length){
+   const empty=document.createElement("div");
+   empty.className="empty";
+   empty.innerHTML="<strong>You're all caught up!</strong>There are no products waiting for review.";
+   $("recentPending").appendChild(empty);
+   return;
+  }
+  pending.forEach(p=>$("recentPending").appendChild(makeProductCard(p)));
+ }
+
+ async function updateProduct(id,status){
+  const action=status==="active"?"approve":"reject";
+  if(!confirm("Are you sure you want to "+action+" this product?"))return;
+  message("Updating product...");
+  const {error}=await db.from("products").update({status}).eq("id",id);
+  if(error){
+   message("Could not update product: "+error.message,true);
+   return;
+  }
+  message("Product "+action+"d successfully.");
+  await loadProducts();
+ }
+
+ function navigate(view){
+  const overview=view==="overview";
+  $("overviewView").classList.toggle("hidden",!overview);
+  $("productsView").classList.toggle("hidden",overview);
+  $("pageTitle").textContent=overview?"Overview":"Product review";
+  $("pageSubtitle").textContent=overview
+   ?"Welcome to your Noble Marketplace command centre."
+   :"Review listings and manage what appears in your marketplace.";
+  document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
+   btn.classList.toggle("active",btn.dataset.view===view);
+  });
+ }
+
+ async function signIn(){
+  const email=$("email").value.trim();
+  const password=$("password").value;
+  if(!email||!password){
+   loginMessage("Enter your email and password.",true);
+   return;
+  }
+  $("loginButton").disabled=true;
+  loginMessage("Verifying administrator access...");
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  $("loginButton").disabled=false;
+  if(error){
+   loginMessage(error.message,true);
+   return;
+  }
+  if(!(await verifyAdmin()))return;
+  $("adminEmail").textContent=data.user.email||"Administrator";
+  showApp(true);
+  navigate("overview");
+  await loadProducts();
+ }
+
+ async function logout(){
+  await db.auth.signOut();
+  products=[];
+  showApp(false);
+  loginMessage("You have signed out.");
+ }
+
+ async function start(){
+  if(!url||!key||!window.supabase){
+   loginMessage("Supabase configuration missing. Check config.js.");
+   return;
+  }
+  db=window.supabase.createClient(url,key);
+
+  $("loginButton").addEventListener("click",signIn);
+  $("logoutButton").addEventListener("click",logout);
+  $("refreshButton").addEventListener("click",loadProducts);
+  $("viewPendingButton").addEventListener("click",()=>navigate("products"));
+  $("searchInput").addEventListener("input",renderProducts);
+  $("statusFilter").addEventListener("change",renderProducts);
+
+  document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
+   btn.addEventListener("click",()=>navigate(btn.dataset.view));
+  });
+
+  $("password").addEventListener("keydown",e=>{
+   if(e.key==="Enter")signIn();
+  });
+
+  const {data}=await db.auth.getSession();
+  if(data.session){
+   if(await verifyAdmin()){
+    $("adminEmail").textContent=data.session.user.email||"Administrator";
+    showApp(true);
+    await loadProducts();
+   }
+  }
+
+  db.auth.onAuthStateChange((event,session)=>{
+   if(event==="SIGNED_OUT"||!session)showApp(false);
+  });
+ }
+ start();
+})();
+</script>
+</body>
+</html>
