@@ -33,6 +33,8 @@
     message("");
   }
 
+  window.NobleVendorRegistration = { goToStep: showStep };
+
   function value(id) { return $(id).value.trim(); }
   function validateStep() {
     if (step === 1) {
