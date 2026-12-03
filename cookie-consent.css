@@ -1,0 +1,28 @@
+:root{--cookie-purple:#7652d6;--cookie-deep:#291b4b;--cookie-line:#e8e1f1}
+.cookie-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(23,16,37,.48);display:none;align-items:flex-end;justify-content:center;padding:16px}
+.cookie-backdrop.open{display:flex}
+.cookie-panel{width:min(100%,560px);max-height:min(88dvh,760px);overflow:auto;border-radius:18px 18px 14px 14px;background:#fff;color:#302743;box-shadow:0 18px 60px #160d2a45;padding:22px 20px calc(20px + env(safe-area-inset-bottom));font:14px/1.55 'DM Sans',sans-serif}
+.cookie-panel h2{margin:0 0 10px;font:700 21px/1.2 'Space Grotesk',sans-serif;color:#2d2147}
+.cookie-panel p{margin:0 0 14px;color:#625a70;font-size:12px}
+.cookie-panel a{color:#6844c4;text-decoration:underline}
+.cookie-actions{display:grid;gap:8px;margin-top:14px}
+.cookie-action{width:100%;min-height:42px;border:1px solid var(--cookie-purple);border-radius:24px;background:var(--cookie-purple);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.cookie-action.secondary{background:#fff;color:#6844c4}
+.cookie-action.text{border:0;background:transparent;color:#49336e;text-decoration:underline}
+.cookie-accordion{border-top:1px solid var(--cookie-line);padding:12px 0}
+.cookie-accordion summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;color:#34284c;font-size:12px;font-weight:700}
+.cookie-accordion summary::-webkit-details-marker{display:none}
+.cookie-accordion p{margin:10px 0 0;font-size:11px}
+.cookie-always{color:#81788d;font-size:10px;font-weight:600}
+.cookie-toggle{position:relative;width:42px;height:24px;flex:none}
+.cookie-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.cookie-toggle span{position:absolute;inset:0;border-radius:20px;background:#bdb7c7;transition:background .2s}
+.cookie-toggle span:after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s}
+.cookie-toggle input:checked+span{background:#7652d6}
+.cookie-toggle input:checked+span:after{transform:translateX(18px)}
+.cookie-toggle input:focus-visible+span{outline:3px solid #bca8f4;outline-offset:2px}
+.cookie-setting-link{position:fixed;left:12px;bottom:12px;z-index:800;border:1px solid #ded5f0;border-radius:24px;background:#fff;color:#4b347b;padding:8px 12px;box-shadow:0 3px 15px #24143b18;font-size:10px;font-weight:700;cursor:pointer}
+.cookie-panel .cookie-close{position:absolute;right:17px;top:16px;border:0;background:transparent;color:#756a86;font-size:22px}
+.cookie-panel-head{position:relative;padding-right:30px}
+@media(min-width:700px){.cookie-backdrop{align-items:center}.cookie-panel{border-radius:18px}}
+@media(prefers-reduced-motion:reduce){.cookie-toggle span,.cookie-toggle span:after{transition:none}}
