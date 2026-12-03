@@ -62,6 +62,7 @@
   }
 
   function formatNaira(value) {
+    if (window.NobleCurrency?.formatNgn) return window.NobleCurrency.formatNgn(value);
     return new Intl.NumberFormat("en-NG", {
       style: "currency",
       currency: "NGN",
@@ -990,5 +991,6 @@
   }
 
   updateAccountButton();
+  window.addEventListener("noble:currencychange", loadProducts);
   loadProducts();
 })();
