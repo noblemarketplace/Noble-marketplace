@@ -22,7 +22,7 @@ async function loadReports(){
  const list=$("disputeList");list.replaceChildren();
  if(!reports.length){list.append(el("p","No buyer reports in this filter.","muted"));$("disputeDetail").replaceChildren(el("h2","No case selected"));selected=null;return;}
  reports.forEach(report=>{
-  const button=el("button",undefined,"dispute-item"+(selected?.id===report.id?" active":""));button.type="button";
+  const button=el("button",undefined,"dispute-item"+(selected?.id===report.id?" active":""));button.type="button";button.dataset.reportId=report.id;
   const buyer=Array.isArray(report.buyer)?report.buyer[0]:report.buyer;
   const product=Array.isArray(report.product)?report.product[0]:report.product;
   button.append(el("strong",product?.title||"Product report"),el("small",String(report.reason).replaceAll("_"," ")+" · "+String(report.status).replaceAll("_"," ")),el("small","Buyer: "+(buyer?.full_name||report.buyer_id.slice(0,8))+" · "+new Date(report.created_at).toLocaleString()));
@@ -58,7 +58,7 @@ async function openReport(id){
  const replyForm=el("form");replyForm.id="caseReplyForm";const reply=el("textarea");reply.id="caseReply";reply.rows=3;reply.maxLength=3000;reply.required=true;reply.placeholder="Send a message visible to the buyer and seller…";reply.style.cssText="width:100%;padding:10px;border-radius:8px";
  const send=el("button","Send case message","primary-btn");send.type="submit";replyForm.append(reply,send);replyForm.addEventListener("submit",sendCaseMessage);box.append(replyForm);
  await loadCaseMessages(id,thread);
- const refreshList=$("disputeList");refreshList.querySelectorAll(".dispute-item").forEach(b=>b.classList.toggle("active",b.textContent.includes(selected.id)));
+ const refreshList=$("disputeList");refreshList.querySelectorAll(".dispute-item").forEach(b=>b.classList.toggle("active",b.dataset.reportId===selected.id));
 }
 async function saveCase(){
  const patch={status:$("caseStatus").value,resolution:$("caseResolution").value||null,admin_note:$("caseAdminNote").value.trim()||null,updated_at:new Date().toISOString()};
