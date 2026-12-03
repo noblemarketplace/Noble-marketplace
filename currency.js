@@ -128,7 +128,7 @@
     wrapper.className = "noble-currency-control";
     wrapper.htmlFor = "nobleCountryCurrency";
     const caption = document.createElement("span");
-    caption.textContent = "SHIP TO / CURRENCY";
+    caption.textContent = "COUNTRY / CURRENCY";
     const select = document.createElement("select");
     select.id = "nobleCountryCurrency";
     select.setAttribute("aria-label", "Select your country and display currency");
@@ -228,6 +228,8 @@
       rates = { NGN: 1 };
       ratesLoaded = false;
       updateSelectorLabel();
+      const note = document.getElementById("nobleCurrencyNote");
+      if (note && currentCurrency() !== "NGN") note.textContent = "Rates unavailable; showing NGN";
     }
   }
 
