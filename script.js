@@ -95,7 +95,13 @@
     info.className = "product-info";
     const category = document.createElement("span");
     category.className = "product-category";
-    category.textContent = product.category || "Tech";
+    const legacyCategoryLabels = {
+      Phones: "Phones & Electronics",
+      Accessories: "Phones & Electronics",
+      Computers: "Computers & Accessories",
+      Gaming: "Gaming & Entertainment"
+    };
+    category.textContent = legacyCategoryLabels[product.category] || product.category || "Marketplace";
     const title = document.createElement("h3");
     title.textContent = product.title || "Untitled product";
     const detail = document.createElement("p");
@@ -131,7 +137,15 @@
       .select("id,title,description,category,condition,price_ngn,image_url,image_urls,created_at")
       .eq("status", "active");
 
-    if (selectedCategory) query = query.eq("category", selectedCategory);
+    if (selectedCategory) {
+      const legacyCategoryValues = {
+        "Phones & Electronics": ["Phones & Electronics", "Phones", "Accessories"],
+        "Computers & Accessories": ["Computers & Accessories", "Computers"],
+        "Gaming & Entertainment": ["Gaming & Entertainment", "Gaming"]
+      };
+      const categoryValues = legacyCategoryValues[selectedCategory] || [selectedCategory];
+      query = query.in("category", categoryValues);
+    }
 
     const term = $("searchInput").value.trim();
     if (term) query = query.ilike("title", `%${term}%`);
