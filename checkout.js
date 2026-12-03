@@ -282,11 +282,14 @@
       }
 
       let paymentUrl = null;
+      let paymentConfirmed = false;
       try {
         const { data: paymentData, error: paymentError } = await db.functions.invoke("initialize-paystack", {
           body: { order_id: data.order.order_id }
         });
-        if (!paymentError && paymentData?.success && paymentData?.authorization_url) {
+        if (!paymentError && paymentData?.success && paymentData?.paid) {
+          paymentConfirmed = true;
+        } else if (!paymentError && paymentData?.success && paymentData?.authorization_url) {
           paymentUrl = paymentData.authorization_url;
         }
       } catch (_) {
@@ -300,14 +303,16 @@
       $("checkoutEmpty").classList.remove("hidden");
       $("checkoutEmpty").innerHTML = "";
       const heading = document.createElement("h2");
-      heading.textContent = paymentUrl ? "Your order is ready for payment" : "Your order has been placed!";
+      heading.textContent = paymentConfirmed ? "Payment confirmed!" : paymentUrl ? "Your order is ready for payment" : "Your order has been placed!";
       const paragraph = document.createElement("p");
       paragraph.className = "muted";
       paragraph.textContent = "Your order reference: " + data.order.order_id;
       const status = document.createElement("p");
-      status.textContent = paymentUrl
-        ? "Continue securely to Paystack to complete your payment."
-        : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
+      status.textContent = paymentConfirmed
+        ? "Your payment has already been verified. Your order is now marked as paid."
+        : paymentUrl
+          ? "Continue securely to Paystack to complete your payment."
+          : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
       const ordersLink = document.createElement("a");
       ordersLink.className = "primary-btn";
       ordersLink.href = "my-orders.html";
