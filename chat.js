@@ -8,11 +8,86 @@ const params=new URLSearchParams(location.search);
 function note(id,text,error=false){const el=$(id);if(!el)return;el.textContent=text;el.style.color=error?"#b42335":"";}
 function safeText(el,text){el.textContent=text||"";}
 function escapeName(value){return String(value||"").replaceAll("_"," ");}
-async function notifySupportMessage(conversationId,messageId){try{const {error}=await db.functions.invoke("noble-message-alert",{body:{conversation_id:conversationId,message_id:messageId}});if(error)console.warn("Noble admin email alert was not sent:",error.message||error);}catch(error){console.warn("Noble admin email alert was not sent:",error);}}
+async function notifySupportMessage(conversationId,messageId){try{const {error}=await db.functions.invoke("noble-message-alert",{body:{conversation_id:conversationId,message_id:messageId}});if(error)console.warn("Noble admin message alert was not sent:",error.message||error);}catch(error){console.warn("Noble admin message alert was not sent:",error);}}
 function cleanupChannel(){if(channel&&db)db.removeChannel(channel);channel=null;}
 function titleFor(c){return c.conversation_type==="support"?(c.subject||"Noble Customer Support"):(c.product_title||"Buyer–seller conversation");}
 function timeLabel(value){return value?new Date(value).toLocaleString():"";}
-function showApp(){ $("chatAuth").classList.toggle("hidden",!!user);$("chatApp").classList.toggle("hidden",!user);}
+function showApp(){
+ $("chatAuth").classList.toggle("hidden",!!user);
+ $("chatApp").classList.toggle("hidden",!user);
+ if(!user)$("pushSetup")?.classList.add("hidden");
+}
+function base64UrlToBytes(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function configurePushNotifications(){
+ const setup=$("pushSetup"),button=$("enablePushButton");
+ if(!setup||!button||!user)return;
+ const {data:adminRecord,error}=await db.from("noble_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ if(error||!adminRecord)return;
+ setup.classList.remove("hidden");
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||!window.NOBLE_VAPID_PUBLIC_KEY){
+  note("pushSetupStatus","Push notifications are not supported in this browser or are not configured yet.",true);
+  button.disabled=true;
+  return;
+ }
+ if(Notification.permission==="denied"){
+  note("pushSetupStatus","Notifications are blocked for Noble. Enable them in your iPhone Settings to continue.",true);
+  button.disabled=true;
+  return;
+ }
+ try{
+  if(Notification.permission==="granted"){
+   const registration=await navigator.serviceWorker.ready;
+   const subscription=await registration.pushManager.getSubscription();
+   if(subscription){
+    note("pushSetupStatus","Push notifications are already enabled on this device.");
+    button.textContent="Notifications enabled";
+    button.disabled=true;
+    return;
+   }
+  }
+  note("pushSetupStatus","Enable alerts to receive new Noble Support messages on this device.");
+ }catch(error){
+  note("pushSetupStatus","Could not check this device's notification settings. Please try again.",true);
+ }
+}
+async function enablePushNotifications(){
+ const button=$("enablePushButton");
+ button.disabled=true;
+ note("pushSetupStatus","Requesting notification permission…");
+ try{
+  if(!user)throw new Error("Please sign in to your Noble admin account first.");
+  const isAppleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isInstalled=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if(isAppleMobile&&!isInstalled)throw new Error("Open Messages using the Noble Marketplace icon on your iPhone Home Screen. iPhone web push works from the installed app.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Notification permission was not granted. You can enable it in your device settings.");
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await registration.pushManager.subscribe({
+    userVisibleOnly:true,
+    applicationServerKey:base64UrlToBytes(window.NOBLE_VAPID_PUBLIC_KEY)
+   });
+  }
+  const {error}=await db.from("noble_push_subscriptions").upsert({
+   user_id:user.id,
+   endpoint:subscription.endpoint,
+   subscription:subscription.toJSON(),
+   updated_at:new Date().toISOString()
+  },{onConflict:"endpoint"});
+  if(error)throw error;
+  note("pushSetupStatus","Success! This device is registered for Noble Support push notifications.");
+  button.textContent="Notifications enabled";
+ }catch(error){
+  note("pushSetupStatus",error.message||"Could not enable notifications. Please try again.",true);
+  button.disabled=false;
+ }
+}
 async function openProductConversation(){
  const productId=params.get("product"),sellerId=params.get("seller");
  if(!productId||!sellerId||!user)return;
@@ -103,7 +178,7 @@ async function signIn(event){
  event.preventDefault();note("chatAuthMessage","Signing in…");
  const {data,error}=await db.auth.signInWithPassword({email:$("chatEmail").value.trim(),password:$("chatPassword").value});
  if(error){note("chatAuthMessage",error.message,true);return;}
- user=data.user;showApp();await loadConversations();await openProductConversation();
+ user=data.user;showApp();await configurePushNotifications();await loadConversations();await openProductConversation();
  const wanted=params.get("conversation");if(wanted)await openConversation(wanted);
 }
 async function start(){
@@ -112,9 +187,10 @@ async function start(){
  $("chatAuthForm").addEventListener("submit",signIn);
  $("supportTicketForm").addEventListener("submit",createSupportRequest);
  $("chatCompose").addEventListener("submit",sendMessage);
+ $("enablePushButton")?.addEventListener("click",enablePushNotifications);
  $("chatSignOut").addEventListener("click",async()=>{cleanupChannel();await db.auth.signOut();user=null;activeConversation=null;showApp();});
- if(user){await loadConversations();await openProductConversation();const wanted=params.get("conversation");if(wanted)await openConversation(wanted);}
- db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;activeConversation=null;cleanupChannel();showApp();}else if(event==="SIGNED_IN"&&session?.user){user=session.user;showApp();await loadConversations();}});
+ if(user){await configurePushNotifications();await loadConversations();await openProductConversation();const wanted=params.get("conversation");if(wanted)await openConversation(wanted);}
+ db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;activeConversation=null;cleanupChannel();showApp();}else if(event==="SIGNED_IN"&&session?.user){user=session.user;showApp();await configurePushNotifications();await loadConversations();}});
 }
 start().catch(error=>note("chatAuthMessage",error.message||"Could not open Messages.",true));
 })();
