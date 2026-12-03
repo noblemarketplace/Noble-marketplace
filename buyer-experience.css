@@ -31,6 +31,7 @@ body{background:#f7f6fc;color:#211a35}
 .buyer-you-link span{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#f0ebfb;color:#6844c4;font-size:15px}.buyer-you-link small{display:block;margin-top:3px;color:#8a8197;font-size:9px;font-weight:500}.buyer-you-link.disabled{opacity:.55;cursor:not-allowed}
 .buyer-you-foot{margin:14px 2px 0;color:#827891;font-size:10px;line-height:1.6}
 @media(max-width:700px){
+ .buyer-category-page{display:none}.buyer-category-page.open{display:block}
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.topbar{height:56px;padding:0 13px}.topbar .brand{font-size:11px}.topbar .brand-mark{width:30px;height:30px}.topbar nav{top:55px}
  .buyer-search-area{top:56px;padding:8px 12px 6px}.buyer-search-box,.buyer-search-button{height:39px}.buyer-category-rail{gap:14px;padding-top:9px}.buyer-category-chip{font-size:9px;min-width:48px}.buyer-category-chip span{width:36px;height:36px}
  .buyer-promo{padding:8px 10px 0}.buyer-promo-card{min-height:116px;grid-template-columns:minmax(0,1fr) 35%}.buyer-promo-copy{padding:13px 7px 13px 13px}.buyer-promo-copy h1{font-size:20px}.buyer-promo-copy p{font-size:9px}.buyer-promo-media,.buyer-promo-media video{min-height:116px;max-height:150px}
