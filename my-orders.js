@@ -114,6 +114,7 @@ async function sync(){
 $("ordersSignInForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return msg("Marketplace configuration is unavailable.",true);const b=$("ordersSignInButton");b.disabled=true;b.textContent="Signing in…";msg("");try{const {data,error}=await db.auth.signInWithPassword({email:$("ordersEmail").value.trim(),password:$("ordersPassword").value});if(error)throw error;user=data.user||data.session?.user||null;$("ordersSignIn").classList.add("hidden");await load()}catch(err){msg(err?.message||"Sign-in failed. Please check your details.",true)}finally{b.disabled=false;b.textContent="Sign in →"}});
 $("ordersSignOut").addEventListener("click",async()=>{const {error}=await db.auth.signOut();if(error)return msg(error.message,true);user=null;$("ordersList").replaceChildren();$("ordersSignIn").classList.remove("hidden");$("ordersSignOut").classList.add("hidden")});
 db?.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;$("ordersSignIn").classList.toggle("hidden",!!user);$("ordersSignOut").classList.toggle("hidden",!user);if(user)load();else $("ordersList").replaceChildren()});
-window.setInterval(updateOrderCountdowns,1000);
+window.addEventListener("noble:currencychange",()=>{if(user)load()});
+ window.setInterval(updateOrderCountdowns,1000);
 $("year").textContent=new Date().getFullYear();sync();
 })();
