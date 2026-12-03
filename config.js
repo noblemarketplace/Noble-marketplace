@@ -5,4 +5,4 @@ window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RAAGqOfw1TnQcLZEPGMuAQ_E
 
 // Public VAPID key used by browsers to subscribe to Noble Marketplace push alerts.
 // The matching private key is stored only in Supabase Edge Function Secrets.
-window.NOBLE_VAPID_PUBLIC_KEY = "BDA-Vy1zNlHWJOlwWkVUjMkMymIMGwrNBJ7I9tlEXWqyqFaiCe0cveQmH-h8YhjKErMQUWQARCvAXnQM09H-ow8";
+window.NOBLE_VAPID_PUBLIC_KEY = "BKs4o4H6TuRVRHPkiY1UPG5AcAH_NaMX1j3xOR6EpC00zJTq-4f7A_shxjUoscfgC1doIQlwz2Fwt3onRE7GRFs";
