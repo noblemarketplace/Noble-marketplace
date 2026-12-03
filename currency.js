@@ -162,7 +162,9 @@
     if (note) {
       note.textContent = currentCurrency() === "NGN"
         ? "Prices shown in Nigerian naira"
-        : (ratesLoaded ? "Approximate local-currency display" : "Live rates loading; showing NGN meanwhile");
+        : (ratesLoaded && Number(rates[currentCurrency()]) > 0
+          ? "Approximate local-currency display"
+          : "Currency rate unavailable; showing NGN");
     }
   }
 
