@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/noble-global-house-ad
+      - feature/temu-inspired-buyer-experience
   pull_request:
     branches:
       - main
@@ -29,12 +30,20 @@ jobs:
 
           html_path = Path("index.html")
           css_path = Path("style.css")
+          buyer_css_path = Path("buyer-experience.css")
+          buyer_js_path = Path("buyer-experience.js")
+          service_worker_path = Path("service-worker.js")
 
           if not html_path.is_file() or not css_path.is_file():
               raise SystemExit("FAIL: Homepage or stylesheet is missing.")
+          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file():
+              raise SystemExit("FAIL: Buyer experience assets or service worker are missing.")
 
           html = html_path.read_text(encoding="utf-8")
           css = css_path.read_text(encoding="utf-8")
+          buyer_css = buyer_css_path.read_text(encoding="utf-8")
+          buyer_js = buyer_js_path.read_text(encoding="utf-8")
+          service_worker = service_worker_path.read_text(encoding="utf-8")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
@@ -46,6 +55,22 @@ jobs:
               raise SystemExit("FAIL: Found an invalid top-level shipment_feedback relationship.")
           if "const feedback=shipment.shipment_feedback||[]" not in orders_js:
               raise SystemExit("FAIL: Shipment feedback renderer is missing.")
+          buyer_requirements = {
+              "Buyer search input": "buyerSearchInput",
+              "Fixed buyer navigation": "buyer-bottom-nav",
+              "Autoplay muted inline house advert": "autoplay muted loop playsinline",
+              "Optional advert sound control": "buyerPromoSound",
+              "Buyer account panel": "buyerYouBackdrop",
+              "PWA buyer asset cache": "buyer-experience.js",
+          }
+          for label, marker in buyer_requirements.items():
+              source = service_worker if label == "PWA buyer asset cache" else html
+              if marker not in source:
+                  raise SystemExit("FAIL: " + label + " is missing.")
+          if buyer_css.count("{") != buyer_css.count("}"):
+              raise SystemExit("FAIL: Buyer experience CSS braces are unbalanced.")
+          if "buyer-experience.css" not in html or "buyer-experience.js" not in html:
+              raise SystemExit("FAIL: Buyer experience assets are not loaded by the homepage.")
 
 
           branch_name = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME", "")
@@ -76,5 +101,8 @@ jobs:
           print("PASS: Buyer and seller links found.")
           if branch_name != "main":
               print("PASS: Sponsored house advert label found.")
+          if buyer_js_path.stat().st_size < 1000:
+              raise SystemExit("FAIL: Buyer experience JavaScript is unexpectedly small.")
           print("PASS: CSS braces are balanced and responsive styles are present.")
+          print("PASS: Buyer shopping navigation, autoplay advert, account panel and PWA assets are present.")
           PY
