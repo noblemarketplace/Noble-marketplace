@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Find verified suppliers, logistics partners and service providers on Noble Marketplace.">
+<meta name="theme-color" content="#081710">
+<title>Suppliers & Partners | Noble Marketplace</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.partners-main{width:min(1100px,calc(100% - 28px));margin:42px auto 75px;min-height:55vh}
+.partners-hero{padding:34px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:linear-gradient(135deg,#123322,#0d2118)}
+.partners-hero h1{font:700 clamp(30px,5vw,46px) 'Space Grotesk',sans-serif;margin:8px 0}
+.partners-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-top:18px}
+.partner-card,.partner-panel{background:#0d261d;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px}
+.partner-card h3{margin:10px 0;font-size:19px}
+.partner-type{display:inline-block;padding:5px 10px;border-radius:20px;background:#203b2b;color:#d8ff8b;font-size:11px;font-weight:800}
+.partner-contact{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px;font-size:13px}
+.partner-contact a{overflow-wrap:anywhere}
+.partner-panel{margin-top:22px}
+.partner-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
+.partner-form label{display:grid;gap:6px;font-size:13px;color:#c4d4c8}
+.partner-form input,.partner-form select,.partner-form textarea,.partner-auth input{width:100%;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:#071b14;color:white;font:inherit}
+.partner-form textarea{min-height:110px;resize:vertical}
+.partner-form .wide{grid-column:1/-1}
+.partner-auth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:680px}
+.partner-auth input{margin:0}
+.partner-auth .wide{grid-column:1/-1}
+.partner-message{min-height:22px;color:#c6ff4d;font-size:13px}.partner-message.error{color:#ff9d9d}
+.application-card{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;margin:10px 0;border:1px solid rgba(255,255,255,.1);border-radius:10px}
+.status-pill{font-size:11px;text-transform:capitalize;color:#c6ff4d}
+@media(max-width:620px){.partners-hero{padding:23px}.partner-form,.partner-auth{grid-template-columns:1fr}.partner-form .wide,.partner-auth .wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="index.html#home"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>SHOP • SELL • DISCOVER</small></span></a>
+<nav aria-label="Partner navigation"><a href="index.html#shop">Shop</a><a href="my-orders.html">My orders</a><a href="partners.html" aria-current="page">Partners</a><a href="cart.html">Cart</a></nav>
+</header>
+<main class="partners-main">
+<section class="partners-hero">
+<p class="eyebrow">NOBLE MARKETPLACE NETWORK</p>
+<h1>Suppliers & trusted partners</h1>
+<p class="muted">Discover approved suppliers, logistics companies and service providers—or apply to join the Noble Marketplace partner network.</p>
+</section>
+<section class="partner-panel">
+<div class="section-heading"><div><p class="eyebrow">VERIFIED DIRECTORY</p><h2>Find a marketplace partner</h2></div></div>
+<label for="partnerFilter">Filter by partner type</label>
+<select id="partnerFilter" class="filter" style="margin-top:8px">
+<option value="all">All partner types</option><option value="supplier">Suppliers</option><option value="logistics">Logistics & delivery</option><option value="service_provider">Service providers</option>
+</select>
+<div id="partnerDirectory" class="partners-grid"><p class="muted">Loading approved partners…</p></div>
+</section>
+<section class="partner-panel">
+<p class="eyebrow">JOIN OUR NETWORK</p><h2>Apply as a Noble partner</h2>
+<p class="muted">Applications are reviewed by Noble. Only approved businesses appear in the public directory. Approval does not mean Noble has independently guaranteed every transaction or service.</p>
+<div id="partnerAuth" class="partner-auth">
+<input id="partnerFullName" type="text" placeholder="Your full name">
+<input id="partnerAccountPhone" type="tel" placeholder="Your phone number">
+<input id="partnerEmail" type="email" placeholder="Email address">
+<input id="partnerPassword" type="password" placeholder="Password (minimum 6 characters)">
+<div class="wide"><button id="partnerSignIn" class="secondary-btn" type="button">Sign in</button> <button id="partnerSignUp" class="primary-btn" type="button">Create free account</button></div>
+</div>
+<div id="partnerApplyPanel" class="hidden">
+<h3>Your applications</h3><div id="myApplications"></div>
+<form id="partnerApplicationForm" class="partner-form">
+<label>Partner type<select id="partnerType" required><option value="supplier">Product supplier</option><option value="logistics">Logistics & delivery partner</option><option value="service_provider">Service provider</option></select></label>
+<label>Business name<input id="partnerBusiness" type="text" maxlength="140" required></label>
+<label>Contact person<input id="partnerContactName" type="text" maxlength="100" required></label>
+<label>Business email<input id="partnerContactEmail" type="email" maxlength="254" required></label>
+<label>Business phone<input id="partnerContactPhone" type="tel" maxlength="30" required></label>
+<label>Country<input id="partnerCountry" type="text" maxlength="80" value="Nigeria" required></label>
+<label class="wide">Cities / service areas (comma separated)<input id="partnerAreas" type="text" maxlength="1000" placeholder="e.g. Lagos, Ibadan, Abuja"></label>
+<label class="wide">Business description<textarea id="partnerDescription" minlength="20" maxlength="2000" required placeholder="Describe the products, logistics or services your business provides…"></textarea></label>
+<label class="wide">Website (optional)<input id="partnerWebsite" type="url" maxlength="500" placeholder="https://example.com"></label>
+<div class="wide"><button id="partnerSubmit" class="primary-btn" type="submit">Submit partner application</button></div>
+</form>
+</div>
+<p id="partnerMessage" class="partner-message" role="status" aria-live="polite"></p>
+<button id="partnerSignOut" class="secondary-btn hidden" type="button">Sign out</button>
+</section>
+</main>
+<footer><div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>SHOP • SELL • DISCOVER</small></span></div><p>Discover more. Shop with confidence.</p><p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="partners.js"></script>
+</body>
+</html>
