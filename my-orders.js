@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const ready=window.NOBLE_SUPABASE_URL&&window.NOBLE_SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient;
 const db=ready?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY):null;
 let user=null;
-const money=v=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
+const money=v=>window.NobleCurrency?.formatNgn?window.NobleCurrency.formatNgn(v):new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(d)};
 function msg(t,bad=false){$("ordersMessage").textContent=t||"";$("ordersMessage").classList.toggle("error",bad)}
 function text(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??"";parent.appendChild(n);return n}
