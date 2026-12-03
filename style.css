@@ -268,3 +268,15 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 .noble-currency-attribution{font-size:8px;color:#9fb2a4;text-decoration:underline;width:max-content}
 .noble-currency-attribution:hover{color:var(--lime)}
+
+
+/* Vehicle and property seller listing fields */
+.listing-extra-panel{margin:18px 0;padding:16px;border:1px solid rgba(198,255,77,.35);border-radius:10px;background:#10291e}
+.listing-extra-panel h4{margin:0 0 12px;color:var(--lime);font-size:14px}
+.listing-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.listing-field-grid label{display:grid;gap:6px;font-size:12px;color:#dce8df}
+.listing-field-grid input,.listing-field-grid select{width:100%;min-width:0;padding:11px;background:#071a12;border:1px solid var(--line);border-radius:7px;color:white;font:inherit}
+.listing-detail-list{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:10px;background:#0b2017}
+.listing-detail-list h2{margin:0 0 10px;font-size:17px}
+.listing-detail-list p{margin:6px 0;color:#c8d7cd;font-size:13px;line-height:1.5}
+@media(max-width:520px){.listing-field-grid{grid-template-columns:1fr}}
