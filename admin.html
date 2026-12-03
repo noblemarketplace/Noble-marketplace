@@ -114,25 +114,6 @@ button{cursor:pointer}
 .stat small{font-size:11px}
 .panel{padding:14px}
 }
-
-/* Noble Admin AI assistant */
-.admin-ai-launcher{position:fixed;right:24px;bottom:22px;z-index:1100;border:0;border-radius:999px;padding:13px 18px;background:#19bd75;color:#062013;font-weight:850;box-shadow:0 12px 35px #0008}
-.admin-ai-panel{position:fixed;right:22px;bottom:82px;z-index:1101;width:min(410px,calc(100vw - 24px));height:min(570px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#111a15;border:1px solid #286044;border-radius:18px;box-shadow:0 22px 70px #000b;overflow:hidden}
-.admin-ai-panel.hidden{display:none!important}
-.admin-ai-head{display:flex;justify-content:space-between;align-items:center;padding:15px 17px;background:#173a29;border-bottom:1px solid #286044}
-.admin-ai-head strong,.admin-ai-head small{display:block}.admin-ai-head small{font-size:11px;color:#a8c3b2;margin-top:4px}
-.admin-ai-head button{border:0;background:transparent;color:white;font-size:26px}
-.admin-ai-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px}
-.admin-ai-bubble{max-width:91%;padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.admin-ai-bubble.assistant{align-self:flex-start;background:#20372a;color:#f3f8f4}
-.admin-ai-bubble.user{align-self:flex-end;background:#19bd75;color:#062013}
-.admin-ai-bubble.pending{opacity:.7;font-style:italic}
-.admin-ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid #26352c}
-.admin-ai-form input{flex:1;min-width:0;background:#0b120e;color:white;border:1px solid #26352c;border-radius:9px;padding:12px}
-.admin-ai-form button{border:0;border-radius:9px;padding:0 15px;background:#19bd75;color:#062013;font-weight:800}
-.admin-ai-note{margin:0;padding:0 13px 12px;color:#8c9b91;font-size:10px;line-height:1.4}
-@media(max-width:700px){.admin-ai-launcher{right:14px;bottom:14px}.admin-ai-panel{right:10px;bottom:70px;width:calc(100vw - 20px);height:min(570px,calc(100dvh - 90px))}}
-
 </style>
 </head>
 <body>
@@ -267,15 +248,6 @@ button{cursor:pointer}
      <button class="btn btn-green" type="submit">Save commission rate</button>
     </form><div id="commissionTable"><div class="empty">Loading commission rates...</div></div>
    </div>  </section>
-
-  <button id="adminAiLauncher" class="admin-ai-launcher" type="button">✦ Noble Admin AI</button>
-  <section id="adminAiPanel" class="admin-ai-panel hidden" aria-label="Noble Marketplace Admin AI">
-   <div class="admin-ai-head"><div><strong>Noble Admin AI</strong><small>Private administrator assistant · Live dashboard data</small></div><button id="adminAiClose" type="button" aria-label="Close">×</button></div>
-   <div id="adminAiMessages" class="admin-ai-messages" aria-live="polite"><div class="admin-ai-bubble assistant">Hello, Administrator. I can help interpret marketplace activity, pending reviews, orders, seller applications, payouts and commission settings using verified dashboard data.</div></div>
-   <form id="adminAiForm" class="admin-ai-form"><input id="adminAiInput" maxlength="1600" placeholder="Ask about your marketplace..." autocomplete="off" required><button id="adminAiSend" type="submit">Send</button></form>
-   <p class="admin-ai-note">Read-only assistant. It cannot approve listings, change commissions, update orders or transfer money.</p>
-  </section>
-
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -881,57 +853,12 @@ button{cursor:pointer}
   if(!$("payoutsView").classList.contains("hidden")){await loadPayoutEligibleOrders();await loadPayouts();}
  }
 
-
- function setupAdminAI(){
-  const add=(text,role,extra="")=>{
-   const node=document.createElement("div");
-   node.className="admin-ai-bubble "+role+(extra?" "+extra:"");
-   node.textContent=text;
-   $("adminAiMessages").appendChild(node);
-   $("adminAiMessages").scrollTop=$("adminAiMessages").scrollHeight;
-   return node;
-  };
-  $("adminAiLauncher").addEventListener("click",()=>{
-   $("adminAiPanel").classList.remove("hidden");
-   $("adminAiInput").focus();
-  });
-  $("adminAiClose").addEventListener("click",()=>$("adminAiPanel").classList.add("hidden"));
-  $("adminAiForm").addEventListener("submit",async event=>{
-   event.preventDefault();
-   const input=$("adminAiInput");
-   const messageText=input.value.trim();
-   if(!messageText||!db)return;
-   input.value="";
-   add(messageText,"user");
-   const pending=add("Checking verified admin dashboard information…","assistant","pending");
-   $("adminAiSend").disabled=true;
-   input.disabled=true;
-   try{
-    const {data,error}=await db.functions.invoke("noble-admin-ai",{body:{message:messageText}});
-    pending.remove();
-    if(error||!data?.answer){
-     add(data?.error||error?.message||"The admin assistant could not respond. Please try again.","assistant");
-    }else{
-     add(data.answer,"assistant");
-    }
-   }catch(error){
-    pending.remove();
-    add("Noble Admin AI could not connect. Please try again shortly.","assistant");
-   }finally{
-    $("adminAiSend").disabled=false;
-    input.disabled=false;
-    input.focus();
-   }
-  });
- }
-
  async function start(){
   if(!url||!key||!window.supabase){
    loginMessage("Supabase configuration missing. Check config.js.");
    return;
   }
   db=window.supabase.createClient(url,key);
-  setupAdminAI();
   $("loginButton").addEventListener("click",signIn);
   $("logoutButton").addEventListener("click",logout);
   $("refreshButton").addEventListener("click",refreshAll);
