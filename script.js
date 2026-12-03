@@ -889,8 +889,12 @@
     if (currentUser?.id) await loadSellerOrders(currentUser.id);
   });
 
-  $("sellerBtn").addEventListener("click", openSellerDashboard);
-  $("sellerBannerBtn").addEventListener("click", openSellerDashboard);
+  // Seller management lives on the separate Noble Vendor Hub.
+  // Keep the existing dashboard workflow active only on the Vendor Hub page.
+  if (document.body.classList.contains("vendor-hub-page")) {
+    $("sellerBtn").addEventListener("click", openSellerDashboard);
+    $("sellerBannerBtn").addEventListener("click", openSellerDashboard);
+  }
 
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.addEventListener("click", () => {
