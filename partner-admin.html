@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b100e"><title>Partner Management | Noble Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<style>
+:root{--bg:#0b100e;--panel:#121a16;--line:#26352c;--green:#19bd75;--muted:#8c9b91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f8f4;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.hidden{display:none!important}button,input,select{font:inherit}button{cursor:pointer}
+main{width:min(1050px,calc(100% - 28px));margin:34px auto 70px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+a{color:#70dfa7}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin:14px 0}
+input,select{width:100%;padding:11px;background:#0b120e;color:white;border:1px solid var(--line);border-radius:9px;margin:7px 0}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:750;background:var(--green);color:#062013}
+button.secondary{background:#25372c;color:white;border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}.message{min-height:22px;color:#c6ff4d;font-size:13px}.error{color:#ff9d9d}
+.card h3{margin:0 0 8px}.meta{font-size:12px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.actions input{grid-column:1/-1}.login{max-width:430px;margin:12vh auto}
+@media(max-width:600px){.panel,.card{padding:15px}.actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="muted">NOBLE MARKETPLACE · ADMINISTRATION</p><h1>Partner management</h1><p class="muted">Review supplier, logistics and service-provider applications.</p></div><a href="admin.html">← Back to admin dashboard</a></header>
+<section id="loginPanel" class="panel login hidden">
+<h2>Administrator sign in</h2><input id="email" type="email" placeholder="Administrator email"><input id="password" type="password" placeholder="Password"><button id="signIn">Sign in</button><p id="loginMessage" class="message"></p>
+</section>
+<div id="adminContent" class="hidden">
+<section class="panel"><h2>Partner applications</h2><p class="muted">Approving an application publishes the business in the public partner directory. Review business details before approval.</p><div id="applications"><p class="muted">Loading applications…</p></div></section>
+<section class="panel"><h2>Approved partner directory</h2><div id="partners"><p class="muted">Loading partners…</p></div></section>
+<p id="message" class="message" role="status" aria-live="polite"></p>
+</div>
+</main>
+<script>
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const db=window.NOBLE_SUPABASE_URL&&window.NOBLE_SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY):null;
+function say(t,bad=false){$("message").textContent=t||"";$("message").classList.toggle("error",bad)}
+function el(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value||"";parent.append(n);return n}
+function show(ok){$("loginPanel").classList.toggle("hidden",ok);$("adminContent").classList.toggle("hidden",!ok)}
+async function load(){
+ const [apps,partners]=await Promise.all([
+  db.from("partner_applications").select("*").order("created_at",{ascending:false}),
+  db.from("marketplace_partners").select("*").order("business_name",{ascending:true})
+ ]);
+ const a=$("applications");a.replaceChildren();
+ if(apps.error){el(a,"p","Could not load applications: "+apps.error.message,"muted");}
+ else if(!apps.data?.length){el(a,"p","No partner applications yet.","muted");}
+ else apps.data.forEach(app=>{
+  const card=document.createElement("article");card.className="card";
+  el(card,"h3",app.business_name);
+  el(card,"p",app.partner_type.replaceAll("_"," ")+" · "+app.country+" · "+app.status,"meta");
+  el(card,"p","Contact: "+app.contact_name+" · "+app.contact_email+" · "+app.contact_phone,"meta");
+  el(card,"p","Service areas: "+(app.service_areas||[]).join(", "),"meta");
+  el(card,"p",app.description);
+  if(app.website_url){const link=document.createElement("a");link.href=app.website_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open business website";card.append(link);}
+  if(app.admin_note)el(card,"p","Previous admin note: "+app.admin_note,"meta");
+  if(app.status==="pending"){
+   const controls=document.createElement("div");controls.className="actions";
+   const note=document.createElement("input");note.placeholder="Admin note (optional)";note.maxLength=1000;controls.append(note);
+   const approve=document.createElement("button");approve.textContent="Approve & publish";
+   approve.addEventListener("click",()=>review(app.id,"approved",note.value,approve));
+   const reject=document.createElement("button");reject.className="secondary";reject.textContent="Reject application";
+   reject.addEventListener("click",()=>review(app.id,"rejected",note.value,reject));
+   controls.append(approve,reject);card.append(controls);
+  }
+  a.append(card);
+ });
+ const p=$("partners");p.replaceChildren();
+ if(partners.error){el(p,"p","Could not load partners: "+partners.error.message,"muted");}
+ else if(!partners.data?.length){el(p,"p","No approved partners have been published yet.","muted");}
+ else partners.data.forEach(partner=>{
+  const card=document.createElement("article");card.className="card";
+  el(card,"h3",partner.business_name);
+  el(card,"p",partner.partner_type.replaceAll("_"," ")+" · "+partner.country+" · "+partner.status,"meta");
+  el(card,"p",(partner.service_areas||[]).join(", "),"meta");
+  const button=document.createElement("button");button.className="secondary";button.textContent=partner.status==="active"?"Pause directory listing":"Reactivate directory listing";
+  button.addEventListener("click",async()=>{
+   button.disabled=true;
+   const next=partner.status==="active"?"inactive":"active";
+   const {error}=await db.rpc("admin_set_partner_status",{p_partner_id:partner.id,p_status:next});
+   if(error){say(error.message,true);button.disabled=false;return;}
+   say("Partner directory status updated.");await load();
+  });
+  card.append(button);p.append(card);
+ });
+}
+async function review(id,status,note,button){
+ if(!confirm((status==="approved"?"Approve and publish":"Reject")+" this partner application?"))return;
+ button.disabled=true;button.textContent="Saving…";
+ const {error}=await db.rpc("admin_review_partner_application",{p_application_id:id,p_status:status,p_admin_note:note.trim()||null});
+ if(error){say(error.message,true);button.disabled=false;button.textContent=status==="approved"?"Approve & publish":"Reject application";return;}
+ say(status==="approved"?"Partner approved and published.":"Partner application rejected.");await load();
+}
+async function start(){
+ if(!db){$("loginPanel").classList.remove("hidden");$("loginMessage").textContent="Marketplace connection unavailable.";return;}
+ const {data}=await db.auth.getSession();
+ if(data.session){
+  const {data:allowed}=await db.rpc("is_noble_admin");
+  if(allowed===true){show(true);await load();return;}
+ }
+ show(false);
+}
+$("signIn").addEventListener("click",async()=>{
+ const button=$("signIn");button.disabled=true;
+ const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){$("loginMessage").textContent=error.message;button.disabled=false;return;}
+ const {data:allowed,error:checkError}=await db.rpc("is_noble_admin");
+ if(checkError||allowed!==true){await db.auth.signOut();$("loginMessage").textContent="This account is not authorized to access partner management.";button.disabled=false;return;}
+ show(true);await load();button.disabled=false;
+});
+db?.auth.onAuthStateChange(async(_event,session)=>{
+ if(!session){show(false);return;}
+ const {data}=await db.rpc("is_noble_admin");
+ if(data===true){show(true);load();}else{show(false);}
+});
+start();
+})();
+</script>
+</body>
+</html>
