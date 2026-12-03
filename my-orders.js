@@ -29,6 +29,26 @@ function render(order){
  });
  if(!(order.order_items||[]).length)text(items,"p","No item details are available for this order.","muted");
  card.append(items);
+ const shipments=order.order_shipments||[];
+ if(shipments.length){
+  const shipmentBox=document.createElement("section");shipmentBox.className="order-shipment";
+  text(shipmentBox,"h3","Delivery tracking");
+  shipments.forEach((shipment,index)=>{
+   const block=document.createElement("div");block.className="shipment-entry";
+   text(block,"strong","Shipment "+(index+1));
+   text(block,"p","Status: "+String(shipment.status||"processing").replaceAll("_"," "));
+   text(block,"p","Delivery arranged by: "+(shipment.delivery_method==="noble_arranged"?"Noble Marketplace":"Seller"));
+   if(shipment.courier_name)text(block,"p","Courier: "+shipment.courier_name);
+   if(shipment.tracking_number)text(block,"p","Tracking number: "+shipment.tracking_number);
+   if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Track shipment";block.append(link)}
+   if(shipment.dispatched_at)text(block,"p","Dispatched: "+date(shipment.dispatched_at));
+   if(shipment.delivered_at)text(block,"p","Delivered: "+date(shipment.delivered_at));
+   shipmentBox.append(block);
+  });
+  card.append(shipmentBox);
+ } else if(order.payment_status==="paid"){
+  text(card,"p","Delivery tracking details will appear here when the seller or Noble records dispatch.","muted");
+ }
  const bottom=document.createElement("div");bottom.className="order-bottom";const delivery=document.createElement("div");text(delivery,"strong","Delivery information");text(delivery,"p",order.delivery_address||"Delivery address not available");text(delivery,"p","Delivery fee: "+(Number(order.delivery_fee_ngn||0)>0?money(order.delivery_fee_ngn):"To be confirmed"));
  const total=document.createElement("div");text(total,"div","ORDER TOTAL");text(total,"div",money(order.total_ngn),"order-total");bottom.append(delivery,total);card.append(bottom);return card;
 }
@@ -44,7 +64,7 @@ function updateOrderCountdowns(){
 }
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url))").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  $("ordersSignOut").classList.remove("hidden");
