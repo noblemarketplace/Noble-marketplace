@@ -28,7 +28,74 @@
     window.setTimeout(() => toast.classList.add("hidden"), 3000);
   }
 
-  function setAuthMessage(message, isError = false) {
+
+  const nobleAiHistory = [];
+
+  function addNobleAiMessage(text, role, extraClass = "") {
+    const container = $("nobleAiMessages");
+    const bubble = document.createElement("div");
+    bubble.className = `noble-ai-message ${role}${extraClass ? " " + extraClass : ""}`;
+    bubble.textContent = text;
+    container.appendChild(bubble);
+    container.scrollTop = container.scrollHeight;
+    return bubble;
+  }
+
+  async function sendNobleAiMessage(message) {
+    if (!supabase) {
+      addNobleAiMessage("The marketplace connection is not ready yet. Please refresh the page and try again.", "assistant");
+      return;
+    }
+
+    addNobleAiMessage(message, "user");
+    const pending = addNobleAiMessage("Checking live marketplace listings…", "assistant", "pending");
+    $("nobleAiSend").disabled = true;
+    $("nobleAiInput").disabled = true;
+
+    try {
+      const { data, error } = await supabase.functions.invoke("marketplace-ai", {
+        body: { message, history: nobleAiHistory.slice(-8) }
+      });
+      pending.remove();
+
+      if (error || !data?.answer) {
+        const details = data?.error || error?.message || "Please try again in a moment.";
+        addNobleAiMessage("Sorry, I couldn't answer just now. " + details, "assistant");
+        return;
+      }
+
+      nobleAiHistory.push({ role: "user", content: message });
+      nobleAiHistory.push({ role: "assistant", content: data.answer });
+      if (nobleAiHistory.length > 8) nobleAiHistory.splice(0, nobleAiHistory.length - 8);
+      addNobleAiMessage(data.answer, "assistant");
+    } catch (error) {
+      pending.remove();
+      addNobleAiMessage("Sorry, the assistant could not connect. Please try again shortly.", "assistant");
+    } finally {
+      $("nobleAiSend").disabled = false;
+      $("nobleAiInput").disabled = false;
+      $("nobleAiInput").focus();
+    }
+  }
+
+  function setupNobleAi() {
+    $("nobleAiLauncher")?.addEventListener("click", () => {
+      $("nobleAiPanel").classList.remove("hidden");
+      $("nobleAiInput").focus();
+    });
+    $("nobleAiClose")?.addEventListener("click", () => {
+      $("nobleAiPanel").classList.add("hidden");
+    });
+    $("nobleAiForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = $("nobleAiInput");
+      const message = input.value.trim();
+      if (!message) return;
+      input.value = "";
+      await sendNobleAiMessage(message);
+    });
+  }
+\n  function setAuthMessage(message, isError = false) {
     $("authMessage").textContent = message;
     $("authMessage").style.color = isError ? "#ff9d9d" : "#c6ff4d";
   }
