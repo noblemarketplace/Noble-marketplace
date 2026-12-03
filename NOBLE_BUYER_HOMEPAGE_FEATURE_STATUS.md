@@ -9,7 +9,8 @@ Working branch: `buyer-recommendations-safe-work`
 - The `main` branch is preserved and has not been modified by this work.
 - All buyer homepage changes are isolated on the working branch.
 - Existing storefront, cart, checkout, seller tools, buyer protection and Noble Bot code are not replaced by the recommendation module.
-- No Supabase schema or production data has been changed by this feature work.
+- The recommendation module itself does not change product, order, payment or customer data.
+- A separate, narrowly scoped Supabase security migration corrects the buyer-to-seller conversation product-owner check; no existing conversation rows or marketplace records were changed.
 - Do not label products as best-selling, trending, discounted, verified, sponsored or top-rated unless the relevant verified source data supports the claim.
 
 ## Additional homepage sections: current implementation
@@ -58,9 +59,22 @@ The following require supporting data or operational rules that are not currentl
 - Frequently bought together requires order-item basket analysis.
 - Wishlist, seller-follow, brand, promotions and delivery badges require their own data sources.
 
+## Security review and targeted fix
+
+A Supabase security review of project `fqojhufgxeeezsbkjyvb` identified a real defect in the RLS INSERT policy for `public.noble_conversations`: the seller ownership predicate compared `products.seller_id` to itself, so it did not verify that the supplied conversation seller owned the referenced active product.
+
+- Fixed by requiring `products.seller_id = noble_conversations.seller_id` as well as matching the active product ID.
+- Applied as migration `20261203204122_fix_buyer_seller_conversation_product_owner_check`.
+- Re-read the policy after migration and confirmed the corrected predicate is active.
+- No conversation data was edited or deleted.
+- The remaining SECURITY DEFINER linter warnings were reviewed. Admin RPCs explicitly check `is_noble_admin()`; buyer order/refund RPCs require `auth.uid()` and constrain the order to that buyer; `seller_can_view_order` checks the caller's own seller ID and is used by RLS. These are intentional privileged helpers, so they were not indiscriminately revoked or changed (doing so could break admin, buyer-refund, or seller order access).
+- Supabase still reports leaked-password protection disabled. This is an Auth dashboard setting and was not changed through the database because it is not a database policy/function.
+- The informational `order_expiry_settings` RLS-with-no-policy finding remains: RLS currently blocks client row access. Do not add a permissive policy until the intended access pattern is confirmed.
+- The multiple-permissive-policy and unused-index findings are performance notices, not proof of a security breach; they need workload-aware review before changing them.
+
 ## Current data snapshot at the start of this work
 
-The database inspection returned 3 active products, 0 reviews and 0 paid orders. These counts can change as the marketplace receives real activity. No synthetic ratings, sales, popularity counts or discounts are generated.
+The database inspection returned 3 active products, 0 reviews, 0 paid orders and 1 unpaid order. These counts can change as the marketplace receives real activity. No synthetic ratings, sales, popularity counts or discounts are generated.
 
 ## Backup
 
