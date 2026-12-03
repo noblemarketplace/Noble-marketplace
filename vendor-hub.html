@@ -157,6 +157,26 @@
     @media(max-width:900px){.vendor-main-hero{grid-template-columns:1fr;grid-template-areas:"intro" "form" "copy";gap:24px;padding-top:28px}.vendor-main-hero .vendor-hero{padding:14px 0 0}.vendor-main-hero .vendor-registration-card{max-width:680px;width:100%;box-sizing:border-box;justify-self:center}.vendor-main-hero .vendor-register-copy{padding:4px 0 0}}
     @media(max-width:560px){.vendor-main-hero{padding-left:16px;padding-right:16px;gap:20px}.vendor-main-hero .vendor-hero h1{font-size:38px}.vendor-main-hero .vendor-registration-card{padding:22px 17px}.vendor-hub-page .vendor-benefits{padding-left:16px;padding-right:16px;grid-template-columns:1fr;gap:10px}.vendor-hub-page .vendor-benefit{min-height:0}}
 
+
+    .vendor-how-intro{font-size:13px;color:#756b80;margin:10px 0 0}
+    .vendor-how-grid .vendor-how-card{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+    .vendor-how-card{display:block;background:#fff;border:1px solid #e9e3f1;border-radius:12px;padding:20px;color:#30243e;box-shadow:0 8px 24px rgba(35,19,57,.04)}
+    .vendor-how-card:hover,.vendor-how-card:focus-visible{transform:translateY(-3px);border-color:#D4AF37;box-shadow:0 14px 30px rgba(35,19,57,.1);outline:none}
+    .vendor-how-card>b{color:#a27b17;font-size:13px}
+    .vendor-how-card h3{font:700 15px 'Space Grotesk';color:#30243e;margin:12px 0 7px}
+    .vendor-how-card p{font-size:12px;line-height:1.6;color:#776e81;margin:0 0 15px}
+    .vendor-how-card span{font-size:11px;font-weight:800;color:#452080}
+    .vendor-journey-modal[hidden]{display:none!important}
+    .vendor-journey-modal{position:fixed;z-index:10050;inset:0;background:rgba(20,10,35,.72);display:grid;place-items:center;padding:18px;box-sizing:border-box}
+    .vendor-journey-dialog{position:relative;background:#fff;color:#30243e;border-radius:16px;padding:30px;width:min(100%,480px);box-shadow:0 25px 80px rgba(0,0,0,.28)}
+    .vendor-journey-close{position:absolute;right:14px;top:10px;border:0;background:#f3eff8;color:#452080;width:34px;height:34px;border-radius:50%;font-size:24px;cursor:pointer}
+    .vendor-journey-dialog h3{font:700 25px 'Space Grotesk';color:#24133f;margin:7px 34px 10px 0}
+    .vendor-journey-dialog>p:not(.eyebrow){font-size:13px;line-height:1.7;color:#6d6378}
+    .vendor-journey-dialog ul{padding-left:20px;color:#51465f;font-size:13px;line-height:1.9}
+    .vendor-journey-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+    .vendor-journey-actions .vendor-next-btn{margin-left:0}
+    @media(max-width:560px){.vendor-journey-dialog{padding:25px 20px}}
+
   </style>
 </head>
 <body class="vendor-hub-page">
@@ -259,11 +279,25 @@
     </section>
     <section class="vendor-how-section">
       <div><p class="eyebrow">HOW TO GET STARTED</p><h2>Your business journey, <span>step by step.</span></h2></div>
+      <p class="vendor-how-intro">Select any step to learn what happens and what you need to do.</p>
       <div class="vendor-how-grid">
-        <article><b>01</b><h3>Create your account</h3><p>Choose your business location and register your contact details.</p></article>
-        <article><b>02</b><h3>Submit your shop</h3><p>Tell us about your business so the Noble team can review your application.</p></article>
-        <article><b>03</b><h3>Get approved</h3><p>Our team reviews your seller application before seller tools are enabled.</p></article>
-        <article><b>04</b><h3>Start selling</h3><p>Submit products, manage customer orders and update delivery information.</p></article>
+        <button class="vendor-how-card" type="button" data-journey="1" aria-haspopup="dialog"><b>01</b><h3>Create your account</h3><p>Choose your business location and register your contact details.</p><span>View details →</span></button>
+        <button class="vendor-how-card" type="button" data-journey="2" aria-haspopup="dialog"><b>02</b><h3>Submit your shop</h3><p>Tell us about your business so the Noble team can review your application.</p><span>View details →</span></button>
+        <button class="vendor-how-card" type="button" data-journey="3" aria-haspopup="dialog"><b>03</b><h3>Get approved</h3><p>Our team reviews your seller application before seller tools are enabled.</p><span>View details →</span></button>
+        <button class="vendor-how-card" type="button" data-journey="4" aria-haspopup="dialog"><b>04</b><h3>Start selling</h3><p>Submit products, manage customer orders and update delivery information.</p><span>View details →</span></button>
+      </div>
+      <div id="vendorJourneyModal" class="vendor-journey-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vendorJourneyTitle">
+        <div class="vendor-journey-dialog">
+          <button type="button" id="vendorJourneyClose" class="vendor-journey-close" aria-label="Close">×</button>
+          <p class="eyebrow" id="vendorJourneyKicker">SELLING ON NOBLE</p>
+          <h3 id="vendorJourneyTitle">Your Noble seller journey</h3>
+          <p id="vendorJourneyDescription"></p>
+          <ul id="vendorJourneyList"></ul>
+          <div class="vendor-journey-actions">
+            <button type="button" id="vendorJourneyAction" class="vendor-next-btn">Continue →</button>
+            <button type="button" id="vendorJourneyDismiss" class="vendor-back-btn">Close</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -434,6 +468,7 @@
   <script src="currency.js"></script>
   <script src="cart.js"></script>
   <script src="vendor-registration.js"></script>
+  <script src="vendor-journey.js"></script>
   <script src="script.js"></script>
   <script src="chat-widget.js"></script>
   <script src="pwa.js"></script>
