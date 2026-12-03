@@ -6,7 +6,9 @@
   const search = $("#buyerSearchInput"), existingSearch = $("#searchInput");
   const promoVideo = $("#buyerPromoVideo"), soundButton = $("#buyerPromoSound");
   const youBackdrop = $("#buyerYouBackdrop"), youButton = $("#buyerYouButton"), youClose = $("#buyerYouClose");
+  const categoriesButton = $("#buyerCategoriesButton"), categoriesPage = $("#categories");
   function goToShop(){ $("#shop")?.scrollIntoView({behavior:"smooth",block:"start"}); existingSearch?.focus({preventScroll:true}); }
+  categoriesButton?.addEventListener("click",event=>{event.preventDefault();categoriesPage?.classList.toggle("open");if(categoriesPage?.classList.contains("open"))categoriesPage.scrollIntoView({behavior:"smooth",block:"start"});else $("#home")?.scrollIntoView({behavior:"smooth",block:"start"});});
   function applyCategory(category){
     const card = $$(".category-card[data-category]").find(node=>node.dataset.category===category);
     if(card) card.click();
@@ -22,7 +24,7 @@
   tabs.forEach(button=>button.addEventListener("click",()=>{
     tabs.forEach(item=>item.classList.toggle("active",item===button));
     const action=button.dataset.buyerFilter;
-    if(action==="all"){if(existingSearch)existingSearch.value="";if(search)search.value="";const condition=$("#conditionFilter");if(condition)condition.value="";const sort=$("#sortFilter");if(sort)sort.value="newest";$("#shop")?.scrollIntoView({behavior:"smooth",block:"start"});}
+    if(action==="all"){if(existingSearch)existingSearch.value="";if(search)search.value="";const condition=$("#conditionFilter");if(condition)condition.value="";const sort=$("#sortFilter");if(sort)sort.value="newest";const selected=$(".category-card.selected");selected?.click();existingSearch?.dispatchEvent(new Event("input",{bubbles:true}));$("#shop")?.scrollIntoView({behavior:"smooth",block:"start"});}
     else if(action==="new"){const sort=$("#sortFilter");if(sort){sort.value="newest";sort.dispatchEvent(new Event("change",{bubbles:true}));}$("#shop")?.scrollIntoView({behavior:"smooth",block:"start"});}
     else if(action==="rated")$("#recommendations")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if(action==="vehicles")applyCategory("Cars & Trucks");
