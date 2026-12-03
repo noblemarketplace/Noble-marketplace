@@ -71,15 +71,35 @@
     </section>
 
     <section id="seller-workspace" class="vendor-dashboard-wrap">
-      <div id="sellerBannerBtn" class="vendor-actions" style="margin:0 0 16px">
-        <button class="primary-btn" type="button" onclick="document.getElementById('sellerBtn').click()">Open seller workspace →</button>
+      <div class="vendor-actions" style="margin:0 0 16px">
+        <button id="sellerBannerBtn" class="primary-btn" type="button">Open seller workspace →</button>
       </div>
       <div class="vendor-scaffold" aria-hidden="true">
         <div id="productStatus"></div><div id="productGrid"></div><div id="shop"></div>
         <input id="searchInput"><select id="conditionFilter"></select><input id="minPriceFilter"><input id="maxPriceFilter"><select id="sortFilter"></select>
       </div>
-      <div id="sellerModal" class="modal hidden" role="dialog" aria-modal="false" aria-labelledby="sellerTitle">
-        
+      <!-- Sign-in / create-account modal -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card">
+      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
+      <p class="eyebrow">NOBLE ACCOUNT</p>
+      <h2 id="authTitle">Welcome back</h2>
+      <div class="tabs">
+        <button id="loginTab" class="tab active" type="button">Sign in</button>
+        <button id="signupTab" class="tab" type="button">Create account</button>
+      </div>
+      <form id="authForm">
+        <label id="nameLabel" class="hidden" for="fullName">Full name<input id="fullName" name="full_name" type="text" autocomplete="name"></label>
+        <label id="phoneLabel" class="hidden" for="accountPhone">Phone number<input id="accountPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" maxlength="20"></label>
+        <label for="email">Email address<input id="email" name="email" type="email" autocomplete="email" required></label>
+        <label for="password">Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+        <button id="authSubmit" class="primary-btn full" type="submit">Sign in →</button>
+      </form>
+      <p id="authMessage" class="form-message" role="status"></p>
+    </div>
+  </div>
+
+  <!-- Seller dashboard -->
   <div id="sellerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sellerTitle">
     <div class="modal-card seller-modal-card">
       <button class="close-btn" data-close type="button" aria-label="Close">×</button>
@@ -205,8 +225,6 @@
     </div>
   </div>
 
-
-      </div>
     </section>
   </main>
 
@@ -214,8 +232,6 @@
 
   <div id="cartToast" class="toast hidden" role="status"></div>
   <div class="vendor-scaffold" aria-hidden="true">
-    <button id="sellerBannerBtn" type="button"></button>
-    <button id="categoryDummy" type="button"></button>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
