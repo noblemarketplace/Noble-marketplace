@@ -196,8 +196,7 @@
           email,
           password,
           options: {
-            data: { full_name: fullName },
-            emailRedirectTo: window.location.origin + window.location.pathname
+            data: { full_name: fullName }
           }
         });
         if (error) throw error;
@@ -206,8 +205,8 @@
           updateAuthView();
           setOrderMessage("Your account is ready. You can now place your order.");
         } else {
-          setOrderMessage("Your account has been created. Please check your email and confirm your address. Then return to checkout and sign in to place your order.");
           setAuthMode("login");
+          setOrderMessage("Your account has been created. Please check your email and confirm your address. Then return to checkout and sign in to place your order.");
         }
       } else {
         const { data, error } = await db.auth.signInWithPassword({ email, password });
