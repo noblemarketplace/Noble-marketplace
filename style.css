@@ -256,3 +256,124 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .cart-empty .primary-btn{margin-top:14px}
 @media(max-width:800px){.cart-layout{grid-template-columns:1fr}.cart-summary{order:-1}}
 @media(max-width:520px){.product-nav-actions{gap:6px}.cart-item{grid-template-columns:82px minmax(0,1fr);gap:12px}.cart-item-photo{width:82px;height:88px}.cart-line-total{grid-column:2}.cart-item-controls{gap:10px}.cart-summary{padding:18px}}
+
+
+/* Noble AI Shopping Assistant */
+.noble-ai-launcher {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 18px;
+  color: #10150b;
+  background: #c6ff4d;
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 12px 35px rgba(0,0,0,.28);
+  cursor: pointer;
+}
+.noble-ai-launcher-icon { font-size: 20px; }
+.noble-ai-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 86px;
+  z-index: 1001;
+  width: min(390px, calc(100vw - 28px));
+  height: min(560px, calc(100dvh - 120px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(198,255,77,.35);
+  border-radius: 18px;
+  color: #f7f8f3;
+  background: #11170f;
+  box-shadow: 0 22px 70px rgba(0,0,0,.45);
+}
+.noble-ai-panel.hidden { display: none; }
+.noble-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: #1a2414;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.noble-ai-header strong, .noble-ai-header small { display: block; }
+.noble-ai-header small { margin-top: 4px; color: #b8c1ad; font-size: 11px; }
+.noble-ai-header button {
+  border: 0; background: transparent; color: #fff; font-size: 27px; cursor: pointer;
+}
+.noble-ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.noble-ai-message {
+  max-width: 88%;
+  padding: 11px 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.noble-ai-message.assistant {
+  align-self: flex-start;
+  background: #26321e;
+  color: #f5f7ef;
+  border-bottom-left-radius: 4px;
+}
+.noble-ai-message.user {
+  align-self: flex-end;
+  background: #c6ff4d;
+  color: #17200d;
+  border-bottom-right-radius: 4px;
+}
+.noble-ai-message.pending { opacity: .7; font-style: italic; }
+.noble-ai-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.noble-ai-form input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 10px;
+  padding: 12px;
+  color: #fff;
+  background: #20291a;
+  font: inherit;
+}
+.noble-ai-form button {
+  width: 44px;
+  border: 0;
+  border-radius: 10px;
+  color: #14200a;
+  background: #c6ff4d;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.noble-ai-form button:disabled { opacity: .5; cursor: wait; }
+.noble-ai-disclaimer {
+  margin: 0;
+  padding: 0 13px 12px;
+  color: #9eaa91;
+  font-size: 10px;
+  line-height: 1.4;
+}
+@media (max-width: 520px) {
+  .noble-ai-launcher { right: 14px; bottom: 14px; padding: 12px 15px; }
+  .noble-ai-panel { right: 10px; bottom: 72px; width: calc(100vw - 20px); height: min(560px, calc(100dvh - 95px)); }
+}
