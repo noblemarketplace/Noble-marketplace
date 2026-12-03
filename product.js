@@ -87,6 +87,11 @@
     }
 
     loadedProduct = product;
+    const messageSeller = $("messageSellerBtn");
+    if (messageSeller) {
+      messageSeller.href = "messages.html?product=" + encodeURIComponent(product.id) + "&seller=" + encodeURIComponent(product.seller_id);
+      messageSeller.classList.remove("hidden");
+    }
     const photos = Array.isArray(product.image_urls) && product.image_urls.length
       ? product.image_urls
       : (product.image_url ? [product.image_url] : []);
