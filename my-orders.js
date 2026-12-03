@@ -14,6 +14,43 @@ function render(order){
  const top=document.createElement("div");top.className="order-top";
  const ref=document.createElement("div");ref.className="order-reference";text(ref,"div","ORDER REFERENCE");text(ref,"strong",order.id);text(ref,"div",date(order.created_at));
  const statuses=document.createElement("div");statuses.className="order-statuses";statuses.append(pill(order.status),pill("payment: "+(order.payment_status||"pending")));top.append(ref,statuses);card.append(top);
+ const refund=Array.isArray(order.refund_requests)?order.refund_requests[0]:null;
+ if(refund){
+  const panel=document.createElement("section");panel.className="order-shipment";
+  text(panel,"h3","Refund request");
+  text(panel,"p","Status: "+String(refund.status||"submitted").replaceAll("_"," "));
+  text(panel,"p","Reason: "+refund.reason);
+  if(refund.admin_note)text(panel,"p","Noble update: "+refund.admin_note);
+  if(refund.status==="refunded"&&refund.refund_reference)text(panel,"p","Refund reference: "+refund.refund_reference);
+  if(refund.status==="approved")text(panel,"p","Approved. The refund is not complete until the actual transfer is processed and recorded.");
+  card.append(panel);
+ }else if(order.payment_status==="paid"&&order.status!=="cancelled"&&order.status!=="refunded"){
+  const form=document.createElement("form");form.className="shipment-feedback-form";
+  text(form,"strong","Request a refund");
+  const reason=document.createElement("select");reason.required=true;
+  [["","Choose a reason"],["Item not received","Item not received"],["Item damaged or defective","Item damaged or defective"],["Wrong item received","Wrong item received"],["Order cancelled","Order cancelled"],["Other","Other"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;reason.append(option)});
+  const details=document.createElement("textarea");details.rows=3;details.maxLength=2000;details.placeholder="Explain what happened (optional)…";
+  const submit=document.createElement("button");submit.type="submit";submit.textContent="Submit refund request";
+  form.append(reason,details,submit);
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();if(!reason.value)return msg("Choose a reason for your refund request.",true);
+   submit.disabled=true;submit.textContent="Submitting…";
+   const {error}=await db.rpc("buyer_request_refund",{p_order_id:order.id,p_reason:reason.value,p_details:details.value.trim()||null});
+   if(error){msg(error.message||"We couldn't submit your refund request.",true);submit.disabled=false;submit.textContent="Submit refund request";return;}
+   msg("Your refund request has been sent to Noble Marketplace.");await load();
+  });
+  card.append(form);
+ }else if(order.payment_status!=="paid"&&order.status==="pending"){
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary-btn shipment-feedback-button";cancel.textContent="Cancel this unpaid order";
+  cancel.addEventListener("click",async()=>{
+   if(!confirm("Cancel this unpaid order?"))return;
+   cancel.disabled=true;cancel.textContent="Cancelling…";
+   const {error}=await db.rpc("buyer_cancel_unpaid_order",{p_order_id:order.id,p_reason:"Cancelled by buyer"});
+   if(error){msg(error.message||"We couldn't cancel this order.",true);cancel.disabled=false;cancel.textContent="Cancel this unpaid order";return;}
+   msg("Your unpaid order has been cancelled.");await load();
+  });
+  card.append(cancel);
+ }
  if(order.payment_status!=="paid"&&order.status!=="cancelled"&&order.status!=="delivered"){
   const countdown=text(card,"div",order.auto_cancel_at?"Time left to pay: calculating…":"No countdown — this order was placed before automatic cancellation was enabled.","order-countdown");
   if(order.auto_cancel_at)countdown.dataset.deadline=order.auto_cancel_at;
@@ -99,7 +136,7 @@ function updateOrderCountdowns(){
 }
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  $("ordersSignOut").classList.remove("hidden");
