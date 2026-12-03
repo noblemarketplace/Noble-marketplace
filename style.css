@@ -537,3 +537,52 @@ input,select,textarea{max-width:100%}
   html{scroll-behavior:auto}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Noble Marketplace: dimensional 3D category cards */
+.category-grid{perspective:1100px;align-items:stretch}
+.category-card{
+  position:relative;
+  isolation:isolate;
+  transform:translateY(0) rotateX(0deg);
+  transform-style:preserve-3d;
+  transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease;
+  box-shadow:0 5px 0 #e2dcf0,0 9px 18px rgba(49,31,89,.08),inset 0 1px 0 rgba(255,255,255,.95);
+}
+.category-card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(238,233,251,.08) 48%,rgba(118,82,214,.055));
+}
+.category-card .category-image{
+  position:relative;
+  overflow:hidden;
+  transform:translateZ(12px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 7px 15px rgba(49,31,89,.10);
+}
+.category-card .category-image img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transition:transform .35s ease,filter .35s ease;
+}
+.category-card b,.category-card small{position:relative;transform:translateZ(7px)}
+.category-card:hover,.category-card:focus-visible{
+  transform:translateY(-7px) rotateX(2deg);
+  border-color:#a38be5;
+  box-shadow:0 8px 0 #d5c9ef,0 20px 34px rgba(91,62,159,.17),inset 0 1px 0 #fff;
+}
+.category-card:hover .category-image img,.category-card:focus-visible .category-image img{transform:scale(1.06);filter:saturate(1.08)}
+.category-card:active{transform:translateY(-2px) scale(.99);box-shadow:0 3px 0 #d5c9ef,0 8px 16px rgba(91,62,159,.12)}
+.category-card:focus-visible{outline:3px solid rgba(118,82,214,.32);outline-offset:3px}
+@media(max-width:800px){
+  .category-card{box-shadow:0 4px 0 #e2dcf0,0 7px 15px rgba(49,31,89,.07),inset 0 1px 0 #fff}
+  .category-card:hover,.category-card:focus-visible{transform:translateY(-3px);box-shadow:0 5px 0 #d5c9ef,0 12px 22px rgba(91,62,159,.13)}
+}
+@media(prefers-reduced-motion:reduce){
+  .category-card,.category-card .category-image img{transition:none}
+}
