@@ -1,8 +1,10 @@
-const CACHE_NAME = "noble-marketplace-shell-v2";
+const CACHE_NAME = "noble-marketplace-shell-v3";
 const SHELL_FILES = [
   "./",
   "index.html",
   "style.css",
+  "recommendations.css",
+  "recommendations.js",
   "script.js",
   "config.js",
   "currency.js",

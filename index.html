@@ -6,6 +6,7 @@
   <meta name="description" content="Shop 16 categories at Noble Marketplace, including electronics, fashion, cars, trucks, houses, land and rentals.">
   <title>Noble Marketplace</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="recommendations.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="noble-icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -76,6 +77,15 @@
         <button class="category-card" type="button" data-category="Health & Wellness"><span class="category-image"><img src="https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=640&q=85" alt="Wellness products" loading="lazy"></span><b>Health & Wellness</b><small>Wellness and permitted health goods</small></button>
         <button class="category-card" type="button" data-category="Jewellery & Watches"><span class="category-image"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=640&q=85" alt="Wristwatch" loading="lazy"></span><b>Jewellery & Watches</b><small>Jewellery, watches and accessories</small></button>
         <button class="category-card" type="button" data-category="Real Estate"><span class="category-image"><img src="https://images.unsplash.com/photo-1600597857643-cd8f8f1c1f6f?auto=format&fit=crop&w=640&q=85" alt="Modern house for sale" loading="lazy"></span><b>Real Estate</b><small>Houses, apartments, land and rentals</small></button>
+      </div>
+    </section>
+
+    <section id="recommendations" class="section recommendation-hub" aria-label="Recommended products">
+      <div class="section-heading">
+        <div><p class="eyebrow">DISCOVER MORE</p><h2>Find something you’ll love</h2><p class="muted">Product suggestions based on marketplace listings and your recent browsing on this device.</p></div>
+      </div>
+      <div id="recommendationSections" class="recommendation-sections" aria-live="polite">
+        <p class="notice">Loading product recommendations…</p>
       </div>
     </section>
 
@@ -259,6 +269,7 @@
   <script src="currency.js"></script>
   <script src="cart.js"></script>
   <script src="script.js"></script>
+  <script src="recommendations.js"></script>
 <script src="chat-widget.js"></script>
 <script src="pwa.js"></script>
 </body>

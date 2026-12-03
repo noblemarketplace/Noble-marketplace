@@ -1,0 +1,15 @@
+/* Noble Marketplace buyer product discovery — additive styles */
+.recommendation-hub{padding-top:34px;padding-bottom:38px}
+.recommendation-sections{display:grid;gap:30px}
+.recommendation-row{min-width:0}
+.recommendation-row[hidden]{display:none}
+.recommendation-row-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.recommendation-row-head h3{margin:0;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:clamp(1.12rem,2.5vw,1.45rem)}
+.recommendation-row-head p{margin:5px 0 0;color:#c7bdd8;font-size:.88rem}
+.recommendation-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.recommendation-products .product-card{min-width:0}
+.recommendation-empty{padding:18px;border:1px dashed rgba(212,175,55,.3);border-radius:14px;color:#c7bdd8;background:rgba(255,255,255,.025)}
+.recommendation-badge{display:inline-flex;align-items:center;width:max-content;margin-bottom:7px;padding:4px 8px;border-radius:999px;background:rgba(212,175,55,.14);color:#f0d77e;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.recommendation-note{margin-top:18px;color:#a99cbd;font-size:.78rem}
+@media(max-width:850px){.recommendation-products{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:600px){.recommendation-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.recommendation-row-head{align-items:start;flex-direction:column}.recommendation-hub{padding-top:24px}}
