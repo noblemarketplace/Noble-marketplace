@@ -1,4 +1,4 @@
-const CACHE_NAME = "noble-marketplace-shell-v1";
+const CACHE_NAME = "noble-marketplace-shell-v2";
 const SHELL_FILES = [
   "./",
   "index.html",
@@ -16,6 +16,10 @@ const SHELL_FILES = [
   "my-orders.html",
   "partners.js",
   "partners.html",
+  "messages.html",
+  "chat.js",
+  "pwa.js",
+  "admin.html",
   "noble-icon.svg",
   "manifest.webmanifest"
 ];
@@ -33,6 +37,43 @@ self.addEventListener("activate", event => {
     const names = await caches.keys();
     await Promise.all(names.filter(name => name.startsWith("noble-marketplace-") && name !== CACHE_NAME).map(name => caches.delete(name)));
     await self.clients.claim();
+  })());
+});
+
+self.addEventListener("push", event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {
+    data = { body: event.data ? event.data.text() : "You have a new Noble Marketplace update." };
+  }
+
+  const title = data.title || "Noble Marketplace";
+  const options = {
+    body: data.body || "You have a new customer support message.",
+    icon: new URL("noble-icon.svg", self.registration.scope).toString(),
+    badge: new URL("noble-icon.svg", self.registration.scope).toString(),
+    tag: data.tag || "noble-support-message",
+    renotify: true,
+    data: { url: data.url || "admin.html" }
+  };
+
+  // iOS web apps require a visible notification for each received push.
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "admin.html", self.registration.scope).toString();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        if ("navigate" in client) await client.navigate(target);
+        return client.focus();
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target);
   })());
 });
 
