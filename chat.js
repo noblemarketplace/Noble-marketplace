@@ -8,6 +8,7 @@ const params=new URLSearchParams(location.search);
 function note(id,text,error=false){const el=$(id);if(!el)return;el.textContent=text;el.style.color=error?"#b42335":"";}
 function safeText(el,text){el.textContent=text||"";}
 function escapeName(value){return String(value||"").replaceAll("_"," ");}
+async function notifySupportMessage(conversationId,messageId){try{const {error}=await db.functions.invoke("noble-message-alert",{body:{conversation_id:conversationId,message_id:messageId}});if(error)console.warn("Noble admin email alert was not sent:",error.message||error);}catch(error){console.warn("Noble admin email alert was not sent:",error);}}
 function cleanupChannel(){if(channel&&db)db.removeChannel(channel);channel=null;}
 function titleFor(c){return c.conversation_type==="support"?(c.subject||"Noble Customer Support"):(c.product_title||"Buyer–seller conversation");}
 function timeLabel(value){return value?new Date(value).toLocaleString():"";}
@@ -77,9 +78,9 @@ async function createSupportRequest(event){
  const button=$("supportTicketForm").querySelector("button");button.disabled=true;note("supportCreateMessage","Creating your support conversation…");
  const {data:conversation,error}=await db.from("noble_conversations").insert({conversation_type:"support",buyer_id:user.id,subject}).select("id").single();
  if(error){note("supportCreateMessage","Could not create request: "+error.message,true);button.disabled=false;return;}
- const {error:messageError}=await db.from("noble_messages").insert({conversation_id:conversation.id,sender_id:user.id,body});
+ const {data:firstMessage,error:messageError}=await db.from("noble_messages").insert({conversation_id:conversation.id,sender_id:user.id,body}).select("id").single();
  if(messageError){note("supportCreateMessage","Your request was created, but the first message did not send. Open it below and try again.",true);button.disabled=false;await loadConversations();return;}
- $("supportTicketForm").reset();note("supportCreateMessage","Your request has been sent to Noble Support.");
+ $("supportTicketForm").reset();note("supportCreateMessage","Your request has been sent to Noble Support.");await notifySupportMessage(conversation.id,firstMessage.id);
  button.disabled=false;await loadConversations();await openConversation(conversation.id);
 }
 async function sendMessage(event){
@@ -91,8 +92,9 @@ async function sendMessage(event){
  let attachmentPath=null;
  try{
   if(file){const clean=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(-80);attachmentPath=activeConversation.id+"/"+crypto.randomUUID()+"-"+clean;const {error}=await db.storage.from("noble-chat-attachments").upload(attachmentPath,file,{upsert:false,contentType:file.type});if(error)throw error;}
-  const {error}=await db.from("noble_messages").insert({conversation_id:activeConversation.id,sender_id:user.id,body,attachment_path:attachmentPath,attachment_name:file?.name||null,attachment_mime:file?.type||null});
+  const {data:sentMessage,error}=await db.from("noble_messages").insert({conversation_id:activeConversation.id,sender_id:user.id,body,attachment_path:attachmentPath,attachment_name:file?.name||null,attachment_mime:file?.type||null}).select("id").single();
   if(error)throw error;
+  if(activeConversation.conversation_type==="support")await notifySupportMessage(activeConversation.id,sentMessage.id);
   $("chatMessageText").value="";$("chatAttachment").value="";note("chatSendStatus","");await renderMessages();await loadConversations();
  }catch(error){note("chatSendStatus","Message not sent: "+(error.message||"Please try again."),true);}
  finally{button.disabled=false;}
