@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /partner-admin.html
+Disallow: /payment-callback.html
+
+Sitemap: https://noblemarketplace.github.io/Noble-marketplace/sitemap.xml
