@@ -138,6 +138,25 @@
     @media(max-width:850px){.vendor-register-section{grid-template-columns:1fr;gap:18px}.vendor-register-copy{padding:5px 0}.vendor-how-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:560px){.vendor-registration-card{padding:22px 16px}.vendor-registration-heading{display:block}.vendor-secure-label{display:inline-block;margin-top:12px}.vendor-step-labels span{font-size:9px}.vendor-location-options{grid-template-columns:1fr}.vendor-how-grid{grid-template-columns:1fr}.vendor-workspace-heading{align-items:flex-start;flex-direction:column}.vendor-hub-page .vendor-hero{padding-top:40px}}
 
+
+    /* Final responsive seller-first layout: headline + registration side by side */
+    .vendor-main-hero{max-width:1280px;margin:0 auto;padding:46px max(4vw,20px) 52px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(420px,1.08fr);grid-template-areas:"intro form" "copy form";column-gap:54px;row-gap:0;align-items:start}
+    .vendor-main-hero .vendor-hero{grid-area:intro;max-width:none;margin:0;padding:22px 0 10px}
+    .vendor-main-hero .vendor-hero h1{font-size:clamp(38px,4.4vw,58px);line-height:1.04;max-width:600px}
+    .vendor-main-hero .vendor-hero p:not(.eyebrow){max-width:520px;font-size:15px;line-height:1.8}
+    .vendor-main-hero .vendor-actions{margin-top:24px}
+    .vendor-main-hero .vendor-register-copy{grid-area:copy;padding:22px 0 0}
+    .vendor-main-hero .vendor-register-copy h2{font-size:clamp(27px,3vw,38px)}
+    .vendor-main-hero .vendor-registration-card{grid-area:form;align-self:start;padding:30px;position:relative}
+    .vendor-main-hero .vendor-registration-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;border-radius:16px 0 0 16px;background:#D4AF37}
+    .vendor-hub-page .vendor-benefits{max-width:1200px;margin:0 auto 62px;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .vendor-hub-page .vendor-benefit{min-height:110px;padding:24px}
+    .vendor-hub-page .vendor-how-section{max-width:1200px;padding-top:18px;border-top:1px solid #e9e3f1}
+    .vendor-hub-page .vendor-how-grid article{box-shadow:0 8px 24px rgba(35,19,57,.04)}
+    .vendor-hub-page .vendor-footer{background:#fff}
+    @media(max-width:900px){.vendor-main-hero{grid-template-columns:1fr;grid-template-areas:"intro" "form" "copy";gap:24px;padding-top:28px}.vendor-main-hero .vendor-hero{padding:14px 0 0}.vendor-main-hero .vendor-registration-card{max-width:680px;width:100%;box-sizing:border-box;justify-self:center}.vendor-main-hero .vendor-register-copy{padding:4px 0 0}}
+    @media(max-width:560px){.vendor-main-hero{padding-left:16px;padding-right:16px;gap:20px}.vendor-main-hero .vendor-hero h1{font-size:38px}.vendor-main-hero .vendor-registration-card{padding:22px 17px}.vendor-hub-page .vendor-benefits{padding-left:16px;padding-right:16px;grid-template-columns:1fr;gap:10px}.vendor-hub-page .vendor-benefit{min-height:0}}
+
   </style>
 </head>
 <body class="vendor-hub-page">
@@ -157,7 +176,8 @@
   </header>
 
   <main>
-    <section class="vendor-hero">
+    <section class="vendor-main-hero">
+    <div class="vendor-hero">
       <p class="eyebrow">YOUR BUSINESS. OUR MARKETPLACE.</p>
       <h1>Welcome to <span>Noble Vendor Hub.</span></h1>
       <p>Manage your Noble seller account from one dedicated place. Submit products, track customer orders and keep delivery information up to date — while buyers enjoy a clean shopping experience on Noble Marketplace.</p>
@@ -165,7 +185,7 @@
         <a class="vendor-primary" href="#seller-workspace">Go to seller workspace →</a>
         <a class="vendor-secondary" href="index.html">Visit Noble Marketplace</a>
       </div>
-    </section>
+    </div>
 
     <section class="vendor-benefits" aria-label="Vendor Hub features">
       <div class="vendor-benefit"><strong>Manage products</strong><span>Submit product listings and track review status.</span></div>
@@ -174,8 +194,7 @@
     </section>
 
     
-    <section class="vendor-register-section" id="vendor-register">
-      <div class="vendor-register-copy">
+    <div class="vendor-register-copy">
         <p class="eyebrow">START SELLING WITH NOBLE</p>
         <h2>Turn your products into <span>more opportunities.</span></h2>
         <p>Join a marketplace built to connect your business with customers across Africa and beyond. Create your seller account in four simple steps.</p>
@@ -185,7 +204,6 @@
           <li>Track your seller application and listing reviews</li>
         </ul>
         <div class="vendor-help-card"><strong>Already selling on Noble?</strong><span>Sign in to continue to your seller workspace.</span><button type="button" id="vendorExistingLogin">Sign in to Vendor Hub →</button></div>
-      </div>
       <div class="vendor-registration-card">
         <div class="vendor-registration-heading">
           <div><p class="eyebrow">SELLER REGISTRATION</p><h2>Sell on Noble</h2><p>Create your vendor account to get started.</p></div>
@@ -235,6 +253,7 @@
         </form>
         <p class="vendor-signin-line">Already have an account? <button type="button" id="vendorSignInLink">Sign in</button></p>
       </div>
+    </section>
     </section>
     <section class="vendor-how-section">
       <div><p class="eyebrow">HOW TO GET STARTED</p><h2>Your business journey, <span>step by step.</span></h2></div>
