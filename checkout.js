@@ -281,6 +281,18 @@
         throw new Error(data?.error || "The order service returned an incomplete response.");
       }
 
+      let paymentUrl = null;
+      try {
+        const { data: paymentData, error: paymentError } = await db.functions.invoke("initialize-paystack", {
+          body: { order_id: data.order.order_id }
+        });
+        if (!paymentError && paymentData?.success && paymentData?.authorization_url) {
+          paymentUrl = paymentData.authorization_url;
+        }
+      } catch (_) {
+        // The order remains safely pending if Paystack is not configured yet.
+      }
+
       localStorage.removeItem("noble_marketplace_cart_v1");
       localStorage.removeItem(DELIVERY_STORAGE_KEY);
       window.NobleCart?.updateBadge?.();
@@ -288,12 +300,14 @@
       $("checkoutEmpty").classList.remove("hidden");
       $("checkoutEmpty").innerHTML = "";
       const heading = document.createElement("h2");
-      heading.textContent = "Your order has been placed!";
+      heading.textContent = paymentUrl ? "Your order is ready for payment" : "Your order has been placed!";
       const paragraph = document.createElement("p");
       paragraph.className = "muted";
       paragraph.textContent = "Your order reference: " + data.order.order_id;
       const status = document.createElement("p");
-      status.textContent = "Order status: Pending. No payment has been collected. Paystack will be connected after approval.";
+      status.textContent = paymentUrl
+        ? "Continue securely to Paystack to complete your payment."
+        : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
       const ordersLink = document.createElement("a");
       ordersLink.className = "primary-btn";
       ordersLink.href = "my-orders.html";
@@ -303,7 +317,18 @@
       link.className = "secondary-btn";
       link.href = "index.html#shop";
       link.textContent = "Continue browsing";
-      $("checkoutEmpty").append(heading, paragraph, status, ordersLink, link);
+      $("checkoutEmpty").append(heading, paragraph, status);
+      if (paymentUrl) {
+        const payLink = document.createElement("a");
+        payLink.className = "primary-btn";
+        payLink.href = paymentUrl;
+        payLink.textContent = "Continue to secure payment →";
+        payLink.style.marginRight = "10px";
+        $("checkoutEmpty").append(payLink, ordersLink, link);
+        window.location.assign(paymentUrl);
+      } else {
+        $("checkoutEmpty").append(ordersLink, link);
+      }
       $("checkoutEmpty").classList.remove("hidden");
       $("checkoutEmpty").scrollIntoView({behavior:"smooth", block:"start"});
     } catch (error) {
