@@ -121,7 +121,7 @@
   $("vendorBack").addEventListener("click", () => showStep(step - 1));
 
   const openLogin = () => {
-    $("accountBtn").click();
+    $("sellerBtn").click();
     document.getElementById("authModal")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   $("vendorExistingLogin").addEventListener("click", openLogin);
