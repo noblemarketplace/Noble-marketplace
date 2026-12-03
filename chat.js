@@ -1,0 +1,118 @@
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const db=window.supabase?.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY);
+let user=null,activeConversation=null,channel=null,conversations=[];
+$("year").textContent=new Date().getFullYear();
+const params=new URLSearchParams(location.search);
+function note(id,text,error=false){const el=$(id);if(!el)return;el.textContent=text;el.style.color=error?"#b42335":"";}
+function safeText(el,text){el.textContent=text||"";}
+function escapeName(value){return String(value||"").replaceAll("_"," ");}
+function cleanupChannel(){if(channel&&db)db.removeChannel(channel);channel=null;}
+function titleFor(c){return c.conversation_type==="support"?(c.subject||"Noble Customer Support"):(c.product_title||"Buyer–seller conversation");}
+function timeLabel(value){return value?new Date(value).toLocaleString():"";}
+function showApp(){ $("chatAuth").classList.toggle("hidden",!!user);$("chatApp").classList.toggle("hidden",!user);}
+async function openProductConversation(){
+ const productId=params.get("product"),sellerId=params.get("seller");
+ if(!productId||!sellerId||!user)return;
+ const {data:existing}=await db.from("noble_conversations").select("id").eq("conversation_type","buyer_seller").eq("buyer_id",user.id).eq("seller_id",sellerId).eq("product_id",productId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ let id=existing?.id;
+ if(!id){
+  const {data,error}=await db.from("noble_conversations").insert({conversation_type:"buyer_seller",buyer_id:user.id,seller_id:sellerId,product_id:productId}).select("id").single();
+  if(error){note("chatAuthMessage","We couldn't start this conversation. "+error.message,true);return;}
+  id=data.id;
+ }
+ history.replaceState({}, "", "messages.html?conversation="+encodeURIComponent(id));
+ await loadConversations();
+ await openConversation(id);
+}
+async function loadConversations(){
+ const {data,error}=await db.from("noble_conversations").select("id,conversation_type,buyer_id,seller_id,product_id,subject,status,last_message_at,created_at").or("buyer_id.eq."+user.id+",seller_id.eq."+user.id).order("last_message_at",{ascending:false}).limit(100);
+ if(error){$("chatConversationList").textContent="Unable to load conversations: "+error.message;return;}
+ conversations=data||[];
+ const productIds=[...new Set(conversations.map(c=>c.product_id).filter(Boolean))];
+ const titles={};
+ if(productIds.length){const result=await db.from("products").select("id,title").in("id",productIds);(result.data||[]).forEach(p=>titles[p.id]=p.title);}
+ conversations.forEach(c=>c.product_title=titles[c.product_id]||"");
+ const list=$("chatConversationList");list.replaceChildren();
+ if(!conversations.length){const empty=document.createElement("div");empty.className="chat-empty";empty.textContent="No conversations yet. Contact a seller from a product page or start a support request above.";list.appendChild(empty);return;}
+ conversations.forEach(c=>{
+  const button=document.createElement("button");button.type="button";button.className="chat-conversation"+(activeConversation?.id===c.id?" active":"");
+  const strong=document.createElement("strong");strong.textContent=titleFor(c);
+  const small=document.createElement("small");small.textContent=(c.conversation_type==="support"?"Noble Support":"Marketplace chat")+" · "+escapeName(c.status)+" · "+timeLabel(c.last_message_at);
+  button.append(strong,small);button.addEventListener("click",()=>openConversation(c.id));list.appendChild(button);
+ });
+}
+async function renderMessages(){
+ if(!activeConversation)return;
+ const {data,error}=await db.from("noble_messages").select("id,conversation_id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",activeConversation.id).order("created_at",{ascending:true}).limit(300);
+ if(error){$("chatMessages").textContent="Unable to load messages: "+error.message;return;}
+ const wrap=$("chatMessages");wrap.replaceChildren();
+ if(!data?.length){const empty=document.createElement("div");empty.className="chat-empty";empty.textContent="This conversation is ready. Send the first message.";wrap.appendChild(empty);}
+ for(const message of data||[]){
+  const bubble=document.createElement("article");bubble.className="chat-bubble"+(message.sender_id===user.id?" mine":"");
+  if(message.attachment_path){const {data:signed}=await db.storage.from("noble-chat-attachments").createSignedUrl(message.attachment_path,1800);if(signed?.signedUrl){const img=document.createElement("img");img.className="chat-attachment";img.src=signed.signedUrl;img.alt=message.attachment_name||"Chat attachment";bubble.appendChild(img);}}
+  if(message.body){const body=document.createElement("p");body.textContent=message.body;bubble.appendChild(body);}
+  const time=document.createElement("time");time.textContent=(message.sender_id===user.id?"You":"Message") +" · "+timeLabel(message.created_at);bubble.appendChild(time);wrap.appendChild(bubble);
+ }
+ wrap.scrollTop=wrap.scrollHeight;
+}
+async function openConversation(id){
+ const conversation=conversations.find(c=>c.id===id);
+ if(!conversation)return;
+ activeConversation=conversation;cleanupChannel();
+ $("chatRoomTitle").textContent=titleFor(conversation);
+ $("chatRoomSubtitle").textContent=(conversation.conversation_type==="support"?"Noble Customer Support":"Private buyer–seller conversation")+" · "+escapeName(conversation.status);
+ $("chatCompose").classList.toggle("hidden",conversation.status==="closed");
+ await renderMessages();await loadConversations();
+ channel=db.channel("noble-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"noble_messages",filter:"conversation_id=eq."+id},async payload=>{
+  if(payload.new?.sender_id!==user.id)await renderMessages();
+  await loadConversations();
+ }).subscribe();
+}
+async function createSupportRequest(event){
+ event.preventDefault();
+ const subject=$("supportSubject").value.trim(),body=$("supportFirstMessage").value.trim();
+ if(!subject||!body)return;
+ const button=$("supportTicketForm").querySelector("button");button.disabled=true;note("supportCreateMessage","Creating your support conversation…");
+ const {data:conversation,error}=await db.from("noble_conversations").insert({conversation_type:"support",buyer_id:user.id,subject}).select("id").single();
+ if(error){note("supportCreateMessage","Could not create request: "+error.message,true);button.disabled=false;return;}
+ const {error:messageError}=await db.from("noble_messages").insert({conversation_id:conversation.id,sender_id:user.id,body});
+ if(messageError){note("supportCreateMessage","Your request was created, but the first message did not send. Open it below and try again.",true);button.disabled=false;await loadConversations();return;}
+ $("supportTicketForm").reset();note("supportCreateMessage","Your request has been sent to Noble Support.");
+ button.disabled=false;await loadConversations();await openConversation(conversation.id);
+}
+async function sendMessage(event){
+ event.preventDefault();if(!activeConversation)return;
+ const body=$("chatMessageText").value.trim(),file=$("chatAttachment").files[0];
+ if(!body&&!file)return;
+ if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){note("chatSendStatus","Choose a JPG, PNG or WebP image up to 5 MB.",true);return;}
+ const button=$("chatSendButton");button.disabled=true;note("chatSendStatus","Sending…");
+ let attachmentPath=null;
+ try{
+  if(file){const clean=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(-80);attachmentPath=activeConversation.id+"/"+crypto.randomUUID()+"-"+clean;const {error}=await db.storage.from("noble-chat-attachments").upload(attachmentPath,file,{upsert:false,contentType:file.type});if(error)throw error;}
+  const {error}=await db.from("noble_messages").insert({conversation_id:activeConversation.id,sender_id:user.id,body,attachment_path:attachmentPath,attachment_name:file?.name||null,attachment_mime:file?.type||null});
+  if(error)throw error;
+  $("chatMessageText").value="";$("chatAttachment").value="";note("chatSendStatus","");await renderMessages();await loadConversations();
+ }catch(error){note("chatSendStatus","Message not sent: "+(error.message||"Please try again."),true);}
+ finally{button.disabled=false;}
+}
+async function signIn(event){
+ event.preventDefault();note("chatAuthMessage","Signing in…");
+ const {data,error}=await db.auth.signInWithPassword({email:$("chatEmail").value.trim(),password:$("chatPassword").value});
+ if(error){note("chatAuthMessage",error.message,true);return;}
+ user=data.user;showApp();await loadConversations();await openProductConversation();
+ const wanted=params.get("conversation");if(wanted)await openConversation(wanted);
+}
+async function start(){
+ if(!db){$("chatAuth").classList.remove("hidden");note("chatAuthMessage","Marketplace connection is unavailable. Please try again later.",true);return;}
+ const {data}=await db.auth.getSession();user=data.session?.user||null;showApp();
+ $("chatAuthForm").addEventListener("submit",signIn);
+ $("supportTicketForm").addEventListener("submit",createSupportRequest);
+ $("chatCompose").addEventListener("submit",sendMessage);
+ $("chatSignOut").addEventListener("click",async()=>{cleanupChannel();await db.auth.signOut();user=null;activeConversation=null;showApp();});
+ if(user){await loadConversations();await openProductConversation();const wanted=params.get("conversation");if(wanted)await openConversation(wanted);}
+ db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;activeConversation=null;cleanupChannel();showApp();}else if(event==="SIGNED_IN"&&session?.user){user=session.user;showApp();await loadConversations();}});
+}
+start().catch(error=>note("chatAuthMessage",error.message||"Could not open Messages.",true));
+})();
