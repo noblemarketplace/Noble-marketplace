@@ -78,13 +78,16 @@ jobs:
               "Privacy policy page": "Privacy & Cookie Policy",
           }
           for label, marker in buyer_requirements.items():
-              source = service_worker if label == "PWA buyer asset cache" else (cookie_js if label == "Essential storage is always on" else (cookie_html if False else (privacy_html if label == "Privacy policy page" else (cookie_js if label in ["Cookie consent panel", "Reject optional cookies control"] else html))))
+              source = service_worker if label == "PWA buyer asset cache" else (privacy_html if label == "Privacy policy page" else (cookie_js if label in ["Essential storage is always on", "Cookie consent panel", "Reject optional cookies control"] else html))
               if marker not in source:
                   raise SystemExit("FAIL: " + label + " is missing.")
           if cookie_css.count("{") != cookie_css.count("}"):
               raise SystemExit("FAIL: Cookie preference CSS braces are unbalanced.")
           if "cookie-consent.css" not in html or "cookie-consent.js" not in html:
               raise SystemExit("FAIL: Homepage does not load privacy and cookie controls.")
+          vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
+          if "cookie-consent.css" not in vendor_html or "cookie-consent.js" not in vendor_html:
+              raise SystemExit("FAIL: Vendor Hub does not load privacy and cookie controls.")
           if "privacy.html" not in service_worker or "cookie-consent.js" not in service_worker:
               raise SystemExit("FAIL: Privacy assets are missing from PWA cache.")
           if buyer_css.count("{") != buyer_css.count("}"):
