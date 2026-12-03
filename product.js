@@ -76,7 +76,7 @@
     const db = window.supabase.createClient(url, key);
     const { data: product, error } = await db
       .from("products")
-      .select("id,title,description,category,condition,price_ngn,stock,image_url,image_urls")
+      .select("id,seller_id,title,description,category,condition,price_ngn,stock,image_url,image_urls,listing_details")
       .eq("id", productId)
       .eq("status", "active")
       .maybeSingle();
@@ -97,10 +97,36 @@
     $("detailCondition").textContent = product.condition === "new" ? "Brand new" : "Fairly used";
     $("detailStock").textContent = Number(product.stock) > 0 ? "In stock" : "Currently unavailable";
     $("detailDescription").textContent = product.description || "No additional description was provided by the seller.";
+    const details = product.listing_details && typeof product.listing_details === "object" ? product.listing_details : {};
+    const detailBox = $("detailListingDetails");
+    detailBox.replaceChildren();
+    const detailEntries = Object.entries(details).filter(([key, value]) => key !== "listing_type" && value !== null && value !== undefined && value !== "");
+    if (detailEntries.length) {
+      detailBox.classList.remove("hidden");
+      const heading = document.createElement("h2");
+      heading.textContent = product.category === "Real Estate" ? "Property details" : "Vehicle details";
+      detailBox.appendChild(heading);
+      detailEntries.forEach(([key, value]) => {
+        const line = document.createElement("p");
+        const label = key.replaceAll("_", " ").replace(/\\b\\w/g, letter => letter.toUpperCase());
+        line.textContent = label + ": " + String(value).replaceAll("_", " ");
+        detailBox.appendChild(line);
+      });
+    } else {
+      detailBox.classList.add("hidden");
+    }
+    const specialListing = product.category === "Cars & Trucks" || product.category === "Real Estate";
+    const actionNotice = $("listingActionNotice");
+    actionNotice.classList.toggle("hidden", !specialListing);
+    if (specialListing) {
+      actionNotice.textContent = product.category === "Real Estate"
+        ? "Property listings require an enquiry, viewing and verification. Standard cart checkout is not available for property listings yet."
+        : "Vehicle listings require an inspection and import or delivery arrangements. Standard cart checkout is not available for vehicles yet.";
+    }
     const quantityInput = $("detailQuantity");
     const addControls = $("addCartControls");
     const addButton = $("addToCartBtn");
-    if (Number(product.stock) > 0) {
+    if (!specialListing && Number(product.stock) > 0) {
       quantityInput.max = String(product.stock);
       addControls.classList.remove("hidden");
       addButton.addEventListener("click", () => {
