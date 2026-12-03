@@ -151,7 +151,13 @@
     const note = document.createElement("small");
     note.id = "nobleCurrencyNote";
     note.textContent = "Converted display estimate";
-    wrapper.append(caption, select, note);
+    const attribution = document.createElement("a");
+    attribution.href = "https://www.exchangerate-api.com";
+    attribution.target = "_blank";
+    attribution.rel = "noopener noreferrer";
+    attribution.className = "noble-currency-attribution";
+    attribution.textContent = "Rates by Exchange Rate API";
+    wrapper.append(caption, select, note, attribution);
     header.appendChild(wrapper);
   }
 
