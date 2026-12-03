@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Noble Marketplace",
+  "short_name": "Noble",
+  "description": "Shop, sell and discover products, vehicles, real estate and trusted marketplace partners.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#081710",
+  "theme_color": "#081710",
+  "categories": ["shopping", "business"],
+  "icons": [
+    {
+      "src": "noble-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
