@@ -2,9 +2,11 @@
   "use strict";
   const STORAGE_KEY = "noble_marketplace_cart_v1";
   const $ = (id) => document.getElementById(id);
-  const formatNaira = (value) => new Intl.NumberFormat("en-NG", {
-    style: "currency", currency: "NGN", maximumFractionDigits: 0
-  }).format(Number(value || 0));
+  const formatNaira = (value) => window.NobleCurrency?.formatNgn
+    ? window.NobleCurrency.formatNgn(value)
+    : new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0
+    }).format(Number(value || 0));
 
   function readCart() {
     try {
@@ -149,6 +151,8 @@
       list.appendChild(row);
     });
   }
+
+  window.addEventListener("noble:currencychange", renderCart);
 
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-cart-remove]");
