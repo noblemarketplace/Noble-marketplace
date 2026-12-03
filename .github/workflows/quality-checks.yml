@@ -35,6 +35,18 @@ jobs:
 
           html = html_path.read_text(encoding="utf-8")
           css = css_path.read_text(encoding="utf-8")
+          orders_js_path = Path("my-orders.js")
+          if not orders_js_path.is_file():
+              raise SystemExit("FAIL: My Orders script is missing.")
+          orders_js = orders_js_path.read_text(encoding="utf-8")
+          expected_nested_feedback = "order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback("
+          if expected_nested_feedback not in orders_js:
+              raise SystemExit("FAIL: Shipment feedback must be nested under order_shipments.")
+          if "),shipment_feedback(" in orders_js:
+              raise SystemExit("FAIL: Found an invalid top-level shipment_feedback relationship.")
+          if "const feedback=shipment.shipment_feedback||[]" not in orders_js:
+              raise SystemExit("FAIL: Shipment feedback renderer is missing.")
+
 
           branch_name = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME", "")
           required_html = {
