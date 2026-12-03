@@ -4,11 +4,12 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
   const search = $("#buyerSearchInput"), existingSearch = $("#searchInput");
-  const promoVideo = $("#buyerPromoVideo"), soundButton = $("#buyerPromoSound");
+  const promoVideo = $("#buyerPromoVideo"), soundButton = $("#buyerPromoSound"), playbackButton = $("#buyerPromoPlayback");
   const youBackdrop = $("#buyerYouBackdrop"), youButton = $("#buyerYouButton"), youClose = $("#buyerYouClose");
-  const categoriesButton = $("#buyerCategoriesButton"), categoriesPage = $("#categories");
+  const categoriesButton = $("#buyerCategoriesButton"), categoriesPage = $("#categories"), homeButton = $(".buyer-bottom-nav a[href=\"#home\"]");
   function goToShop(){ $("#shop")?.scrollIntoView({behavior:"smooth",block:"start"}); existingSearch?.focus({preventScroll:true}); }
   categoriesButton?.addEventListener("click",event=>{event.preventDefault();categoriesPage?.classList.toggle("open");if(categoriesPage?.classList.contains("open"))categoriesPage.scrollIntoView({behavior:"smooth",block:"start"});else $("#home")?.scrollIntoView({behavior:"smooth",block:"start"});});
+  homeButton?.addEventListener("click",()=>categoriesPage?.classList.remove("open"));
   function applyCategory(category){
     const card = $$(".category-card[data-category]").find(node=>node.dataset.category===category);
     if(card) card.click();
@@ -31,10 +32,11 @@
     else if(action==="property")applyCategory("Real Estate");
   }));
   if(promoVideo){
-    const play=()=>promoVideo.play().catch(()=>{const status=$("#buyerPromoStatus");if(status)status.textContent="Tap the advert to play";});
+    const play=()=>promoVideo.play().then(()=>{if(playbackButton)playbackButton.textContent="Pause advert";}).catch(()=>{const status=$("#buyerPromoStatus");if(status)status.textContent="Tap Play to start the advert";if(playbackButton)playbackButton.textContent="Play advert";});
     if(document.visibilityState==="visible")play();
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&promoVideo.paused)play();});
   }
+  playbackButton?.addEventListener("click",()=>{if(!promoVideo)return;if(promoVideo.paused){promoVideo.play().then(()=>{playbackButton.textContent="Pause advert";}).catch(()=>{playbackButton.textContent="Play advert";});}else{promoVideo.pause();playbackButton.textContent="Play advert";}});
   soundButton?.addEventListener("click",()=>{if(!promoVideo)return;promoVideo.muted=!promoVideo.muted;soundButton.textContent=promoVideo.muted?"Sound off":"Sound on";soundButton.setAttribute("aria-pressed",String(!promoVideo.muted));});
   function openYou(){if(!youBackdrop)return;youBackdrop.classList.add("open");youBackdrop.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";youClose?.focus();}
   function closeYou(){youBackdrop?.classList.remove("open");youBackdrop?.setAttribute("aria-hidden","true");document.body.style.overflow="";youButton?.focus();}
