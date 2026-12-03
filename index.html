@@ -30,7 +30,7 @@
       <div class="hero-content">
         <p class="eyebrow">YOUR GLOBAL MARKETPLACE</p>
         <h1>Find your next<br><span>favorite find.</span></h1>
-        <p class="hero-text">Discover products across 15 categories, from electronics and fashion to home, beauty, sports and more.</p>
+        <p class="hero-text">Discover products across 16 categories, from everyday essentials to cars, trucks and real estate.</p>
         <a class="primary-btn" href="#shop">Explore marketplace <span>→</span></a>
         <p class="hero-note"><span class="pulse"></span>Discover more. Shop with confidence.</p>
       </div>
@@ -68,6 +68,7 @@
         <button class="category-card" type="button" data-category="Books & Stationery"><span class="category-image"><img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=640&q=85" alt="Books and stationery" loading="lazy"></span><b>Books & Stationery</b><small>Books, school and office supplies</small></button>
         <button class="category-card" type="button" data-category="Health & Wellness"><span class="category-image"><img src="https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=640&q=85" alt="Wellness products" loading="lazy"></span><b>Health & Wellness</b><small>Wellness and permitted health goods</small></button>
         <button class="category-card" type="button" data-category="Jewellery & Watches"><span class="category-image"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=640&q=85" alt="Wristwatch" loading="lazy"></span><b>Jewellery & Watches</b><small>Jewellery, watches and accessories</small></button>
+        <button class="category-card" type="button" data-category="Real Estate"><span class="category-image"><img src="https://images.unsplash.com/photo-1600597857643-cd8f8f1c1f6f?auto=format&fit=crop&w=640&q=85" alt="Modern house for sale" loading="lazy"></span><b>Real Estate</b><small>Houses, apartments, land and rentals</small></button>
       </div>
     </section>
 
@@ -172,6 +173,7 @@
                 <option value="Gaming & Entertainment">Gaming & Entertainment</option>
                 <option value="Automotive & Accessories">Automotive & Accessories</option>
                 <option value="Cars & Trucks">Cars & Trucks</option>
+                <option value="Real Estate">Real Estate</option>
                 <option value="Books & Stationery">Books & Stationery</option>
                 <option value="Health & Wellness">Health & Wellness</option>
                 <option value="Jewellery & Watches">Jewellery & Watches</option>
@@ -187,12 +189,45 @@
             </div>
           </div>
 
+          <section id="vehicleFields" class="listing-extra-panel hidden" aria-label="Vehicle listing details">
+            <h4>Vehicle and international delivery details</h4>
+            <div class="listing-field-grid">
+              <label>Vehicle type<select id="vehicleType"><option value="">Choose type</option><option>Car</option><option>SUV</option><option>Truck</option><option>Van</option><option>Bus</option><option>Motorcycle</option><option>Other</option></select></label>
+              <label>Make<input id="vehicleMake" type="text" maxlength="60" placeholder="e.g. Toyota"></label>
+              <label>Model<input id="vehicleModel" type="text" maxlength="60" placeholder="e.g. Hilux"></label>
+              <label>Year<input id="vehicleYear" type="number" min="1950" max="2035" placeholder="e.g. 2022"></label>
+              <label>Mileage (km)<input id="vehicleMileage" type="number" min="0" step="1" placeholder="e.g. 45000"></label>
+              <label>Current location country<input id="vehicleLocationCountry" type="text" maxlength="80" placeholder="e.g. Nigeria"></label>
+              <label>City / area<input id="vehicleCity" type="text" maxlength="100" placeholder="e.g. Lagos"></label>
+              <label>Vehicle origin country<input id="vehicleOriginCountry" type="text" maxlength="80" placeholder="e.g. United States"></label>
+              <label>Destination country<select id="vehicleDestinationCountry"><option value="Nigeria">Nigeria</option><option value="Ghana">Ghana</option><option value="Kenya">Kenya</option><option value="South Africa">South Africa</option><option value="United Kingdom">United Kingdom</option><option value="United States">United States</option><option value="Other">Other / to be agreed</option></select></label>
+              <label>Import / export status<select id="vehicleImportStatus"><option value="">Choose status</option><option value="already_in_destination">Already in destination country</option><option value="available_to_import">Available for import</option><option value="export_ready">Ready for export</option></select></label>
+            </div>
+          </section>
+
+          <section id="propertyFields" class="listing-extra-panel hidden" aria-label="Property listing details">
+            <h4>Property and location details</h4>
+            <div class="listing-field-grid">
+              <label>Listing type<select id="propertyListingType"><option value="">Choose one</option><option value="for_sale">For sale</option><option value="for_rent">For rent</option></select></label>
+              <label>Property type<select id="propertyType"><option value="">Choose type</option><option>House</option><option>Apartment / Flat</option><option>Land</option><option>Commercial property</option><option>Office space</option><option>Short-let</option><option>Other</option></select></label>
+              <label>Country<input id="propertyCountry" type="text" maxlength="80" placeholder="e.g. Nigeria"></label>
+              <label>State / region<input id="propertyState" type="text" maxlength="100" placeholder="e.g. Lagos State"></label>
+              <label>City<input id="propertyCity" type="text" maxlength="100" placeholder="e.g. Ikeja"></label>
+              <label>Area / neighbourhood<input id="propertyArea" type="text" maxlength="120" placeholder="e.g. GRA"></label>
+              <label>Bedrooms<input id="propertyBedrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 3"></label>
+              <label>Bathrooms<input id="propertyBathrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 2"></label>
+              <label>Property size<input id="propertySize" type="number" min="0" step="0.01" placeholder="e.g. 450"></label>
+              <label>Size unit<select id="propertySizeUnit"><option value="sqm">Square metres (m²)</option><option value="sqft">Square feet (sq ft)</option><option value="plots">Plots</option><option value="acres">Acres</option></select></label>
+              <label id="rentPeriodField" class="hidden">Rent period<select id="propertyRentPeriod"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+            </div>
+          </section>
+
           <div class="form-two-columns">
             <div>
               <label for="productPrice">Price (₦)</label>
               <input id="productPrice" name="price_ngn" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 450000" required>
             </div>
-            <div>
+            <div id="productStockField">
               <label for="productStock">Quantity in stock</label>
               <input id="productStock" name="stock" type="number" min="1" step="1" inputmode="numeric" value="1" required>
             </div>
