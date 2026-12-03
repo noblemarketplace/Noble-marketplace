@@ -331,7 +331,7 @@ body{background:var(--bg);color:var(--white)}
     <div class="panel"><div class="section-head"><h2>Customer support inbox</h2><button class="btn btn-dark" id="refreshSupportButton" type="button">Refresh</button></div><div id="supportConversationList" class="support-case-list"><div class="empty">Loading support requests…</div></div></div>
     <div class="panel"><div class="section-head"><div><h2 id="supportCaseTitle">Choose a support request</h2><p class="sub" id="supportCaseMeta">Customer messages will appear here.</p></div></div>
      <div id="supportMessages" class="support-message-list"><div class="empty">Select a support request to view the conversation.</div></div>
-     <div class="support-status-row"><label class="sub" for="supportStatusSelect">Request status</label><select id="supportStatusSelect" class="filter"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" class="btn btn-dark" type="button">Update status</button></div>
+     <div class="support-status-row"><label class="sub" for="supportStatusSelect">Request status</label><select id="supportStatusSelect" class="filter"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" class="btn btn-dark" type="button">Update status</button><label class="sub" for="supportPrioritySelect">Priority</label><select id="supportPrioritySelect" class="filter"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select><button id="saveSupportPriority" class="btn btn-dark" type="button">Update priority</button></div>
      <form id="supportReplyForm" class="support-reply-form"><textarea id="supportReplyText" class="field" rows="3" maxlength="4000" placeholder="Write a reply to the customer…" required></textarea><button id="supportReplyButton" class="btn btn-green" type="submit">Send reply →</button></form>
     </div>
    </div>
@@ -978,6 +978,7 @@ body{background:var(--bg);color:var(--white)}
   $("supportCaseTitle").textContent=item.subject||"Customer support request";
   $("supportCaseMeta").textContent="Customer ID: "+item.buyer_id+" · Priority: "+item.priority+" · Opened: "+new Date(item.created_at).toLocaleString();
   $("supportStatusSelect").value=item.status;
+  $("supportPrioritySelect").value=item.priority||"normal";
   const {data,error}=await db.from("noble_messages").select("id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",item.id).order("created_at",{ascending:true}).limit(300);
   const wrap=$("supportMessages");wrap.replaceChildren();
   if(error){wrap.textContent="Could not load messages: "+error.message;return;}
@@ -1002,6 +1003,13 @@ body{background:var(--bg);color:var(--white)}
   $("supportReplyButton").disabled=false;
   if(error){message("Could not send support reply: "+error.message,true);return;}
   $("supportReplyText").value="";message("Support reply sent.");await openSupportCase(selectedSupportCase);
+ }
+ async function updateSupportPriority(){
+  if(!selectedSupportCase)return;
+  const priority=$("supportPrioritySelect").value;
+  const {error}=await db.from("noble_conversations").update({priority,updated_at:new Date().toISOString()}).eq("id",selectedSupportCase.id);
+  if(error){message("Could not update support priority: "+error.message,true);return;}
+  selectedSupportCase.priority=priority;message("Support priority updated.");await loadSupportInbox();await openSupportCase(selectedSupportCase);
  }
  async function updateSupportStatus(){
   if(!selectedSupportCase)return;
@@ -1088,6 +1096,7 @@ body{background:var(--bg);color:var(--white)}
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
   $("supportReplyForm").addEventListener("submit",sendSupportReply);
   $("saveSupportStatus").addEventListener("click",updateSupportStatus);
+  $("saveSupportPriority").addEventListener("click",updateSupportPriority);
   $("viewPendingButton").addEventListener("click",()=>navigate("products"));
   $("searchInput").addEventListener("input",renderProducts);
   $("statusFilter").addEventListener("change",renderProducts);
