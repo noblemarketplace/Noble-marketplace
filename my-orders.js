@@ -14,6 +14,24 @@ function render(order){
  const top=document.createElement("div");top.className="order-top";
  const ref=document.createElement("div");ref.className="order-reference";text(ref,"div","ORDER REFERENCE");text(ref,"strong",order.id);text(ref,"div",date(order.created_at));
  const statuses=document.createElement("div");statuses.className="order-statuses";statuses.append(pill(order.status),pill("payment: "+(order.payment_status||"pending")));top.append(ref,statuses);card.append(top);
+ if(order.payment_status!=="paid"&&order.status!=="cancelled"&&order.status!=="refunded"&&order.status!=="delivered"){
+  const payButton=document.createElement("button");payButton.type="button";payButton.className="primary-btn shipment-feedback-button";payButton.textContent="Continue to secure payment";
+  payButton.addEventListener("click",async()=>{
+   payButton.disabled=true;payButton.textContent="Preparing secure payment…";msg("");
+   try{
+    const {data,error}=await db.functions.invoke("initialize-paystack",{body:{order_id:order.id}});
+    if(error){
+     let detail=data?.error||error.message;
+     if(error.context&&typeof error.context.json==="function"){try{const body=await error.context.json();if(body?.error)detail=body.error;}catch(_){}}
+     throw new Error(detail||"We couldn't start payment. Please try again.");
+    }
+    if(data?.paid){msg("This order is already paid and confirmed.");await load();return;}
+    if(data?.success&&data?.authorization_url){window.location.assign(data.authorization_url);return;}
+    throw new Error(data?.error||"We couldn't start payment. Please try again.");
+   }catch(error){msg(error?.message||"We couldn't start payment. Please try again.",true);payButton.disabled=false;payButton.textContent="Continue to secure payment";}
+  });
+  card.append(payButton);
+ }
  const refund=Array.isArray(order.refund_requests)?order.refund_requests[0]:null;
  if(refund){
   const panel=document.createElement("section");panel.className="order-shipment";
