@@ -1128,7 +1128,8 @@ body{background:var(--bg);color:var(--white)}
   $("refreshButton").addEventListener("click",refreshAll);
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
   $("supportReplyForm").addEventListener("submit",sendSupportReply);
-  $("adminAiForm").addEventListener("submit",askAdminAI);
+  // Noble Admin AI is paused; do not bind handlers for its removed form.
+  $("adminAiForm")?.addEventListener("submit",askAdminAI);
   document.querySelectorAll("[data-ai-prompt]").forEach(button=>button.addEventListener("click",()=>{$("adminAiQuestion").value=button.dataset.aiPrompt;$("adminAiQuestion").focus();}));
   $("saveSupportStatus").addEventListener("click",updateSupportStatus);
   $("saveSupportPriority").addEventListener("click",updateSupportPriority);
