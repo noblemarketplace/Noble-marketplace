@@ -25,6 +25,9 @@ jobs:
       - name: Validate buyer experience JavaScript syntax
         run: node --check buyer-experience.js
 
+      - name: Validate cookie consent JavaScript syntax
+        run: node --check cookie-consent.js
+
       - name: Verify Noble homepage and advert
         run: |
           python3 - <<'PY'
