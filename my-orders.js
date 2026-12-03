@@ -1,0 +1,49 @@
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const ready=window.NOBLE_SUPABASE_URL&&window.NOBLE_SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient;
+const db=ready?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY):null;
+let user=null;
+const money=v=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
+const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(d)};
+function msg(t,bad=false){$("ordersMessage").textContent=t||"";$("ordersMessage").classList.toggle("error",bad)}
+function text(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??"";parent.appendChild(n);return n}
+function pill(value){const n=document.createElement("span");n.className="order-pill";n.textContent=String(value||"unknown").replaceAll("_"," ");return n}
+function render(order){
+ const card=document.createElement("article");card.className="order-card";
+ const top=document.createElement("div");top.className="order-top";
+ const ref=document.createElement("div");ref.className="order-reference";text(ref,"div","ORDER REFERENCE");text(ref,"strong",order.id);text(ref,"div",date(order.created_at));
+ const statuses=document.createElement("div");statuses.className="order-statuses";statuses.append(pill(order.status),pill("payment: "+(order.payment_status||"pending")));top.append(ref,statuses);card.append(top);
+ const items=document.createElement("div");items.className="order-items";
+ (order.order_items||[]).forEach(item=>{
+  const row=document.createElement("div");row.className="order-item";
+  const product=Array.isArray(item.products)?item.products[0]:item.products;
+  if(product?.image_url){const img=document.createElement("img");img.src=product.image_url;img.alt=product.title||"Ordered product";img.loading="lazy";img.referrerPolicy="no-referrer";img.onerror=()=>{const p=document.createElement("div");p.className="order-image-placeholder";p.textContent="Noble";img.replaceWith(p)};row.append(img)}
+  else{text(row,"div","Noble","order-image-placeholder")}
+  const details=document.createElement("div");text(details,"h3",product?.title||"Marketplace product");text(details,"p",[product?.category,product?.condition?.replaceAll("_"," ")].filter(Boolean).join(" • ")||"Product details");text(details,"p","Quantity: "+item.quantity);row.append(details);
+  text(row,"div",money(Number(item.unit_price_ngn||0)*Number(item.quantity||0)),"order-item-price");items.append(row);
+ });
+ if(!(order.order_items||[]).length)text(items,"p","No item details are available for this order.","muted");
+ card.append(items);
+ const bottom=document.createElement("div");bottom.className="order-bottom";const delivery=document.createElement("div");text(delivery,"strong","Delivery information");text(delivery,"p",order.delivery_address||"Delivery address not available");text(delivery,"p","Delivery fee: "+(Number(order.delivery_fee_ngn||0)>0?money(order.delivery_fee_ngn):"To be confirmed"));
+ const total=document.createElement("div");text(total,"div","ORDER TOTAL");text(total,"div",money(order.total_ngn),"order-total");bottom.append(delivery,total);card.append(bottom);return card;
+}
+async function load(){
+ $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url))").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ $("ordersLoading").classList.add("hidden");
+ if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
+ $("ordersSignOut").classList.remove("hidden");
+ if(!data?.length){const empty=document.createElement("div");empty.className="orders-panel orders-empty";text(empty,"h2","No orders yet");text(empty,"p","When you place an order on Noble Marketplace, it will appear here.");const a=document.createElement("a");a.className="primary-btn";a.href="index.html#shop";a.textContent="Explore products →";empty.append(a);$("ordersList").append(empty);return}
+ data.forEach(order=>$("ordersList").append(render(order)));
+}
+async function sync(){
+ if(!db){$("ordersLoading").textContent="Marketplace configuration is unavailable. Please try again later.";return}
+ const {data,error}=await db.auth.getSession();if(error){$("ordersLoading").textContent="We couldn't verify your sign-in. Please refresh.";return}
+ user=data.session?.user||null;$("ordersLoading").classList.add("hidden");$("ordersSignIn").classList.toggle("hidden",!!user);$("ordersSignOut").classList.toggle("hidden",!user);if(user)await load();
+}
+$("ordersSignInForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return msg("Marketplace configuration is unavailable.",true);const b=$("ordersSignInButton");b.disabled=true;b.textContent="Signing in…";msg("");try{const {data,error}=await db.auth.signInWithPassword({email:$("ordersEmail").value.trim(),password:$("ordersPassword").value});if(error)throw error;user=data.user||data.session?.user||null;$("ordersSignIn").classList.add("hidden");await load()}catch(err){msg(err?.message||"Sign-in failed. Please check your details.",true)}finally{b.disabled=false;b.textContent="Sign in →"}});
+$("ordersSignOut").addEventListener("click",async()=>{const {error}=await db.auth.signOut();if(error)return msg(error.message,true);user=null;$("ordersList").replaceChildren();$("ordersSignIn").classList.remove("hidden");$("ordersSignOut").classList.add("hidden")});
+db?.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;$("ordersSignIn").classList.toggle("hidden",!!user);$("ordersSignOut").classList.toggle("hidden",!user);if(user)load();else $("ordersList").replaceChildren()});
+$("year").textContent=new Date().getFullYear();sync();
+})();
