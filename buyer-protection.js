@@ -34,7 +34,7 @@ function decorateRows(){
 }
 async function loadExistingOrButton(row,panel){
  const {data:report,error}=await db.from("buyer_reports")
-  .select("id,reason,status,admin_note,resolution,created_at")
+  .select("id,reason,status,resolution,created_at")
   .eq("order_item_id",row.dataset.orderItemId)
   .eq("buyer_id",currentUser.id)
   .maybeSingle();
@@ -54,7 +54,6 @@ function renderExisting(panel,report){
  const detail=node("p","Report reference: "+report.id);
  detail.style.fontSize="11px";detail.style.overflowWrap="anywhere";
  panel.append(heading,detail);
- if(report.admin_note)panel.append(node("p","Noble update: "+report.admin_note));
  if(report.resolution)panel.append(node("p","Recorded outcome: "+String(report.resolution).replaceAll("_"," ")));
  const support=node("a","Contact Noble Support","secondary-btn");
  support.href="messages.html";
