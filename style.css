@@ -265,3 +265,6 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .noble-currency-control small{font-size:9px;color:var(--muted)}
 @media(max-width:800px){.noble-currency-control{min-width:145px;margin-left:10px}.noble-currency-control select{max-width:190px}}
 @media(max-width:520px){.noble-currency-control{min-width:120px;margin:0 0 0 auto}.noble-currency-control>span{font-size:8px}.noble-currency-control select{max-width:160px;padding:8px 6px;font-size:10px}.noble-currency-control small{display:none}}
+
+.noble-currency-attribution{font-size:8px;color:#9fb2a4;text-decoration:underline;width:max-content}
+.noble-currency-attribution:hover{color:var(--lime)}
