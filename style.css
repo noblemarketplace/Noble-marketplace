@@ -586,3 +586,38 @@ input,select,textarea{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   .category-card,.category-card .category-image img{transition:none}
 }
+
+
+/* Noble official brand system: Royal Purple + Gold + White */
+:root{--bg:#170d2b;--panel:#21123b;--panel2:#2b1850;--lime:#D4AF37;--white:#FFFFFF;--muted:#c7bdd8;--line:rgba(255,255,255,.13)}
+body{background:#170d2b;color:#fff}
+.topbar{background:rgba(27,14,48,.96)}
+nav a:hover,.back-link:hover{color:#D4AF37}
+.brand-mark{background:#D4AF37;color:#24133f}
+.hero{background:radial-gradient(ellipse at 76% 48%,#452080 0,transparent 44%),linear-gradient(115deg,#170d2b,#24133f)}
+.hero h1 span{color:#D4AF37}
+.glow{background:#D4AF37}
+.device{border-color:#b9a8d4;background:#21123b}
+.phone{background:linear-gradient(145deg,#452080,#170d2b)}
+.tablet{background:#2b1850}
+.tablet-screen{background:linear-gradient(145deg,#452080,#170d2b)}
+.float-tag,.primary-btn,.nav-cta,.toast,.cart-nav-link [data-cart-count]{background:#D4AF37;color:#24133f}
+.pulse{background:#D4AF37;box-shadow:0 0 12px #D4AF37}
+.trust-strip,.shop-section{background:#1c1032}
+.category-card,.product-card,.modal-card,.cart-summary,.cart-empty,.cart-item{background:#24163d}
+.category-card:hover,.product-link:hover{border-color:#D4AF37}
+.product-image{background:linear-gradient(135deg,#452080,#1b1030);color:#D4AF37}
+.seller-banner{background:linear-gradient(110deg,#452080,#2b1850);color:#fff;border:1px solid rgba(212,175,55,.45)}
+.seller-banner .eyebrow{color:#D4AF37}
+.light-btn{background:#D4AF37;color:#24133f}
+.modal-card,.product-form,.seller-product-row{border-color:rgba(212,175,55,.2)}
+.tab.active,.form-message,.price,.product-category,.detail-price,.detail-assurance strong,.status-active{color:#D4AF37}
+.tab.active{border-bottom-color:#D4AF37}
+.category-card.selected,.detail-thumbnail.active{border-color:#D4AF37;box-shadow:0 0 0 1px #D4AF37 inset}
+.product-form,.seller-intro,.detail-assurance{background:#1b1030}
+.seller-intro{border-color:rgba(212,175,55,.4)}
+.seller-intro strong{color:#D4AF37}
+.status-active{background:#3b2b12;color:#f3d978}
+.status-pending{background:#49391b;color:#ffe1a0}
+.status-rejected{background:#4a2525;color:#ffb0b0}
+@media(max-width:520px){nav{background:#21123b}}
