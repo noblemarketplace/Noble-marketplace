@@ -208,9 +208,35 @@
     ).slice(0, 8);
     renderRow("Best Deals Under ₦5,000", "Available products priced at ₦5,000 or less. This is a price filter, not a claim of a discount.", underFiveThousand);
 
+    // Additional homepage collections powered only by existing, real listing data.
+    const latestProducts = uniqueProducts(activeProducts).slice(0, 8);
+    renderRow("Daily Discover", "Fresh finds from currently available Noble Marketplace listings.", latestProducts, "Discover");
+    renderRow("Today's Top Picks", "A curated starting point based on your recent category interests.", fallbackRecommended, "Top pick");
+    renderRow("Just for You", "Suggestions shaped by categories you have recently explored.", recommended, "For you");
+    renderRow("Handpicked for You", "More active products selected from your browsing interests.", likeProducts.slice(0, 8), "Picked");
+
+    renderRow("Budget-Friendly Finds", "Available products priced at ₦5,000 or less.", underFiveThousand);
+    renderRow("Recently Added Products", "The newest active product listings.", latestProducts, "Recently added");
+
+    const categoryShelves = [
+      { title: "Home Essentials", match: /home|furniture|kitchen|appliance/i, description: "Useful finds for your home." },
+      { title: "Fashion Trends", match: /fashion|clothing|shoes|bags|jewellery|watches/i, description: "Explore fashion, footwear and accessories." },
+      { title: "Tech Gadgets", match: /phone|electronic|computer|accessor|tech|gaming/i, description: "Discover gadgets, devices and technology." },
+      { title: "Beauty Favourites", match: /beauty|personal care|skincare|cosmetic/i, description: "Explore beauty and personal-care listings." },
+      { title: "Home and Kitchen Picks", match: /home|furniture|kitchen|appliance/i, description: "Products listed in home and kitchen categories." },
+      { title: "Gaming Favourites", match: /gaming|entertainment|console|game/i, description: "Gaming products currently available." }
+    ];
+    categoryShelves.forEach((shelf) => {
+      const products = uniqueProducts(activeProducts.filter((product) => shelf.match.test(String(product.category || "")))).slice(0, 8);
+      renderRow(shelf.title, shelf.description, products);
+    });
+
+    renderRow("Popular Categories", "Categories represented by active product listings. This is a listing count, not a sales ranking.", categoryPicks.slice(0, 8));
+    renderRow("Marketplace Collections", "Explore a selection of active listings across different categories.", categoryPicks.slice(0, 8));
+
     const note = document.createElement("p");
     note.className = "recommendation-note";
-    note.textContent = "Recommendations are based on active listings, available review data and browsing stored locally on this device. Sales rankings, trending views, promotions, wishlists, seller follows and nearby recommendations will only be enabled after their secure data sources are added and verified.";
+    note.textContent = "Collections are based on active listings, available customer reviews, category matches and browsing stored locally on this device. Promotions, verified discounts, sales rankings, trending views, brands, seller verification, wishlists, seller follows, delivery eligibility and nearby recommendations will only be displayed when their supporting data is available and verified.";
     root.appendChild(note);
     trackProductClicks(root);
   }
