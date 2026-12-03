@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Confirm your Noble Marketplace payment.">
+  <meta name="theme-color" content="#081710">
+  <title>Payment confirmation | Noble Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="detail-page">
+  <header class="topbar">
+    <a class="brand" href="index.html#home" aria-label="Noble Marketplace home">
+      <span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
+    </a>
+  </header>
+  <main class="detail-main" style="max-width:680px">
+    <section class="checkout-panel">
+      <p class="eyebrow">NOBLE MARKETPLACE</p>
+      <h1 id="paymentTitle">Confirming your payment…</h1>
+      <p id="paymentMessage" class="muted" role="status" aria-live="polite">Please keep this page open while we verify your payment securely.</p>
+      <p id="paymentReference" class="muted"></p>
+      <a class="primary-btn" href="my-orders.html">View my orders →</a>
+      <a class="secondary-btn" href="index.html#shop" style="margin-left:8px">Continue browsing</a>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    (async () => {
+      const title = document.getElementById("paymentTitle");
+      const message = document.getElementById("paymentMessage");
+      const referenceText = document.getElementById("paymentReference");
+      const reference = new URLSearchParams(window.location.search).get("reference") || "";
+      if (!/^NOBLE-[0-9a-f]{32}-[0-9a-f]{16}$/i.test(reference)) {
+        title.textContent = "Payment reference not found";
+        message.textContent = "Open your Noble Marketplace orders to check the current payment status.";
+        return;
+      }
+      referenceText.textContent = "Payment reference: " + reference;
+      if (!window.NOBLE_SUPABASE_URL || !window.NOBLE_SUPABASE_PUBLISHABLE_KEY || !window.supabase?.createClient) {
+        title.textContent = "We couldn't confirm the payment";
+        message.textContent = "The marketplace connection is unavailable. Please check your orders again shortly.";
+        return;
+      }
+      const db = window.supabase.createClient(window.NOBLE_SUPABASE_URL, window.NOBLE_SUPABASE_PUBLISHABLE_KEY);
+      try {
+        const { data: sessionData } = await db.auth.getSession();
+        if (!sessionData.session?.user) {
+          title.textContent = "Please sign in to confirm";
+          message.textContent = "Your payment reference is saved. Sign in to Noble Marketplace, then open your orders to check the payment status.";
+          return;
+        }
+        const { data, error } = await db.functions.invoke("verify-paystack", { body: { reference } });
+        if (error || !data?.success || !data?.paid) throw new Error(data?.error || error?.message || "Payment is not confirmed yet.");
+        title.textContent = "Payment confirmed!";
+        message.textContent = "Your payment has been verified securely. Your Noble Marketplace order is now marked as paid.";
+      } catch (error) {
+        title.textContent = "Payment not confirmed yet";
+        message.textContent = error?.message || "We couldn't verify this payment. Please check your orders or contact Noble support with the reference above.";
+      }
+    })();
+  </script>
+</body>
+</html>
