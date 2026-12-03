@@ -236,7 +236,7 @@ button{cursor:pointer}
    </div>
   </section>
   <section id="categoriesView" class="hidden">
-   <div class="panel"><div class="section-head"><h2>All 15 marketplace categories</h2><span class="sub">Global category structure</span></div>
+   <div class="panel"><div class="section-head"><h2>All 16 marketplace categories</h2><span class="sub">Global category structure</span></div>
     <p class="sub">These categories are available in every supported Noble Marketplace country, including Nigeria. Product availability remains subject to local laws, shipping and fulfilment coverage.</p>
     <div id="adminCategoryGrid" class="category-admin-grid"></div>
    </div>
@@ -270,7 +270,7 @@ button{cursor:pointer}
    ["Phones & Electronics","2.00"],["Fashion & Clothing","8.00"],["Shoes & Bags","8.00"],["Computers & Accessories","3.00"],
    ["Home & Furniture","5.00"],["Beauty & Personal Care","6.00"],["Sports & Fitness","4.00"],["Baby & Kids","6.00"],
    ["Food & Groceries","4.00"],["Gaming & Entertainment","3.00"],["Automotive & Accessories","4.00"],["Books & Stationery","3.00"],
-   ["Health & Wellness","6.00"],["Jewellery & Watches","5.00"],["Cars & Trucks","4.00"]
+   ["Health & Wellness","6.00"],["Jewellery & Watches","5.00"],["Cars & Trucks","4.00"],["Real Estate","2.00"]
   ];
  let busy = false;
 
@@ -308,7 +308,7 @@ button{cursor:pointer}
   busy=true;
   message("Refreshing marketplace data...");
   const {data,error}=await db.from("products")
-   .select("id,seller_id,title,description,category,condition,price_ngn,stock,image_url,image_urls,status,created_at")
+   .select("id,seller_id,title,description,category,condition,price_ngn,stock,image_url,image_urls,listing_details,status,created_at")
    .order("created_at",{ascending:false});
   busy=false;
   if(error){
@@ -527,6 +527,7 @@ button{cursor:pointer}
   "Gaming & Entertainment":"https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=500&auto=format&fit=crop&q=85",
   "Automotive & Accessories":"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=500&auto=format&fit=crop&q=85",
    "Cars & Trucks":"https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=500&auto=format&fit=crop&q=85",
+  "Real Estate":"https://images.unsplash.com/photo-1600597857643-cd8f8f1c1f6f?w=500&auto=format&fit=crop&q=85",
   "Books & Stationery":"https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500&auto=format&fit=crop&q=85",
   "Health & Wellness":"https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?w=500&auto=format&fit=crop&q=85",
   "Jewellery & Watches":"https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=85",
@@ -566,6 +567,13 @@ button{cursor:pointer}
   const details=document.createElement("p");
   details.textContent=(p.category||"Uncategorized")+" · "+(p.condition||"Condition not specified")+" · Stock: "+(p.stock??0);
   info.appendChild(details);
+  const listingDetails=p.listing_details&&typeof p.listing_details==="object"?p.listing_details:{};
+  const listingValues=Object.entries(listingDetails).filter(([key,value])=>key!=="listing_type"&&value!==null&&value!==undefined&&value!=="");
+  if(listingValues.length){
+   const detail=document.createElement("p");
+   detail.textContent="Listing details: "+listingValues.map(([key,value])=>key.replaceAll("_"," ")+": "+String(value).replaceAll("_"," ")).join(" · ");
+   info.appendChild(detail);
+  }
   const seller=document.createElement("p");
   seller.textContent="Seller ID: "+(p.seller_id||"Unknown");
   info.appendChild(seller);
@@ -803,7 +811,7 @@ button{cursor:pointer}
    sellers:["Seller management","Review seller applications and view approved seller accounts."],
    orders:["Order management","Review customer orders, payment status and delivery details."],
    payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
-   categories:["Categories & commissions","Manage Noble's 14 global marketplace categories and their commission rates."]
+   categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."]
   };
   $("pageTitle").textContent=titles[view][0];
   $("pageSubtitle").textContent=titles[view][1];
