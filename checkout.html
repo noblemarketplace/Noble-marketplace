@@ -84,16 +84,25 @@
           </dl>
           <p class="review-notice">Your order will be saved as pending. No payment will be collected at this stage. Payment will be added after Paystack approval.</p>
           <div id="checkoutAuth" class="checkout-auth">
-            <h3>Sign in to place your order</h3>
-            <p class="muted">You need a Noble Marketplace account so your order can be linked to you.</p>
+            <h3 id="checkoutAuthTitle">Sign in to place your order</h3>
+            <p class="muted">Sign in to your Noble account or create a free account to continue.</p>
+            <div class="checkout-auth-tabs" role="tablist" aria-label="Account options">
+              <button id="checkoutLoginTab" class="checkout-auth-tab active" type="button" role="tab" aria-selected="true">Sign in</button>
+              <button id="checkoutSignupTab" class="checkout-auth-tab" type="button" role="tab" aria-selected="false">Create account</button>
+            </div>
+            <div id="checkoutSignupNameWrap" class="hidden">
+              <label for="checkoutFullName">Full name
+                <input id="checkoutFullName" type="text" autocomplete="name" maxlength="100">
+              </label>
+            </div>
             <label for="checkoutEmail">Email address
               <input id="checkoutEmail" type="email" autocomplete="email" required>
             </label>
             <label for="checkoutPassword">Password
-              <input id="checkoutPassword" type="password" autocomplete="current-password" required>
+              <input id="checkoutPassword" type="password" autocomplete="current-password" minlength="6" required>
             </label>
             <button id="checkoutSignIn" class="secondary-btn full" type="button">Sign in</button>
-            <p class="muted">New to Noble? <a href="index.html#home">Create an account on the marketplace</a>, then return here.</p>
+            <p id="checkoutAuthHint" class="muted">New to Noble? Choose Create account above. It only takes a moment.</p>
           </div>
           <p id="orderStatus" class="checkout-message" role="status" aria-live="polite"></p>
           <button id="placeOrder" class="primary-btn full hidden" type="button">Place order →</button>
