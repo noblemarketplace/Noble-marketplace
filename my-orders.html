@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="View your Noble Marketplace orders and order status.">
-<meta name="theme-color" content="#071b14"><title>My Orders | Noble Marketplace</title>
+<meta name="theme-color" content="#071b14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="noble-icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Noble Marketplace"><title>My Orders | Noble Marketplace</title>
 <link rel="stylesheet" href="style.css">
 <style>
 .orders-main{width:min(1080px,calc(100% - 28px));margin:42px auto 75px;min-height:55vh}
@@ -55,4 +60,5 @@
 </main>
 <footer><div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div><p>Discover your next tech find.</p><p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="currency.js"></script><script src="my-orders.js"></script>
+<script src="pwa.js"></script>
 </body></html>
