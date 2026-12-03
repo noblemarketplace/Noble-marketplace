@@ -81,6 +81,11 @@ button{cursor:pointer}
 .footer-note{font-size:11px;color:#718078;margin-top:20px}
 .gallery{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .gallery img{width:38px;height:38px;object-fit:cover;border-radius:6px}
+.category-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:16px}
+.category-admin-item{padding:13px;background:#111914;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:700}
+.commission-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:16px 0 20px}
+.commission-form label{display:block}.commission-form .field{margin:0}.commission-form .filter{width:100%}
+@media(max-width:700px){.commission-form{grid-template-columns:1fr}.commission-form button{width:100%}}
 .seller{grid-template-columns:minmax(0,1fr) auto}
 .seller-details{min-width:0}
 .order-card{background:#111914;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.order-card h3{margin:0 0 8px;font-size:15px}.order-meta{color:var(--muted);font-size:12px;line-height:1.7;overflow-wrap:anywhere}.order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.order-actions select{background:#0b120e;color:white;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:150px}.order-items{font-size:12px;color:#d3ded6;margin-top:10px;line-height:1.7}.order-countdown{margin-top:10px;padding:10px 12px;border-radius:9px;background:#302817;color:#ffd77a;font-size:13px;font-weight:800}.order-countdown.expired{background:#402126;color:#ff9ca3}.order-countdown.safe{background:#143c29;color:#65e5a2}
@@ -139,6 +144,7 @@ button{cursor:pointer}
    <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
    <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
+   <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
   </div>
   <div class="side-bottom">
    <div class="admin-mini" id="adminEmail"></div>
@@ -229,6 +235,20 @@ button{cursor:pointer}
     <div id="payoutList"><div class="empty">Loading seller payouts...</div></div>
    </div>
   </section>
+  <section id="categoriesView" class="hidden">
+   <div class="panel"><div class="section-head"><h2>All 14 marketplace categories</h2><span class="sub">Global category structure</span></div>
+    <p class="sub">These categories are available in every supported Noble Marketplace country, including Nigeria. Product availability remains subject to local laws, shipping and fulfilment coverage.</p>
+    <div id="adminCategoryGrid" class="category-admin-grid"></div>
+   </div>
+   <div class="panel"><div class="section-head"><h2>Category commission settings</h2><span class="sub" id="commissionCount">Loading rates...</span></div>
+    <p class="sub">Change a category's percentage here. Existing legacy commission records for Phones, Accessories, Computers and Gaming are retained for older listings.</p>
+    <form id="commissionForm" class="commission-form">
+     <label for="commissionCategory" class="sub">Category</label><select id="commissionCategory" class="filter" required></select>
+     <label for="commissionPercent" class="sub">Commission percentage</label><input id="commissionPercent" class="field" type="number" min="0" max="100" step="0.01" required>
+     <button class="btn btn-green" type="submit">Save commission rate</button>
+    </form><div id="commissionTable"><div class="empty">Loading commission rates...</div></div>
+   </div>
+  </section>
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -246,6 +266,13 @@ button{cursor:pointer}
  let orders = [];
  let payouts = [];
  let payoutEligibleOrders = [];
+  let commissionRates = [];
+  const marketplaceCategories = [
+   ["Phones & Electronics","2.00"],["Fashion & Clothing","8.00"],["Shoes & Bags","8.00"],["Computers & Accessories","3.00"],
+   ["Home & Furniture","5.00"],["Beauty & Personal Care","6.00"],["Sports & Fitness","4.00"],["Baby & Kids","6.00"],
+   ["Food & Groceries","4.00"],["Gaming & Entertainment","3.00"],["Automotive & Accessories","4.00"],["Books & Stationery","3.00"],
+   ["Health & Wellness","6.00"],["Jewellery & Watches","5.00"]
+  ];
  let busy = false;
 
  function message(text,error=false){
@@ -694,6 +721,35 @@ button{cursor:pointer}
   });
  }
 
+ function renderAdminCategories(){
+  $("adminCategoryGrid").innerHTML="";
+  marketplaceCategories.forEach(([name])=>{const item=document.createElement("div");item.className="category-admin-item";item.textContent=name;$("adminCategoryGrid").appendChild(item);});
+ }
+
+ async function loadCommissionRates(){
+  const {data,error}=await db.from("commission_rates").select("id,category,commission_percent,updated_at").order("category");
+  if(error)throw error;
+  commissionRates=data||[];
+  const select=$("commissionCategory"),selected=select.value;select.innerHTML="";
+  marketplaceCategories.forEach(([name])=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.appendChild(option);});
+  if(marketplaceCategories.some(([name])=>name===selected))select.value=selected;
+  updateCommissionInput();$("commissionCount").textContent=marketplaceCategories.length+" categories";
+  const table=document.createElement("table");table.style.width="100%";table.style.borderCollapse="collapse";
+  const thead=document.createElement("thead"),headRow=document.createElement("tr");
+  ["Category","Commission","Last updated"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.borderBottom="1px solid var(--line)";headRow.appendChild(th);});
+  thead.appendChild(headRow);table.appendChild(thead);
+  const tbody=document.createElement("tbody");
+  marketplaceCategories.forEach(([name])=>{const row=commissionRates.find(rate=>rate.category===name);const vals=[name,row?Number(row.commission_percent).toFixed(2)+"%":"Not configured",row?.updated_at?new Date(row.updated_at).toLocaleString():"—"];const tr=document.createElement("tr");vals.forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid var(--line)";tr.appendChild(td);});tbody.appendChild(tr);});
+  table.appendChild(tbody);$("commissionTable").replaceChildren(table);
+ }
+ function updateCommissionInput(){const row=commissionRates.find(item=>item.category===$("commissionCategory").value);$("commissionPercent").value=row?Number(row.commission_percent).toFixed(2):"";}
+ async function saveCommission(event){
+  event.preventDefault();const category=$("commissionCategory").value,percent=Number($("commissionPercent").value);
+  if(!Number.isFinite(percent)||percent<0||percent>100)throw new Error("Enter a commission between 0 and 100.");
+  const {error}=await db.rpc("admin_update_commission",{p_category:category,p_commission_percent:percent});if(error)throw error;
+  message(category+" commission updated to "+percent.toFixed(2)+"%.");await loadCommissionRates();
+ }
+
  async function updateApplication(id,status){
   const action=status==="approved"?"approve":"reject";
   if(!confirm("Are you sure you want to "+action+" this seller application?"))return;
@@ -712,14 +768,15 @@ button{cursor:pointer}
  }
 
  function navigate(view){
-  const views=["overview","products","sellers","orders","payouts"];
+  const views=["overview","products","sellers","orders","payouts","categories"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
    products:["Product review","Review listings and manage what appears in your marketplace."],
    sellers:["Seller management","Review seller applications and view approved seller accounts."],
    orders:["Order management","Review customer orders, payment status and delivery details."],
-   payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."]
+   payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
+   categories:["Categories & commissions","Manage Noble's 14 global marketplace categories and their commission rates."]
   };
   $("pageTitle").textContent=titles[view][0];
   $("pageSubtitle").textContent=titles[view][1];
@@ -730,6 +787,7 @@ button{cursor:pointer}
   if(view==="products")renderProducts();
   if(view==="orders")loadOrders();
   if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
+  if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
  }
 
  async function signIn(){
@@ -784,6 +842,8 @@ button{cursor:pointer}
   $("sellerSearch").addEventListener("input",renderApplications);
   $("applicationFilter").addEventListener("change",renderApplications);
   $("orderStatusFilter").addEventListener("change",loadOrders);
+  $("commissionCategory").addEventListener("change",updateCommissionInput);
+  $("commissionForm").addEventListener("submit",async event=>{try{await saveCommission(event);}catch(error){message(error.message||"Could not save commission rate.",true);}});
   window.setInterval(updateOrderCountdowns,1000);
 
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
