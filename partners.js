@@ -32,7 +32,7 @@
     }
     const activeTypes = new Set();
     applications.forEach(app => {
-      activeTypes.add(app.partner_type);
+      if (app.status !== "rejected") activeTypes.add(app.partner_type);
       const card = document.createElement("div");
       card.className = "application-card";
       safeText(card, "strong", app.business_name);
