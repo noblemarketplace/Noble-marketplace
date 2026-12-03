@@ -300,7 +300,27 @@ button{cursor:pointer}
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
    const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
-   (order.order_shipments||[]).forEach((shipment,index)=>{const tracking=document.createElement("div");tracking.className="order-meta";tracking.textContent="Shipment "+(index+1)+": "+String(shipment.status||"processing").replaceAll("_"," ")+" · "+(shipment.courier_name||"Courier not specified")+" · Tracking: "+(shipment.tracking_number||"Not provided")+" · Seller: "+shipment.seller_id;card.appendChild(tracking);if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open courier tracking";link.style.display="inline-block";link.style.margin="4px 0 10px";card.appendChild(link);}});
+   (order.order_shipments||[]).forEach((shipment,index)=>{
+    const tracking=document.createElement("div");tracking.className="order-meta";
+    tracking.textContent="Shipment "+(index+1)+": "+String(shipment.status||"processing").replaceAll("_"," ")+" · "+(shipment.courier_name||"Courier not specified")+" · Tracking: "+(shipment.tracking_number||"Not provided")+" · Seller: "+shipment.seller_id;
+    card.appendChild(tracking);
+    if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open courier tracking";link.style.display="inline-block";link.style.margin="4px 0 10px";card.appendChild(link);}
+    const shipmentActions=document.createElement("div");shipmentActions.className="order-actions";
+    const shipmentStatus=document.createElement("select");
+    [["processing","Processing"],["shipped","Shipped / dispatched"],["out_for_delivery","Out for delivery"],["delivered","Delivered"],["delivery_issue","Delivery issue"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;option.selected=shipment.status===value;shipmentStatus.appendChild(option);});
+    const shipmentSave=document.createElement("button");shipmentSave.className="btn btn-green";shipmentSave.textContent="Update shipment";
+    shipmentSave.addEventListener("click",async()=>{
+      if(!confirm("Update this shipment to "+shipmentStatus.value.replaceAll("_"," ")+"?"))return;
+      shipmentSave.disabled=true;shipmentSave.textContent="Saving…";
+      const values={status:shipmentStatus.value,updated_at:new Date().toISOString()};
+      if(shipmentStatus.value==="shipped"&&!shipment.dispatched_at)values.dispatched_at=new Date().toISOString();
+      if(shipmentStatus.value==="delivered")values.delivered_at=new Date().toISOString();
+      const {error}=await db.from("order_shipments").update(values).eq("id",shipment.id);
+      if(error){shipmentSave.disabled=false;shipmentSave.textContent="Update shipment";message("Could not update shipment: "+error.message,true);return;}
+      message("Shipment status updated.");await loadOrders();
+    });
+    shipmentActions.appendChild(shipmentStatus);shipmentActions.appendChild(shipmentSave);card.appendChild(shipmentActions);
+   });
    const actions=document.createElement("div");actions.className="order-actions";
    const select=document.createElement("select");select.setAttribute("aria-label","Update fulfilment status for order "+order.id);
    ["pending","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=order.status===value;select.appendChild(option);});
