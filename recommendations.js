@@ -174,22 +174,47 @@
     ).slice(0, 8);
 
     root.replaceChildren();
-    renderRow("Today's New Arrivals", "Recently approved products added to Noble Marketplace.", activeProducts.slice(0, 8), "New");
+
+    // Keep the approved buyer-homepage order. Data-dependent sections remain
+    // absent until their corresponding verified database source is available.
+    renderRow("Today's Deals", "Current marketplace promotions and verified sale prices.", []);
     renderRow("Recommended for You", preferredCategory
       ? "More products from categories you recently explored."
       : "A starting selection from the latest available marketplace listings.", fallbackRecommended, "Suggested");
+    renderRow("Best-Selling Products", "Ranked from completed, paid orders only.", []);
+    renderRow("Trending Products", "Ranked from verified recent product-view activity.", []);
+    renderRow("New Arrivals", "Recently approved products added to Noble Marketplace.", activeProducts.slice(0, 8), "New");
     renderRow("Top-Rated Products", "Ranked using real customer reviews currently recorded on Noble Marketplace.", rated.slice(0, 8), "Customer rated");
-    renderRow("Best Deals Under ₦5,000", "Available products priced at ₦5,000 or less. This is a price filter, not a claim of a discount.", underFiveThousand);
-    renderRow("Similar Products", "Products in a category you recently viewed.", preferredCategory
-      ? uniqueProducts(activeProducts.filter((product) => product.category === preferredCategory), recentSet).slice(0, 8)
-      : []);
+    renderRow("Frequently Bought Together", "Products frequently purchased in the same completed order.", []);
+    renderRow("Popular Near You", "Products matched to a buyer-selected location and supported seller location data.", []);
+    renderRow("International Best Sellers", "International sales rankings based on verified cross-border orders.", []);
     renderRow("Recently Viewed Products", "Your recent product views on this device only.", recentProducts.slice(0, 8), "Viewed");
+
+    const recommendedIds = new Set(fallbackRecommended.map((product) => product.id));
+    const likeProducts = uniqueProducts(activeProducts, new Set([...recentSet, ...recommendedIds])).slice(0, 8);
+    renderRow("You May Also Like", "More active products to help you discover something new.", likeProducts);
+    renderRow("Similar Products", "Products from a category you recently explored.", preferredCategory
+      ? uniqueProducts(activeProducts.filter((product) => product.category === preferredCategory), new Set([...recentSet, ...recommendedIds])).slice(0, 8)
+      : []);
+    const categoryPicks = [];
+    const usedCategories = new Set();
+    activeProducts.forEach((product) => {
+      if (product.category && !usedCategories.has(product.category)) {
+        usedCategories.add(product.category);
+        categoryPicks.push(product);
+      }
+    });
+    renderRow("Top Products in Each Category", "A quick discovery row with active products across different categories.", categoryPicks.slice(0, 8));
+
+    const underFiveThousand = uniqueProducts(
+      activeProducts.filter((product) => Number(product.price_ngn) > 0 && Number(product.price_ngn) <= 5000)
+    ).slice(0, 8);
+    renderRow("Best Deals Under ₦5,000", "Available products priced at ₦5,000 or less. This is a price filter, not a claim of a discount.", underFiveThousand);
 
     const note = document.createElement("p");
     note.className = "recommendation-note";
-    note.textContent = "Recommendations are based on active listings, available review data and browsing stored locally on this device. Sections that require verified sales, promotion, wishlist, seller-follow or location data will appear when those data sources are implemented.";
+    note.textContent = "Recommendations are based on active listings, available review data and browsing stored locally on this device. Sales rankings, trending views, promotions, wishlists, seller follows and nearby recommendations will only be enabled after their secure data sources are added and verified.";
     root.appendChild(note);
-
     trackProductClicks(root);
   }
 
