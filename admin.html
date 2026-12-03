@@ -169,6 +169,25 @@ body{background:var(--bg);color:var(--white)}
 .order-countdown.expired{background:#fde9eb;color:#a43e4a}
 .order-countdown.safe{background:#e4f7ed;color:#23794d}
 
+
+.support-admin-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:16px}
+.support-case-list{display:grid;gap:9px}
+.support-case{width:100%;text-align:left;padding:13px;border:1px solid var(--line);border-radius:10px;background:#111914;color:var(--white);cursor:pointer}
+.support-case.active{border-color:var(--green);background:#173a29}
+.support-case strong,.support-case small{display:block}
+.support-case small{color:var(--muted);margin-top:5px}
+.support-message-list{min-height:270px;max-height:480px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:#0d1510;border-radius:10px}
+.support-bubble{max-width:85%;padding:11px 13px;border-radius:12px;background:#20372a;align-self:flex-start;overflow-wrap:anywhere}
+.support-bubble.admin{background:#16432d;align-self:flex-end}
+.support-bubble p{white-space:pre-wrap;margin:0;line-height:1.5}
+.support-bubble small{display:block;color:#b4c7b9;margin-top:5px;font-size:10px}
+.support-bubble img{display:block;max-width:220px;max-height:220px;border-radius:8px;margin-bottom:7px}
+.support-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:13px 0}
+.support-reply-form{display:grid;gap:10px}
+.support-reply-form textarea{width:100%;resize:vertical}
+.support-reply-form button{justify-self:start}
+@media(max-width:850px){.support-admin-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -201,6 +220,7 @@ body{background:var(--bg);color:var(--white)}
    <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
    <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
+   <button class="nav-btn" data-view="support"><span class="nav-icon">✉</span> Customer support</button>
   </div>
   <div class="side-bottom">
    <div class="admin-mini" id="adminEmail"></div>
@@ -305,6 +325,18 @@ body{background:var(--bg);color:var(--white)}
      <button class="btn btn-green" type="submit">Save commission rate</button>
     </form><div id="commissionTable"><div class="empty">Loading commission rates...</div></div>
    </div>  </section>
+
+  <section id="supportView" class="hidden">
+   <div class="support-admin-grid">
+    <div class="panel"><div class="section-head"><h2>Customer support inbox</h2><button class="btn btn-dark" id="refreshSupportButton" type="button">Refresh</button></div><div id="supportConversationList" class="support-case-list"><div class="empty">Loading support requests…</div></div></div>
+    <div class="panel"><div class="section-head"><div><h2 id="supportCaseTitle">Choose a support request</h2><p class="sub" id="supportCaseMeta">Customer messages will appear here.</p></div></div>
+     <div id="supportMessages" class="support-message-list"><div class="empty">Select a support request to view the conversation.</div></div>
+     <div class="support-status-row"><label class="sub" for="supportStatusSelect">Request status</label><select id="supportStatusSelect" class="filter"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" class="btn btn-dark" type="button">Update status</button></div>
+     <form id="supportReplyForm" class="support-reply-form"><textarea id="supportReplyText" class="field" rows="3" maxlength="4000" placeholder="Write a reply to the customer…" required></textarea><button id="supportReplyButton" class="btn btn-green" type="submit">Send reply →</button></form>
+    </div>
+   </div>
+  </section>
+
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -330,6 +362,9 @@ body{background:var(--bg);color:var(--white)}
    ["Health & Wellness","6.00"],["Jewellery & Watches","5.00"],["Cars & Trucks","4.00"],["Real Estate","2.00"]
   ];
  let busy = false;
+ let selectedSupportCase = null;
+ let supportRealtimeChannel = null;
+ let adminUserId = null;
 
  function message(text,error=false){
   $("globalMessage").textContent=text;
@@ -916,8 +951,64 @@ body{background:var(--bg);color:var(--white)}
   await loadOrders();
  }
 
+
+ async function loadSupportInbox(){
+  const list=$("supportConversationList");
+  list.textContent="Loading support requests…";
+  const {data,error}=await db.from("noble_conversations").select("id,buyer_id,subject,status,priority,last_message_at,created_at").eq("conversation_type","support").order("last_message_at",{ascending:false}).limit(100);
+  if(error){list.textContent="Could not load support requests: "+error.message;return;}
+  const cases=data||[], ids=[...new Set(cases.map(item=>item.buyer_id))], names={};
+  if(ids.length){const result=await db.from("profiles").select("id,full_name,phone").in("id",ids);(result.data||[]).forEach(profile=>names[profile.id]=profile.full_name||profile.phone||"Marketplace customer");}
+  list.replaceChildren();
+  if(!cases.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No customer support requests yet.";list.appendChild(empty);return;}
+  cases.forEach(item=>{
+   const button=document.createElement("button");button.type="button";button.className="support-case"+(selectedSupportCase?.id===item.id?" active":"");
+   const title=document.createElement("strong");title.textContent=item.subject||"Customer support request";
+   const meta=document.createElement("small");meta.textContent=(names[item.buyer_id]||"Marketplace customer")+" · "+String(item.status).replaceAll("_"," ")+" · "+new Date(item.last_message_at).toLocaleString();
+   button.append(title,meta);button.addEventListener("click",()=>openSupportCase(item));list.appendChild(button);
+  });
+  if(selectedSupportCase){const updated=cases.find(item=>item.id===selectedSupportCase.id);if(updated)selectedSupportCase=updated;}
+ }
+ async function openSupportCase(item){
+  selectedSupportCase=item;
+  $("supportCaseTitle").textContent=item.subject||"Customer support request";
+  $("supportCaseMeta").textContent="Customer ID: "+item.buyer_id+" · Priority: "+item.priority+" · Opened: "+new Date(item.created_at).toLocaleString();
+  $("supportStatusSelect").value=item.status;
+  const {data,error}=await db.from("noble_messages").select("id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",item.id).order("created_at",{ascending:true}).limit(300);
+  const wrap=$("supportMessages");wrap.replaceChildren();
+  if(error){wrap.textContent="Could not load messages: "+error.message;return;}
+  for(const msg of data||[]){
+   const bubble=document.createElement("article");bubble.className="support-bubble"+(msg.sender_id===adminUserId?" admin":"");
+   if(msg.attachment_path){const {data:signed}=await db.storage.from("noble-chat-attachments").createSignedUrl(msg.attachment_path,1800);if(signed?.signedUrl){const img=document.createElement("img");img.src=signed.signedUrl;img.alt=msg.attachment_name||"Customer attachment";bubble.appendChild(img);}}
+   if(msg.body){const body=document.createElement("p");body.textContent=msg.body;bubble.appendChild(body);}
+   const time=document.createElement("small");time.textContent=new Date(msg.created_at).toLocaleString();bubble.appendChild(time);wrap.appendChild(bubble);
+  }
+  wrap.scrollTop=wrap.scrollHeight;
+  if(supportRealtimeChannel)db.removeChannel(supportRealtimeChannel);
+  supportRealtimeChannel=db.channel("admin-support-"+item.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"noble_messages",filter:"conversation_id=eq."+item.id},()=>{if(selectedSupportCase?.id===item.id)openSupportCase(selectedSupportCase);}).subscribe();
+  loadSupportInbox();
+ }
+ async function sendSupportReply(event){
+  event.preventDefault();if(!selectedSupportCase)return;
+  const body=$("supportReplyText").value.trim();if(!body)return;
+  $("supportReplyButton").disabled=true;
+  const {data,error:userError}=await db.auth.getUser();
+  if(userError||!data.user){message("Administrator session expired. Please sign in again.",true);$("supportReplyButton").disabled=false;return;}
+  const {error}=await db.from("noble_messages").insert({conversation_id:selectedSupportCase.id,sender_id:data.user.id,body});
+  $("supportReplyButton").disabled=false;
+  if(error){message("Could not send support reply: "+error.message,true);return;}
+  $("supportReplyText").value="";message("Support reply sent.");await openSupportCase(selectedSupportCase);
+ }
+ async function updateSupportStatus(){
+  if(!selectedSupportCase)return;
+  const status=$("supportStatusSelect").value;
+  const {error}=await db.from("noble_conversations").update({status,updated_at:new Date().toISOString()}).eq("id",selectedSupportCase.id);
+  if(error){message("Could not update support status: "+error.message,true);return;}
+  selectedSupportCase.status=status;message("Support status updated.");await loadSupportInbox();await openSupportCase(selectedSupportCase);
+ }
+
  function navigate(view){
-  const views=["overview","products","sellers","orders","payouts","categories"];
+  const views=["overview","products","sellers","orders","payouts","categories","support"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
@@ -925,7 +1016,8 @@ body{background:var(--bg);color:var(--white)}
    sellers:["Seller management","Review seller applications and view approved seller accounts."],
    orders:["Order management","Review customer orders, payment status and delivery details."],
    payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
-   categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."]
+   categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."],
+   support:["Customer support","Read and reply to buyer and seller support requests."]
   };
   $("pageTitle").textContent=titles[view][0];
   $("pageSubtitle").textContent=titles[view][1];
@@ -937,6 +1029,7 @@ body{background:var(--bg);color:var(--white)}
   if(view==="orders")loadOrders();
   if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
   if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
+  if(view==="support")loadSupportInbox();
  }
 
  async function signIn(){
@@ -955,6 +1048,7 @@ body{background:var(--bg);color:var(--white)}
    return;
   }
   if(!(await verifyAdmin()))return;
+  adminUserId=data.user.id;
   $("adminEmail").textContent=data.user.email||"Administrator";
   showApp(true);
   navigate("overview");
@@ -985,6 +1079,9 @@ body{background:var(--bg);color:var(--white)}
   $("loginButton").addEventListener("click",signIn);
   $("logoutButton").addEventListener("click",logout);
   $("refreshButton").addEventListener("click",refreshAll);
+  $("refreshSupportButton").addEventListener("click",loadSupportInbox);
+  $("supportReplyForm").addEventListener("submit",sendSupportReply);
+  $("saveSupportStatus").addEventListener("click",updateSupportStatus);
   $("viewPendingButton").addEventListener("click",()=>navigate("products"));
   $("searchInput").addEventListener("input",renderProducts);
   $("statusFilter").addEventListener("change",renderProducts);
@@ -1005,6 +1102,7 @@ body{background:var(--bg);color:var(--white)}
   const {data}=await db.auth.getSession();
   if(data.session){
    if(await verifyAdmin()){
+    adminUserId=data.session.user.id;
     $("adminEmail").textContent=data.session.user.email||"Administrator";
     showApp(true);
     await loadProducts();
