@@ -324,7 +324,7 @@ button{cursor:pointer}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at))").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
