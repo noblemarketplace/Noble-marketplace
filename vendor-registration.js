@@ -177,16 +177,18 @@
   });
 
   if (db) {
-    db.auth.onAuthStateChange(async (_event, session) => {
+    db.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) return;
       const pending = localStorage.getItem(pendingKey);
       if (!pending) return;
-      try {
-        const data = JSON.parse(pending);
-        await submitApplication(session.user, data);
-      } catch (err) {
-        message(err?.message || "Your account is signed in, but we could not submit the saved seller application. Please complete the form again.", true);
-      }
+      window.setTimeout(async () => {
+        try {
+          const data = JSON.parse(pending);
+          await submitApplication(session.user, data);
+        } catch (err) {
+          message(err?.message || "Your account is signed in, but we could not submit the saved seller application. Please complete the form again.", true);
+        }
+      }, 0);
     });
   }
 
