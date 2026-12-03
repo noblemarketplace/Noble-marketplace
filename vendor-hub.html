@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Noble Vendor Hub — manage your Noble Marketplace seller account, products and customer orders.">
+  <title>Noble Vendor Hub</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="noble-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Noble Vendor Hub">
+  <style>
+    body.vendor-hub-page{min-height:100vh;background:radial-gradient(ellipse at 80% 0%,#173d2a 0,transparent 42%),#081710}
+    .vendor-hero{padding:58px max(6vw,22px) 35px;max-width:1220px;margin:auto}
+    .vendor-hero h1{font:700 clamp(34px,5vw,58px)/1.08 'Space Grotesk';letter-spacing:-.045em;margin:0;max-width:760px}
+    .vendor-hero h1 span{color:var(--lime)}
+    .vendor-hero p:not(.eyebrow){max-width:680px;color:#b7c7bc;line-height:1.8;font-size:14px}
+    .vendor-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
+    .vendor-actions a{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:8px;font-weight:700;font-size:13px}
+    .vendor-primary{background:var(--lime);color:#102116}
+    .vendor-secondary{border:1px solid rgba(255,255,255,.2);color:#f5f8f3}
+    .vendor-benefits{max-width:1220px;margin:0 auto 35px;padding:0 max(6vw,22px);display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .vendor-benefit{padding:18px;background:#10271d;border:1px solid var(--line);border-radius:12px}
+    .vendor-benefit strong{display:block;color:var(--lime);font:600 14px 'Space Grotesk';margin-bottom:7px}
+    .vendor-benefit span{color:var(--muted);font-size:12px;line-height:1.6}
+    .vendor-dashboard-wrap{max-width:1220px;margin:0 auto;padding:0 max(6vw,22px) 70px}
+    .vendor-hub-page #sellerModal{position:static;inset:auto;display:block;background:transparent;z-index:auto;padding:0}
+    .vendor-hub-page #sellerModal.hidden{display:none!important}
+    .vendor-hub-page #sellerModal .seller-modal-card{width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:28px;background:#0d261d}
+    .vendor-hub-page #sellerModal>.seller-modal-card>.close-btn{display:none}
+    .vendor-hub-page #sellerModal>.seller-modal-card>.eyebrow{margin-top:0}
+    .vendor-hub-page #sellerModal>.seller-modal-card>h2{font-size:25px}
+    .vendor-hub-page #sellerModal .seller-intro{margin-top:18px}
+    .vendor-hub-page .vendor-scaffold{display:none!important}
+    .vendor-footer{max-width:1220px;margin:auto;padding:24px max(6vw,22px);border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+    @media(max-width:700px){.vendor-benefits{grid-template-columns:1fr}.vendor-hero{padding-top:40px}.vendor-hub-page #sellerModal .seller-modal-card{padding:22px 16px}}
+  </style>
+</head>
+<body class="vendor-hub-page">
+  <header class="topbar">
+    <a class="brand" href="vendor-hub.html" aria-label="Noble Vendor Hub home">
+      <span class="brand-mark">N</span>
+      <span>NOBLE VENDOR HUB<small>GROW YOUR BUSINESS WITH NOBLE</small></span>
+    </a>
+    <button id="menuBtn" class="menu-btn" type="button" aria-label="Open navigation">☰</button>
+    <nav id="nav" aria-label="Vendor navigation">
+      <a href="index.html">Marketplace</a>
+      <a href="messages.html">Messages</a>
+      <a href="partners.html">Partners</a>
+      <button id="sellerBtn" class="nav-cta" type="button">Open seller dashboard</button>
+      <button id="accountBtn" class="nav-cta" type="button">Sign in</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="vendor-hero">
+      <p class="eyebrow">YOUR BUSINESS. OUR MARKETPLACE.</p>
+      <h1>Welcome to <span>Noble Vendor Hub.</span></h1>
+      <p>Manage your Noble seller account from one dedicated place. Submit products, track customer orders and keep delivery information up to date — while buyers enjoy a clean shopping experience on Noble Marketplace.</p>
+      <div class="vendor-actions">
+        <a class="vendor-primary" href="#seller-workspace">Go to seller workspace →</a>
+        <a class="vendor-secondary" href="index.html">Visit Noble Marketplace</a>
+      </div>
+    </section>
+
+    <section class="vendor-benefits" aria-label="Vendor Hub features">
+      <div class="vendor-benefit"><strong>Manage products</strong><span>Submit product listings and track review status.</span></div>
+      <div class="vendor-benefit"><strong>Handle orders</strong><span>View customer orders for products in your seller account.</span></div>
+      <div class="vendor-benefit"><strong>Update delivery</strong><span>Record shipment details and keep buyers informed.</span></div>
+    </section>
+
+    <section id="seller-workspace" class="vendor-dashboard-wrap">
+      <div id="sellerBannerBtn" class="vendor-actions" style="margin:0 0 16px">
+        <button class="primary-btn" type="button" onclick="document.getElementById('sellerBtn').click()">Open seller workspace →</button>
+      </div>
+      <div class="vendor-scaffold" aria-hidden="true">
+        <div id="productStatus"></div><div id="productGrid"></div><div id="shop"></div>
+        <input id="searchInput"><select id="conditionFilter"></select><input id="minPriceFilter"><input id="maxPriceFilter"><select id="sortFilter"></select>
+      </div>
+      <div id="sellerModal" class="modal hidden" role="dialog" aria-modal="false" aria-labelledby="sellerTitle">
+        
+  <div id="sellerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sellerTitle">
+    <div class="modal-card seller-modal-card">
+      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
+      <p class="eyebrow">NOBLE SELLER CENTRE</p>
+      <h2 id="sellerTitle">Seller dashboard</h2>
+      <p id="sellerAccessMessage" class="muted" role="status">Checking your seller account…</p>
+
+      <div id="sellerDashboardContent" class="hidden">
+        <div class="seller-intro">
+          <strong>Your seller account is approved</strong>
+          <span>Add products below. Listings are sent for review before they become visible to customers.</span>
+        </div>
+
+        <section class="seller-products-section" aria-labelledby="sellerOrdersHeading">
+          <h3 id="sellerOrdersHeading">Customer orders for your products</h3>
+          <p id="sellerOrdersStatus" class="muted" role="status">Your customer orders will appear here.</p>
+          <div id="sellerOrders" class="seller-products-list"></div>
+          <button id="refreshSellerOrders" class="secondary-btn" type="button">Refresh orders</button>
+        </section>
+
+        <form id="productForm" class="product-form">
+          <h3>Add a product</h3>
+
+          <label for="productTitle">Product name</label>
+          <input id="productTitle" name="title" type="text" maxlength="120" placeholder="e.g. iPhone 13 Pro" required>
+
+          <label for="productDescription">Product description</label>
+          <textarea id="productDescription" name="description" rows="3" maxlength="3000" placeholder="Describe the product, its features and condition..." required></textarea>
+
+          <div class="form-two-columns">
+            <div>
+              <label for="productCategory">Category</label>
+              <select id="productCategory" name="category" required>
+                <option value="">Choose category</option>
+                <option value="Phones & Electronics">Phones & Electronics</option>
+                <option value="Fashion & Clothing">Fashion & Clothing</option>
+                <option value="Shoes & Bags">Shoes & Bags</option>
+                <option value="Computers & Accessories">Computers & Accessories</option>
+                <option value="Home & Furniture">Home & Furniture</option>
+                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+                <option value="Sports & Fitness">Sports & Fitness</option>
+                <option value="Baby & Kids">Baby & Kids</option>
+                <option value="Food & Groceries">Food & Groceries</option>
+                <option value="Gaming & Entertainment">Gaming & Entertainment</option>
+                <option value="Automotive & Accessories">Automotive & Accessories</option>
+                <option value="Cars & Trucks">Cars & Trucks</option>
+                <option value="Real Estate">Real Estate</option>
+                <option value="Books & Stationery">Books & Stationery</option>
+                <option value="Health & Wellness">Health & Wellness</option>
+                <option value="Jewellery & Watches">Jewellery & Watches</option>
+              </select>
+            </div>
+            <div>
+              <label for="productCondition">Condition</label>
+              <select id="productCondition" name="condition" required>
+                <option value="">Choose condition</option>
+                <option value="new">New</option>
+                <option value="fairly_used">Fairly used</option>
+              </select>
+            </div>
+          </div>
+
+          <section id="vehicleFields" class="listing-extra-panel hidden" aria-label="Vehicle listing details">
+            <h4>Vehicle and international delivery details</h4>
+            <div class="listing-field-grid">
+              <label>Vehicle type<select id="vehicleType"><option value="">Choose type</option><option>Car</option><option>SUV</option><option>Truck</option><option>Van</option><option>Bus</option><option>Motorcycle</option><option>Other</option></select></label>
+              <label>Make<input id="vehicleMake" type="text" maxlength="60" placeholder="e.g. Toyota"></label>
+              <label>Model<input id="vehicleModel" type="text" maxlength="60" placeholder="e.g. Hilux"></label>
+              <label>Year<input id="vehicleYear" type="number" min="1950" max="2035" placeholder="e.g. 2022"></label>
+              <label>Mileage (km)<input id="vehicleMileage" type="number" min="0" step="1" placeholder="e.g. 45000"></label>
+              <label>Current location country<input id="vehicleLocationCountry" type="text" maxlength="80" placeholder="e.g. Nigeria"></label>
+              <label>City / area<input id="vehicleCity" type="text" maxlength="100" placeholder="e.g. Lagos"></label>
+              <label>Vehicle origin country<input id="vehicleOriginCountry" type="text" maxlength="80" placeholder="e.g. United States"></label>
+              <label>Destination country<select id="vehicleDestinationCountry"><option value="Nigeria">Nigeria</option><option value="Ghana">Ghana</option><option value="Kenya">Kenya</option><option value="South Africa">South Africa</option><option value="United Kingdom">United Kingdom</option><option value="United States">United States</option><option value="Other">Other / to be agreed</option></select></label>
+              <label>Import / export status<select id="vehicleImportStatus"><option value="">Choose status</option><option value="already_in_destination">Already in destination country</option><option value="available_to_import">Available for import</option><option value="export_ready">Ready for export</option></select></label>
+            </div>
+          </section>
+
+          <section id="propertyFields" class="listing-extra-panel hidden" aria-label="Property listing details">
+            <h4>Property and location details</h4>
+            <div class="listing-field-grid">
+              <label>Listing type<select id="propertyListingType"><option value="">Choose one</option><option value="for_sale">For sale</option><option value="for_rent">For rent</option></select></label>
+              <label>Property type<select id="propertyType"><option value="">Choose type</option><option>House</option><option>Apartment / Flat</option><option>Land</option><option>Commercial property</option><option>Office space</option><option>Short-let</option><option>Other</option></select></label>
+              <label>Country<input id="propertyCountry" type="text" maxlength="80" placeholder="e.g. Nigeria"></label>
+              <label>State / region<input id="propertyState" type="text" maxlength="100" placeholder="e.g. Lagos State"></label>
+              <label>City<input id="propertyCity" type="text" maxlength="100" placeholder="e.g. Ikeja"></label>
+              <label>Area / neighbourhood<input id="propertyArea" type="text" maxlength="120" placeholder="e.g. GRA"></label>
+              <label>Bedrooms<input id="propertyBedrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 3"></label>
+              <label>Bathrooms<input id="propertyBathrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 2"></label>
+              <label>Property size<input id="propertySize" type="number" min="0" step="0.01" placeholder="e.g. 450"></label>
+              <label>Size unit<select id="propertySizeUnit"><option value="sqm">Square metres (m²)</option><option value="sqft">Square feet (sq ft)</option><option value="plots">Plots</option><option value="acres">Acres</option></select></label>
+              <label id="rentPeriodField" class="hidden">Rent period<select id="propertyRentPeriod"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+            </div>
+          </section>
+
+          <div class="form-two-columns">
+            <div>
+              <label for="productPrice">Price (₦)</label>
+              <input id="productPrice" name="price_ngn" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 450000" required>
+            </div>
+            <div id="productStockField">
+              <label for="productStock">Quantity in stock</label>
+              <input id="productStock" name="stock" type="number" min="1" step="1" inputmode="numeric" value="1" required>
+            </div>
+          </div>
+
+          <label for="productImage">Product photo (JPG, PNG or WebP; max 5 MB)</label>
+          <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+
+          <button id="productSubmit" class="primary-btn full" type="submit">Submit product for review →</button>
+        </form>
+
+        <div class="seller-products-section">
+          <h3>Your submitted products</h3>
+          <p id="sellerProductsStatus" class="muted" role="status">Your products will appear here.</p>
+          <div id="sellerProducts" class="seller-products-list"></div>
+        </div>
+      </div>
+
+      <p id="sellerMessage" class="form-message" role="status"></p>
+      <button id="sellerAuthBtn" class="primary-btn full hidden" type="button">Create an account →</button>
+      <p class="fine-print">Never share your password or Supabase secret keys. Noble Marketplace checks seller permissions in the database before accepting product uploads.</p>
+    </div>
+  </div>
+
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="vendor-footer">© <span id="year"></span> Noble Vendor Hub. A dedicated seller portal for Noble Marketplace.</footer>
+
+  <div id="cartToast" class="toast hidden" role="status"></div>
+  <div class="vendor-scaffold" aria-hidden="true">
+    <button id="sellerBannerBtn" type="button"></button>
+    <button id="categoryDummy" type="button"></button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="currency.js"></script>
+  <script src="cart.js"></script>
+  <script src="script.js"></script>
+  <script src="chat-widget.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
