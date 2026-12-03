@@ -621,3 +621,27 @@ nav a:hover,.back-link:hover{color:#D4AF37}
 .status-pending{background:#49391b;color:#ffe1a0}
 .status-rejected{background:#4a2525;color:#ffb0b0}
 @media(max-width:520px){nav{background:#21123b}}
+
+
+/* Readability fix: Noble Marketplace mobile hero and header contrast */
+.topbar .brand{color:#FFFFFF}
+.topbar .brand small{color:#D8CDEB}
+.topbar .menu-btn{color:#FFFFFF}
+.topbar nav{color:#FFFFFF}
+.topbar nav a{color:#F4F0FC}
+.topbar nav a:hover{color:#D4AF37}
+.noble-currency-control{color:#E9E1F5}
+.noble-currency-control>span{color:#D4AF37}
+.noble-currency-control small{color:#CFC3E2}
+.hero{background:radial-gradient(ellipse at 78% 48%,rgba(91,55,151,.38),transparent 44%),linear-gradient(115deg,#170d2b 0%,#24133f 58%,#301b52 100%)}
+.hero h1{color:#FFFFFF;text-shadow:0 2px 18px rgba(0,0,0,.16)}
+.hero h1 span{color:#E6C75B}
+.hero-text{color:#F0EAF8}
+.hero .eyebrow{color:#E6C75B}
+.hero-note{color:#E2D9EF}
+.hero .pulse{background:#E6C75B;box-shadow:0 0 12px rgba(230,199,91,.7)}
+@media(max-width:520px){
+  .topbar nav{background:#21123b;border-color:rgba(255,255,255,.16)}
+  .topbar nav a{color:#F4F0FC}
+  .topbar nav a:hover{background:#342052}
+}
