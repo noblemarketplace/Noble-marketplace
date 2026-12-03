@@ -30,7 +30,7 @@
 .chat-bubble p{margin:0;white-space:pre-wrap;line-height:1.5;font-size:14px}
 .chat-bubble time{display:block;font-size:10px;opacity:.72;margin-top:6px}
 .chat-attachment{display:block;max-width:220px;max-height:220px;border-radius:9px;margin-bottom:7px}
-.chat-compose{padding:14px;border-top:1px solid var(--border,#e7e1f3);display:grid;gap:9px}
+.chat-safety-note{padding:10px 14px;background:#fff7e5;color:#75520a;font-size:12px;line-height:1.5;border-bottom:1px solid #f0dfb6}.chat-compose{padding:14px;border-top:1px solid var(--border,#e7e1f3);display:grid;gap:9px}
 .chat-compose textarea,.chat-ticket-form input,.chat-auth input{width:100%;padding:12px;border:1px solid #ddd5ed;border-radius:10px;background:white;color:#211a2e;font:inherit}
 .chat-compose textarea{min-height:76px;resize:vertical}
 .chat-compose-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -66,7 +66,7 @@
 <aside class="chat-panel"><div class="chat-sidebar-head"><h2>Your conversations</h2><p>Buyer–seller chats and support requests</p></div><div id="chatConversationList" class="chat-list"><div class="chat-empty">Loading conversations…</div></div></aside>
 <section class="chat-panel chat-room">
 <div class="chat-room-head"><div><h2 id="chatRoomTitle">Choose a conversation</h2><p id="chatRoomSubtitle">Your messages will appear here.</p></div><button id="chatSignOut" class="secondary-btn" type="button">Sign out</button></div>
-<div id="chatMessages" class="chat-messages"><div class="chat-empty">Select a conversation on the left, or start a support request above.</div></div>
+<div class="chat-safety-note">Safety reminder: keep payments on Noble Marketplace. Never share passwords, OTPs, bank PINs or verification codes, and avoid suspicious links.</div><div id="chatMessages" class="chat-messages"><div class="chat-empty">Select a conversation on the left, or start a support request above.</div></div>
 <form id="chatCompose" class="chat-compose hidden">
 <textarea id="chatMessageText" maxlength="4000" placeholder="Write a message…" aria-label="Write a message"></textarea>
 <div class="chat-compose-row"><input id="chatAttachment" type="file" accept="image/jpeg,image/png,image/webp"><button id="chatSendButton" class="primary-btn" type="submit">Send message →</button></div>
