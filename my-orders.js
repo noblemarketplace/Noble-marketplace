@@ -43,6 +43,41 @@ function render(order){
    if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Track shipment";block.append(link)}
    if(shipment.dispatched_at)text(block,"p","Dispatched: "+date(shipment.dispatched_at));
    if(shipment.delivered_at)text(block,"p","Delivered: "+date(shipment.delivered_at));
+   const feedback=shipment.shipment_feedback||[];
+   const confirmation=feedback.find(item=>item.feedback_type==="delivery_confirmation");
+   if(confirmation){
+    text(block,"p","You confirmed receipt on "+date(confirmation.created_at)+".","shipment-feedback-note");
+   }else if(order.payment_status==="paid"&&["shipped","out_for_delivery","delivered"].includes(shipment.status)){
+    const confirmButton=document.createElement("button");
+    confirmButton.type="button";confirmButton.className="secondary-btn shipment-feedback-button";
+    confirmButton.textContent="Confirm I received this item";
+    confirmButton.addEventListener("click",async()=>{
+     if(!confirm("Confirm that you have received this item? This records your confirmation for Noble Marketplace; it does not trigger a seller payout."))return;
+     confirmButton.disabled=true;confirmButton.textContent="Saving confirmation…";
+     const {error}=await db.from("shipment_feedback").insert({shipment_id:shipment.id,buyer_id:user.id,feedback_type:"delivery_confirmation",status:"open"});
+     if(error){msg(error.message,true);confirmButton.disabled=false;confirmButton.textContent="Confirm I received this item";return;}
+     msg("Your delivery confirmation has been recorded.");await load();
+    });
+    block.append(confirmButton);
+   }
+   const issueReports=feedback.filter(item=>item.feedback_type==="delivery_issue");
+   issueReports.forEach(report=>text(block,"p","Delivery report: "+(report.message||"")+" · "+String(report.status||"open").replaceAll("_"," ")+" · "+date(report.created_at),"shipment-feedback-note"));
+   const activeIssue=issueReports.some(report=>report.status!=="resolved");
+   if(order.payment_status==="paid"&&shipment.status!=="delivered"&&!activeIssue){
+    const issueForm=document.createElement("form");issueForm.className="shipment-feedback-form";
+    const issueLabel=document.createElement("label");issueLabel.textContent="Report a delivery problem";issueLabel.htmlFor="shipmentIssue"+shipment.id;
+    const issueInput=document.createElement("textarea");issueInput.id="shipmentIssue"+shipment.id;issueInput.required=true;issueInput.minLength=10;issueInput.maxLength=2000;issueInput.rows=3;issueInput.placeholder="Describe what went wrong (at least 10 characters)…";
+    const issueButton=document.createElement("button");issueButton.type="submit";issueButton.className="secondary-btn";issueButton.textContent="Send delivery report";
+    issueForm.append(issueLabel,issueInput,issueButton);
+    issueForm.addEventListener("submit",async event=>{
+     event.preventDefault();const note=issueInput.value.trim();if(note.length<10)return msg("Please describe the delivery problem in at least 10 characters.",true);
+     issueButton.disabled=true;issueButton.textContent="Sending…";
+     const {error}=await db.from("shipment_feedback").insert({shipment_id:shipment.id,buyer_id:user.id,feedback_type:"delivery_issue",message:note,status:"open"});
+     if(error){msg(error.message,true);issueButton.disabled=false;issueButton.textContent="Send delivery report";return;}
+     msg("Your delivery problem has been sent to Noble Marketplace support.");await load();
+    });
+    block.append(issueForm);
+   }
    shipmentBox.append(block);
   });
   card.append(shipmentBox);
@@ -64,7 +99,7 @@ function updateOrderCountdowns(){
 }
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  $("ordersSignOut").classList.remove("hidden");
