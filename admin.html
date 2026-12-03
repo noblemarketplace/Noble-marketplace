@@ -188,6 +188,7 @@ body{background:var(--bg);color:var(--white)}
 .support-reply-form button{justify-self:start}
 @media(max-width:850px){.support-admin-grid{grid-template-columns:1fr}}
 
+.ai-panel{max-width:900px}.ai-intro{color:var(--muted);font-size:13px;line-height:1.6}.ai-form{display:grid;gap:12px}.ai-form textarea{width:100%;min-height:110px;resize:vertical;background:#faf9fd;color:#302541;border:1px solid #e4deee;border-radius:12px;padding:14px;font:inherit;line-height:1.5}.ai-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ai-answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;background:#f8f6fc;border:1px solid #e6e0ef;border-radius:12px;padding:16px;min-height:90px;color:#302541}.ai-answer:empty{display:none}.ai-note{font-size:11px;color:var(--muted);line-height:1.6}.ai-suggestions{display:flex;gap:8px;flex-wrap:wrap}.ai-suggestions button{border:1px solid #e3dced;background:#f0ecf8;color:#514568;border-radius:20px;padding:8px 11px;font-size:12px}
 </style>
 </head>
 <body>
@@ -221,6 +222,7 @@ body{background:var(--bg);color:var(--white)}
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
    <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
    <button class="nav-btn" data-view="support"><span class="nav-icon">✉</span> Customer support</button>
+   <button class="nav-btn" data-view="ai"><span class="nav-icon">✦</span> Noble Admin AI</button>
   </div>
   <div class="side-bottom">
    <div class="admin-mini" id="adminEmail"></div>
@@ -337,6 +339,24 @@ body{background:var(--bg);color:var(--white)}
    </div>
   </section>
 
+  <section id="aiView" class="hidden">
+   <div class="panel ai-panel">
+    <div class="section-head"><h2>✦ Noble Admin AI</h2><span class="live">READ-ONLY ASSISTANT</span></div>
+    <p class="ai-intro">Ask questions about your marketplace. Noble Admin AI reads a fresh, limited summary of listings, orders, seller applications, payout records and commission rates. It can explain and suggest; it cannot make admin changes.</p>
+    <div class="ai-suggestions">
+     <button type="button" data-ai-prompt="Give me a summary of the current marketplace and the most important things needing attention.">Marketplace summary</button>
+     <button type="button" data-ai-prompt="Which orders or payment statuses should I review carefully?">Orders to review</button>
+     <button type="button" data-ai-prompt="Summarize pending seller applications and product listings.">Pending reviews</button>
+     <button type="button" data-ai-prompt="Explain the payout records and any items that may need attention.">Payout overview</button>
+    </div>
+    <form id="adminAiForm" class="ai-form">
+     <textarea id="adminAiQuestion" maxlength="1600" placeholder="Ask Noble Admin AI about your marketplace..." required></textarea>
+     <div class="ai-actions"><button class="btn btn-green" id="adminAiSend" type="submit">Ask Noble Admin AI →</button><span class="ai-note">Uses the latest available dashboard records each time you ask.</span></div>
+    </form>
+    <div id="adminAiAnswer" class="ai-answer" aria-live="polite"></div>
+    <p class="ai-note">Only authorized administrators can use this assistant. It receives aggregate marketplace records, not customer passwords, payment card details or secret keys. AI answers may be imperfect; verify important decisions in the dashboard.</p>
+   </div>
+  </section>
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -1019,8 +1039,31 @@ body{background:var(--bg);color:var(--white)}
   selectedSupportCase.status=status;message("Support status updated.");await loadSupportInbox();await openSupportCase(selectedSupportCase);
  }
 
+ async function askAdminAI(event){
+  event.preventDefault();
+  const question=$("adminAiQuestion").value.trim();
+  if(!question)return;
+  const button=$("adminAiSend");
+  button.disabled=true;
+  button.textContent="Thinking...";
+  $("adminAiAnswer").textContent="Noble Admin AI is reviewing the latest available marketplace summary...";
+  try{
+   const {data,error}=await db.functions.invoke("noble-admin-ai",{body:{message:question}});
+   if(error)throw error;
+   if(data?.error)throw new Error(data.error);
+   if(!data?.answer)throw new Error("No answer was returned. Please try again.");
+   $("adminAiAnswer").textContent=data.answer;
+  }catch(error){
+   console.error("Noble Admin AI:",error);
+   $("adminAiAnswer").textContent="Noble Admin AI could not answer right now. "+(error.message||"Please try again.");
+  }finally{
+   button.disabled=false;
+   button.textContent="Ask Noble Admin AI →";
+  }
+ }
+
  function navigate(view){
-  const views=["overview","products","sellers","orders","payouts","categories","support"];
+  const views=["overview","products","sellers","orders","payouts","categories","support","ai"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
@@ -1029,7 +1072,8 @@ body{background:var(--bg);color:var(--white)}
    orders:["Order management","Review customer orders, payment status and delivery details."],
    payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
    categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."],
-   support:["Customer support","Read and reply to buyer and seller support requests."]
+   support:["Customer support","Read and reply to buyer and seller support requests."],
+   ai:["Noble Admin AI","Ask questions about your marketplace using verified dashboard summaries."]
   };
   $("pageTitle").textContent=titles[view][0];
   $("pageSubtitle").textContent=titles[view][1];
@@ -1095,6 +1139,8 @@ body{background:var(--bg);color:var(--white)}
   $("refreshButton").addEventListener("click",refreshAll);
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
   $("supportReplyForm").addEventListener("submit",sendSupportReply);
+  $("adminAiForm").addEventListener("submit",askAdminAI);
+  document.querySelectorAll("[data-ai-prompt]").forEach(button=>button.addEventListener("click",()=>{$("adminAiQuestion").value=button.dataset.aiPrompt;$("adminAiQuestion").focus();}));
   $("saveSupportStatus").addEventListener("click",updateSupportStatus);
   $("saveSupportPriority").addEventListener("click",updateSupportPriority);
   $("viewPendingButton").addEventListener("click",()=>navigate("products"));
