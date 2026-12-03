@@ -1,0 +1,63 @@
+name: Noble Marketplace quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - feature/noble-global-house-ad
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homepage-quality:
+    name: Homepage and stylesheet checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify Noble house advert and responsive styles
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          html_path = Path("index.html")
+          css_path = Path("style.css")
+
+          if not html_path.is_file() or not css_path.is_file():
+              raise SystemExit("FAIL: Homepage or stylesheet is missing.")
+
+          html = html_path.read_text(encoding="utf-8")
+          css = css_path.read_text(encoding="utf-8")
+
+          required_html = {
+              "Noble sponsored house-ad label": "SPONSORED BY NOBLE MARKETPLACE",
+              "Buyer shopping link": 'href="#shop"',
+              "Seller hub link": 'href="vendor-hub.html"',
+          }
+
+          failures = []
+          for label, marker in required_html.items():
+              if marker not in html:
+                  failures.append(label)
+
+          if css.count("{") != css.count("}"):
+              failures.append("CSS brace balance")
+          if "@media" not in css:
+              failures.append("Responsive CSS media query")
+
+          if failures:
+              print("Failed checks:")
+              for failure in failures:
+                  print(f"- {failure}")
+              raise SystemExit(1)
+
+          print("PASS: Homepage files exist.")
+          print("PASS: Sponsored house advert label and buyer/seller links found.")
+          print("PASS: CSS braces are balanced and responsive styles are present.")
+          PY
