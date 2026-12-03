@@ -67,7 +67,7 @@ button{cursor:pointer}
 .filter{min-width:130px}
 .product-list,.seller-list{display:grid;gap:12px}
 .product,.seller{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:16px;padding:14px;background:#111914;border:1px solid var(--line);border-radius:12px;align-items:center}
-.product-image{width:100px;height:100px;object-fit:cover;border-radius:9px;background:#202a23}
+.product-image{width:100px;height:100px;object-fit:cover;object-position:center;border-radius:12px;background:linear-gradient(145deg,#26372c,#111914);box-shadow:0 5px 16px #0005;display:block}.product-image.is-fallback{padding:5px;background:#17251d}.product-image.is-fallback{object-fit:cover}.product-image:not(.is-fallback){transition:transform .2s ease,box-shadow .2s ease}.product:hover .product-image:not(.is-fallback){transform:scale(1.025);box-shadow:0 8px 20px #0007}
 .product h3,.seller h3{font-size:15px;margin:0 0 7px;overflow-wrap:anywhere}
 .product p,.seller p{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.5;overflow-wrap:anywhere}
 .price{color:#60dfa0!important;font-weight:800;font-size:14px!important}
@@ -102,7 +102,7 @@ button{cursor:pointer}
 .topbar h1{font-size:22px}
 .live{display:none}
 .product{grid-template-columns:75px minmax(0,1fr);gap:11px}
-.product-image{width:75px;height:85px}
+.product-image{width:75px;height:85px;border-radius:10px}
 .product-actions{grid-column:1/-1;flex-direction:row}
 .product-actions button{flex:1}
 .seller{grid-template-columns:minmax(0,1fr)}
@@ -247,8 +247,7 @@ button{cursor:pointer}
      <label for="commissionPercent" class="sub">Commission percentage</label><input id="commissionPercent" class="field" type="number" min="0" max="100" step="0.01" required>
      <button class="btn btn-green" type="submit">Save commission rate</button>
     </form><div id="commissionTable"><div class="empty">Loading commission rates...</div></div>
-   </div>
-  </section>
+   </div>  </section>
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -497,8 +496,7 @@ button{cursor:pointer}
   if(appResult.error){
    message("Could not load applications: "+appResult.error.message,true);
    return;
-  }
-  if(profileResult.error){
+  }  if(profileResult.error){
    message("Could not load seller profiles: "+profileResult.error.message,true);
    return;
   }
@@ -516,6 +514,26 @@ button{cursor:pointer}
   $("rejectedCount").textContent=products.filter(p=>p.status==="rejected").length;
  }
 
+ const categoryImageFallbacks = {
+  "Phones & Electronics":"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop&q=85",
+  "Fashion & Clothing":"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500&auto=format&fit=crop&q=85",
+  "Shoes & Bags":"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop&q=85",
+  "Computers & Accessories":"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop&q=85",
+  "Home & Furniture":"https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=85",
+  "Beauty & Personal Care":"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=500&auto=format&fit=crop&q=85",
+  "Sports & Fitness":"https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&auto=format&fit=crop&q=85",
+  "Baby & Kids":"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&auto=format&fit=crop&q=85",
+  "Food & Groceries":"https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=85",
+  "Gaming & Entertainment":"https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=500&auto=format&fit=crop&q=85",
+  "Automotive & Accessories":"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=500&auto=format&fit=crop&q=85",
+  "Books & Stationery":"https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500&auto=format&fit=crop&q=85",
+  "Health & Wellness":"https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?w=500&auto=format&fit=crop&q=85",
+  "Jewellery & Watches":"https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=85",
+  "Phones":"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop&q=85",
+  "Computers":"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop&q=85",
+  "Gaming":"https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=500&auto=format&fit=crop&q=85",
+  "Accessories":"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop&q=85"
+ };
  function makeProductCard(p){
   const card=document.createElement("article");
   card.className="product";
@@ -523,8 +541,17 @@ button{cursor:pointer}
   const img=document.createElement("img");
   img.className="product-image";
   img.alt=p.title||"Product";
-  img.src=images[0]||"";
-  if(!images.length)img.style.visibility="hidden";
+  const fallbackImage=categoryImageFallbacks[p.category]||categoryImageFallbacks["Phones & Electronics"];
+  img.src=images[0]||fallbackImage;
+  if(!images.length){
+   img.classList.add("is-fallback");
+   img.alt=(p.category||"Marketplace")+" category image";
+  }
+  img.onerror=()=>{
+   if(img.dataset.fallbackTried==="yes")return;
+   img.dataset.fallbackTried="yes";
+   img.src=categoryImageFallbacks["Phones & Electronics"];
+  };
   card.appendChild(img);
 
   const info=document.createElement("div");
@@ -747,8 +774,7 @@ button{cursor:pointer}
   event.preventDefault();const category=$("commissionCategory").value,percent=Number($("commissionPercent").value);
   if(!Number.isFinite(percent)||percent<0||percent>100)throw new Error("Enter a commission between 0 and 100.");
   const {error}=await db.rpc("admin_update_commission",{p_category:category,p_commission_percent:percent});if(error)throw error;
-  message(category+" commission updated to "+percent.toFixed(2)+"%.");await loadCommissionRates();
- }
+  message(category+" commission updated to "+percent.toFixed(2)+"%.");await loadCommissionRates(); }
 
  async function updateApplication(id,status){
   const action=status==="approved"?"approve":"reject";
