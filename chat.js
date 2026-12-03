@@ -54,7 +54,7 @@ async function renderMessages(){
   const bubble=document.createElement("article");bubble.className="chat-bubble"+(message.sender_id===user.id?" mine":"");
   if(message.attachment_path){const {data:signed}=await db.storage.from("noble-chat-attachments").createSignedUrl(message.attachment_path,1800);if(signed?.signedUrl){const img=document.createElement("img");img.className="chat-attachment";img.src=signed.signedUrl;img.alt=message.attachment_name||"Chat attachment";bubble.appendChild(img);}}
   if(message.body){const body=document.createElement("p");body.textContent=message.body;bubble.appendChild(body);}
-  const time=document.createElement("time");time.textContent=(message.sender_id===user.id?"You":"Message") +" · "+timeLabel(message.created_at);bubble.appendChild(time);wrap.appendChild(bubble);
+  const time=document.createElement("time");time.textContent=(message.sender_id===user.id?"You":(activeConversation.conversation_type==="support"?"Noble Customer Support":"Message")) +" · "+timeLabel(message.created_at);bubble.appendChild(time);wrap.appendChild(bubble);
  }
  wrap.scrollTop=wrap.scrollHeight;
 }
