@@ -1,0 +1,194 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const form = $("vendorRegistrationForm");
+  if (!form) return;
+
+  const url = window.NOBLE_SUPABASE_URL;
+  const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
+  const configured = url && key && !url.includes("PASTE_") && !key.includes("PASTE_") &&
+    window.supabase && typeof window.supabase.createClient === "function";
+  const db = configured ? window.supabase.createClient(url, key) : null;
+  const pendingKey = "noble_vendor_application_pending";
+  let step = 1;
+
+  const message = (text, error = false) => {
+    const node = $("vendorRegistrationMessage");
+    node.textContent = text;
+    node.classList.toggle("error", error);
+  };
+
+  function showStep(next) {
+    step = Math.max(1, Math.min(4, next));
+    document.querySelectorAll(".vendor-form-step").forEach(node => {
+      node.classList.toggle("active", Number(node.dataset.step) === step);
+    });
+    document.querySelectorAll("[data-step-label]").forEach(node => {
+      node.classList.toggle("active", Number(node.dataset.stepLabel) <= step);
+    });
+    $("vendorProgressFill").style.width = (step * 25) + "%";
+    $("vendorBack").disabled = step === 1;
+    $("vendorNext").hidden = step === 4;
+    $("vendorSubmit").hidden = step !== 4;
+    message("");
+  }
+
+  function value(id) { return $(id).value.trim(); }
+  function validateStep() {
+    if (step === 1) {
+      if (!value("vendorCountry")) return "Please choose your business country.";
+      return "";
+    }
+    if (step === 2) {
+      if (!value("vendorFullName")) return "Please enter the contact person's full name.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("vendorEmail"))) return "Please enter a valid email address.";
+      if (value("vendorPhone").replace(/[\s()+-]/g, "").length < 7) return "Please enter a valid phone number with country code.";
+      return "";
+    }
+    if (step === 3) {
+      if (value("vendorPassword").length < 8) return "Your password must contain at least 8 characters.";
+      if (value("vendorPassword") !== value("vendorPasswordConfirm")) return "The passwords do not match.";
+      return "";
+    }
+    if (step === 4) {
+      if (!value("vendorShopName")) return "Please enter your shop or business name.";
+      if (!value("vendorShopDescription")) return "Please describe the products your business sells.";
+      return "";
+    }
+    return "";
+  }
+
+  function applicationData() {
+    const region = document.querySelector('input[name="vendorRegion"]:checked')?.value || "Local";
+    return {
+      full_name: value("vendorFullName"),
+      phone: value("vendorPhone"),
+      business_name: value("vendorShopName"),
+      business_description:
+        "Business location: " + value("vendorCountry") + " (" + region + ").\n\n" + value("vendorShopDescription"),
+      country: value("vendorCountry"),
+      region
+    };
+  }
+
+  async function submitApplication(user, data) {
+    const { data: existing, error: lookupError } = await db
+      .from("seller_applications")
+      .select("id,status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+    if (existing) {
+      localStorage.removeItem(pendingKey);
+      showSubmitted(existing.status || "pending", true);
+      return;
+    }
+
+    const { error } = await db.from("seller_applications").insert({
+      user_id: user.id,
+      full_name: data.full_name,
+      phone: data.phone,
+      business_name: data.business_name,
+      business_description: data.business_description
+    });
+    if (error) throw error;
+    localStorage.removeItem(pendingKey);
+    showSubmitted("pending", false);
+  }
+
+  function showSubmitted(status, alreadyExists) {
+    form.innerHTML =
+      '<div class="vendor-application-success">' +
+      '<div class="vendor-success-icon">✓</div>' +
+      '<p class="eyebrow">APPLICATION RECEIVED</p>' +
+      '<h3>' + (alreadyExists ? "Your seller application is already on file." : "Your Noble seller application has been submitted.") + '</h3>' +
+      '<p>Your application status is <strong>' + String(status).replace(/[<>]/g, "") + '</strong>. The Noble team will review your business details. Seller product tools become available after approval.</p>' +
+      '<button type="button" id="vendorGoWorkspace" class="vendor-next-btn">Go to seller workspace →</button>' +
+      '</div>';
+    $("vendorGoWorkspace").addEventListener("click", () => {
+      $("sellerBannerBtn").click();
+      $("seller-workspace").scrollIntoView({ behavior: "smooth" });
+    });
+    message("");
+  }
+
+  $("vendorNext").addEventListener("click", () => {
+    const error = validateStep();
+    if (error) { message(error, true); return; }
+    showStep(step + 1);
+  });
+  $("vendorBack").addEventListener("click", () => showStep(step - 1));
+
+  const openLogin = () => {
+    $("accountBtn").click();
+    document.getElementById("authModal")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  $("vendorExistingLogin").addEventListener("click", openLogin);
+  $("vendorSignInLink").addEventListener("click", openLogin);
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const error = validateStep();
+    if (error) { message(error, true); return; }
+    if (!db) { message("Noble accounts are not connected yet. Please try again later.", true); return; }
+
+    const submit = $("vendorSubmit");
+    submit.disabled = true;
+    submit.textContent = "Creating account…";
+    const details = applicationData();
+
+    try {
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
+      if (sessionError) throw sessionError;
+      let user = sessionData.session?.user;
+
+      if (!user) {
+        const { data, error: signUpError } = await db.auth.signUp({
+          email: value("vendorEmail"),
+          password: value("vendorPassword"),
+          options: {
+            data: {
+              full_name: details.full_name,
+              phone: details.phone,
+              account_type: "seller",
+              business_name: details.business_name
+            }
+          }
+        });
+        if (signUpError) throw signUpError;
+        user = data.user;
+        if (!data.session) {
+          localStorage.setItem(pendingKey, JSON.stringify(details));
+          message("Your login account has been created. Check your email to confirm it, then return here and sign in. We will then submit your saved seller application.");
+          submit.disabled = false;
+          submit.textContent = "Create seller account →";
+          return;
+        }
+      }
+
+      await submitApplication(user, details);
+    } catch (err) {
+      message(err?.message || "We could not submit your application. Please try again.", true);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Create seller account →";
+    }
+  });
+
+  if (db) {
+    db.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.user) return;
+      const pending = localStorage.getItem(pendingKey);
+      if (!pending) return;
+      try {
+        const data = JSON.parse(pending);
+        await submitApplication(session.user, data);
+      } catch (err) {
+        message(err?.message || "Your account is signed in, but we could not submit the saved seller application. Please complete the form again.", true);
+      }
+    });
+  }
+
+  showStep(1);
+})();
