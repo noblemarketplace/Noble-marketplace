@@ -70,6 +70,14 @@
     }).format(Number(value || 0));
   }
 
+  function formatNairaBase(value) {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      maximumFractionDigits: 0
+    }).format(Number(value || 0));
+  }
+
   function makeProductCard(product) {
     const card = document.createElement("a");
     card.className = "product-card product-link";
@@ -267,7 +275,7 @@
 
       const meta = document.createElement("span");
       meta.textContent =
-        `${product.category} • Stock: ${product.stock} • ${formatNaira(product.price_ngn)}`;
+        `${product.category} • Stock: ${product.stock} • ${formatNairaBase(product.price_ngn)}`;
 
       details.append(name, meta);
 
@@ -338,7 +346,7 @@
         line.textContent =
           (product?.title || "Your product") +
           " • Qty: " + item.quantity +
-          " • " + formatNaira(Number(item.unit_price_ngn || 0) * Number(item.quantity || 0));
+          " • " + formatNairaBase(Number(item.unit_price_ngn || 0) * Number(item.quantity || 0));
         card.appendChild(line);
       });
 
