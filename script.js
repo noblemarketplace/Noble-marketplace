@@ -633,7 +633,29 @@
     const category = $("productCategory").value;
     const condition = $("productCondition").value;
     const price = Number($("productPrice").value);
-    const stock = Number($("productStock").value);
+    const isVehicle = category === "Cars & Trucks";
+    const isProperty = category === "Real Estate";
+    const stock = isVehicle || isProperty ? 1 : Number($("productStock").value);
+    const listingDetails = isVehicle ? {
+      listing_type: "vehicle", vehicle_type: $("vehicleType").value,
+      make: $("vehicleMake").value.trim(), model: $("vehicleModel").value.trim(),
+      year: $("vehicleYear").value ? Number($("vehicleYear").value) : null,
+      mileage_km: $("vehicleMileage").value ? Number($("vehicleMileage").value) : null,
+      location_country: $("vehicleLocationCountry").value.trim(), city: $("vehicleCity").value.trim(),
+      origin_country: $("vehicleOriginCountry").value.trim(),
+      destination_country: $("vehicleDestinationCountry").value,
+      import_status: $("vehicleImportStatus").value
+    } : isProperty ? {
+      listing_type: "property", transaction_type: $("propertyListingType").value,
+      property_type: $("propertyType").value, country: $("propertyCountry").value.trim(),
+      state: $("propertyState").value.trim(), city: $("propertyCity").value.trim(),
+      area: $("propertyArea").value.trim(),
+      bedrooms: $("propertyBedrooms").value ? Number($("propertyBedrooms").value) : null,
+      bathrooms: $("propertyBathrooms").value ? Number($("propertyBathrooms").value) : null,
+      size: $("propertySize").value ? Number($("propertySize").value) : null,
+      size_unit: $("propertySizeUnit").value,
+      rent_period: $("propertyListingType").value === "for_rent" ? $("propertyRentPeriod").value : null
+    } : {};
 
     const files = Array.from($("productImage").files || []);
 
@@ -645,6 +667,8 @@
       price < 1 ||
       !Number.isInteger(stock) ||
       stock < 1 ||
+      (isVehicle && (!$("vehicleType").value || !$("vehicleMake").value.trim() || !$("vehicleModel").value.trim() || !$("vehicleYear").value || !$("vehicleLocationCountry").value.trim() || !$("vehicleOriginCountry").value.trim() || !$("vehicleImportStatus").value)) ||
+      (isProperty && (!$("propertyListingType").value || !$("propertyType").value || !$("propertyCountry").value.trim() || !$("propertyState").value.trim() || !$("propertyCity").value.trim())) ||
       files.length < 1
     ) {
       setSellerMessage(
@@ -763,6 +787,7 @@
           stock,
           image_url: imageUrls[0],
           image_urls: imageUrls,
+          listing_details: listingDetails,
           status: "pending"
         });
 
@@ -804,6 +829,29 @@
       submitButton.textContent =
         "Submit product for review →";
     }
+  }
+
+  function updateListingFields() {
+    const category = $("productCategory").value;
+    const vehicle = category === "Cars & Trucks";
+    const property = category === "Real Estate";
+    $("vehicleFields").classList.toggle("hidden", !vehicle);
+    $("propertyFields").classList.toggle("hidden", !property);
+    $("productStockField").classList.toggle("hidden", vehicle || property);
+    $("productStock").required = !vehicle && !property;
+    $("vehicleType").required = vehicle;
+    $("vehicleMake").required = vehicle;
+    $("vehicleModel").required = vehicle;
+    $("vehicleYear").required = vehicle;
+    $("vehicleLocationCountry").required = vehicle;
+    $("vehicleOriginCountry").required = vehicle;
+    $("vehicleImportStatus").required = vehicle;
+    $("propertyListingType").required = property;
+    $("propertyType").required = property;
+    $("propertyCountry").required = property;
+    $("propertyState").required = property;
+    $("propertyCity").required = property;
+    $("rentPeriodField").classList.toggle("hidden", $("propertyListingType").value !== "for_rent" || !property);
   }
 
   // General navigation and storefront.
@@ -983,6 +1031,9 @@
       "Product photos (select up to 5; JPG, PNG or WebP; max 5 MB each)";
   }
 
+  $("productCategory").addEventListener("change", updateListingFields);
+  $("propertyListingType").addEventListener("change", updateListingFields);
+  updateListingFields();
   $("productForm").addEventListener("submit", submitProduct);
 
   if (isConfigured()) {
