@@ -265,6 +265,96 @@
     });
   }
 
+  async function loadSellerOrders(userId) {
+    const list = $("sellerOrders");
+    const status = $("sellerOrdersStatus");
+    if (!list || !status) return;
+
+    list.replaceChildren();
+    status.textContent = "Loading your customer orders…";
+
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category))")
+      .eq("order_items.seller_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (error) {
+      status.textContent =
+        "We couldn't load your orders. Please refresh or contact Noble support.";
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      status.textContent = "No customer orders for your products yet. New orders will appear here.";
+      return;
+    }
+
+    status.textContent =
+      `${data.length} customer order${data.length === 1 ? "" : "s"} found.`;
+
+    data.forEach((order) => {
+      const card = document.createElement("article");
+      card.className = "seller-product-row";
+      card.style.display = "block";
+      card.style.padding = "14px";
+      card.style.marginBottom = "12px";
+      card.style.border = "1px solid rgba(255,255,255,.12)";
+      card.style.borderRadius = "12px";
+
+      const heading = document.createElement("strong");
+      heading.textContent = "Order " + String(order.id).slice(0, 8).toUpperCase();
+      card.appendChild(heading);
+
+      const orderMeta = document.createElement("p");
+      orderMeta.textContent =
+        "Placed: " + new Date(order.created_at).toLocaleString("en-NG") +
+        " • Order: " + String(order.status || "pending").replaceAll("_", " ") +
+        " • Payment: " + String(order.payment_status || "pending").replaceAll("_", " ");
+      card.appendChild(orderMeta);
+
+      (order.order_items || []).forEach((item) => {
+        if (item.seller_id !== userId) return;
+        const product = Array.isArray(item.products) ? item.products[0] : item.products;
+        const line = document.createElement("p");
+        line.textContent =
+          (product?.title || "Your product") +
+          " • Qty: " + item.quantity +
+          " • " + formatNaira(Number(item.unit_price_ngn || 0) * Number(item.quantity || 0));
+        card.appendChild(line);
+      });
+
+      const buyer = document.createElement("p");
+      buyer.textContent =
+        "Deliver to: " + (order.delivery_full_name || "Customer") +
+        " • " + (order.delivery_phone || "Phone not provided");
+      card.appendChild(buyer);
+
+      const address = document.createElement("p");
+      address.textContent =
+        "Address: " + [order.delivery_address, order.delivery_city, order.delivery_state]
+          .filter(Boolean).join(", ");
+      card.appendChild(address);
+
+      if (order.delivery_notes) {
+        const notes = document.createElement("p");
+        notes.textContent = "Delivery notes: " + order.delivery_notes;
+        card.appendChild(notes);
+      }
+
+      const paymentNotice = document.createElement("p");
+      paymentNotice.className = "muted";
+      paymentNotice.textContent =
+        order.payment_status === "paid"
+          ? "Payment confirmed by Noble Marketplace."
+          : "Payment is not confirmed. Do not dispatch goods until Noble confirms payment.";
+      card.appendChild(paymentNotice);
+
+      list.appendChild(card);
+    });
+  }
+
   async function openSellerDashboard() {
     sellerModal.classList.remove("hidden");
     authModal.classList.add("hidden");
@@ -323,7 +413,10 @@
       "Your seller account is approved. New products are submitted for review before appearing in the public shop."
     );
 
-    await loadSellerProducts(user.id);
+    await Promise.all([
+      loadSellerProducts(user.id),
+      loadSellerOrders(user.id)
+    ]);
   }
 
   async function submitProduct(event) {
@@ -556,6 +649,10 @@
     } else {
       openAuth("login");
     }
+  });
+
+  $("refreshSellerOrders")?.addEventListener("click", async () => {
+    if (currentUser?.id) await loadSellerOrders(currentUser.id);
   });
 
   $("sellerBtn").addEventListener("click", openSellerDashboard);
