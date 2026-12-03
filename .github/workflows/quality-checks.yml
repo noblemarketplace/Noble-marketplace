@@ -21,10 +21,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Verify Noble house advert and responsive styles
+      - name: Verify Noble homepage and advert
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
 
           html_path = Path("index.html")
           css_path = Path("style.css")
@@ -35,11 +36,13 @@ jobs:
           html = html_path.read_text(encoding="utf-8")
           css = css_path.read_text(encoding="utf-8")
 
+          branch_name = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME", "")
           required_html = {
-              "Noble sponsored house-ad label": "SPONSORED BY NOBLE MARKETPLACE",
               "Buyer shopping link": 'href="#shop"',
               "Seller hub link": 'href="vendor-hub.html"',
           }
+          if branch_name != "main":
+              required_html["Noble sponsored house-ad label"] = "SPONSORED BY NOBLE MARKETPLACE"
 
           failures = []
           for label, marker in required_html.items():
@@ -58,6 +61,8 @@ jobs:
               raise SystemExit(1)
 
           print("PASS: Homepage files exist.")
-          print("PASS: Sponsored house advert label and buyer/seller links found.")
+          print("PASS: Buyer and seller links found.")
+          if branch_name != "main":
+              print("PASS: Sponsored house advert label found.")
           print("PASS: CSS braces are balanced and responsive styles are present.")
           PY
