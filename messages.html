@@ -39,7 +39,9 @@
 .chat-auth label,.chat-ticket-form label{display:block;margin:12px 0 6px;font-size:13px;font-weight:650}
 .chat-auth button,.chat-ticket-form button{margin-top:14px}
 .chat-notice{min-height:22px;color:#4d2ca4;font-size:13px}
-.chat-top-links{display:flex;gap:10px;flex-wrap:wrap}
+.chat-top-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chat-push-setup{width:100%;max-width:1180px;margin:0 auto 18px;padding:14px 16px;border:1px solid var(--border,#e7e1f3);border-radius:14px;background:var(--surface,#fff);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chat-push-setup p{margin:0;font-size:13px;color:var(--muted,#777);flex:1;min-width:180px}
 @media(max-width:760px){.chat-shell{grid-template-columns:1fr}.chat-list{max-height:220px}.chat-room{min-height:500px}.chat-messages{min-height:270px}.chat-bubble{max-width:88%}}
 </style>
 </head>
@@ -50,6 +52,10 @@
 </header>
 <main class="chat-page">
 <div class="chat-heading"><div><p class="eyebrow">NOBLE MARKETPLACE</p><h1>Messages</h1><p class="muted">Talk privately with buyers, sellers and Noble Customer Support.</p></div><div class="chat-top-links"><a class="secondary-btn" href="index.html">Back to marketplace</a></div></div>
+<div id="pushSetup" class="chat-push-setup hidden">
+<button id="enablePushButton" class="primary-btn" type="button">Enable iPhone notifications</button>
+<p id="pushSetupStatus" role="status" aria-live="polite">Receive Noble Support alerts on this device.</p>
+</div>
 <section id="chatAuth" class="chat-auth hidden">
 <h2>Sign in to your Noble account</h2><p class="muted">You must be signed in to send or read messages.</p>
 <form id="chatAuthForm"><label for="chatEmail">Email address</label><input id="chatEmail" type="email" autocomplete="email" required><label for="chatPassword">Password</label><input id="chatPassword" type="password" autocomplete="current-password" required><button class="primary-btn full" type="submit">Sign in →</button></form>
@@ -59,7 +65,8 @@
 <form id="supportTicketForm" class="chat-ticket-form">
 <h2>Contact Noble Support</h2><p class="muted">Tell our team what you need help with. You can continue the conversation in this Messages inbox.</p>
 <label for="supportSubject">What do you need help with?</label><input id="supportSubject" maxlength="140" placeholder="e.g. Order delivery, payment or account issue" required>
-<label for="supportFirstMessage">Your message</label><textarea id="supportFirstMessage" maxlength="4000" rows="3" placeholder="Describe the issue..." required></textarea>
+<label for="supportFirstMessage">Your message</label><textarea id="supportFirstMessage" maxlength="4000" rows="3" placeholder="Describe the issue..." required>
+</textarea>
 <button class="primary-btn" type="submit">Start support conversation →</button><p id="supportCreateMessage" class="chat-notice" role="status"></p>
 </form>
 <div class="chat-shell">
