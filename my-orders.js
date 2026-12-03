@@ -13,7 +13,7 @@ function msg(t,bad=false){
 function text(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??"";parent.appendChild(n);return n}
 function pill(value){const n=document.createElement("span");n.className="order-pill";n.textContent=String(value||"unknown").replaceAll("_"," ");return n}
 function render(order){
- const card=document.createElement("article");card.className="order-card";
+ const card=document.createElement("article");card.className="order-card";card.dataset.orderId=order.id;card.dataset.paymentStatus=order.payment_status||"";card.dataset.orderStatus=order.status||"";
  const top=document.createElement("div");top.className="order-top";
  const ref=document.createElement("div");ref.className="order-reference";text(ref,"div","ORDER REFERENCE");text(ref,"strong",order.id);text(ref,"div",date(order.created_at));
  const statuses=document.createElement("div");statuses.className="order-statuses";statuses.append(pill(order.status),pill("payment: "+(order.payment_status||"pending")));top.append(ref,statuses);card.append(top);
@@ -78,7 +78,7 @@ function render(order){
  }
  const items=document.createElement("div");items.className="order-items";
  (order.order_items||[]).forEach(item=>{
-  const row=document.createElement("div");row.className="order-item";
+  const row=document.createElement("div");row.className="order-item";row.dataset.orderItemId=item.id||"";row.dataset.orderId=order.id;row.dataset.sellerId=item.seller_id||"";row.dataset.productId=item.product_id||"";
   const product=Array.isArray(item.products)?item.products[0]:item.products;
   if(product?.image_url){const img=document.createElement("img");img.src=product.image_url;img.alt=product.title||"Ordered product";img.loading="lazy";img.referrerPolicy="no-referrer";img.onerror=()=>{const p=document.createElement("div");p.className="order-image-placeholder";p.textContent="Noble";img.replaceWith(p)};row.append(img)}
   else{text(row,"div","Noble","order-image-placeholder")}
@@ -157,7 +157,7 @@ function updateOrderCountdowns(){
 }
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at),shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  $("ordersSignOut").classList.remove("hidden");
