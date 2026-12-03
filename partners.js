@@ -40,14 +40,13 @@
       if (app.admin_note) safeText(card, "p", "Noble update: " + app.admin_note, "muted");
       list.appendChild(card);
     });
-    const chosen = $("partnerType").value;
-    $("partnerApplicationForm").classList.toggle("hidden", activeTypes.has(chosen));
-    $("partnerType").querySelectorAll("option").forEach(option => {
+    const select = $("partnerType");
+    const available = [...select.options].find(option => option.value && !activeTypes.has(option.value));
+    if (available && activeTypes.has(select.value)) select.value = available.value;
+    select.querySelectorAll("option").forEach(option => {
       if (option.value) option.disabled = activeTypes.has(option.value);
     });
-    if ([...$("partnerType").options].every(option => option.disabled || !option.value)) {
-      $("partnerApplicationForm").classList.add("hidden");
-    }
+    $("partnerApplicationForm").classList.toggle("hidden", !available);
   }
   async function loadApplications() {
     if (!user) return;
