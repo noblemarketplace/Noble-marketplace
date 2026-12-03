@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Discover phones, accessories, computers, and gaming gear at Noble Marketplace.">
+  <meta name="description" content="Shop 14 categories at Noble Marketplace, from electronics and fashion to home, groceries, books and more.">
   <title>Noble Marketplace</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,7 +11,7 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Noble Marketplace home">
       <span class="brand-mark">N</span>
-      <span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span>
+      <span>NOBLE MARKETPLACE<small>SHOP • SELL • DISCOVER</small></span>
     </a>
     <button id="menuBtn" class="menu-btn" type="button" aria-label="Open navigation">☰</button>
     <nav id="nav" aria-label="Main navigation">
@@ -28,11 +28,11 @@
   <main>
     <section id="home" class="hero">
       <div class="hero-content">
-        <p class="eyebrow">YOUR TECH MARKETPLACE</p>
-        <h1>Find your next<br><span>favorite tech.</span></h1>
-        <p class="hero-text">Shop phones, accessories, computers, and gaming gear in one place. Discover great finds from sellers on Noble Marketplace.</p>
+        <p class="eyebrow">YOUR GLOBAL MARKETPLACE</p>
+        <h1>Find your next<br><span>favorite find.</span></h1>
+        <p class="hero-text">Discover products across 14 categories, from electronics and fashion to home, beauty, sports and more.</p>
         <a class="primary-btn" href="#shop">Explore marketplace <span>→</span></a>
-        <p class="hero-note"><span class="pulse"></span>Discover tech. Shop with confidence.</p>
+        <p class="hero-note"><span class="pulse"></span>Discover more. Shop with confidence.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="glow"></div>
@@ -53,10 +53,20 @@
         <div><p class="eyebrow">BROWSE BY CATEGORY</p><h2>What are you looking for?</h2></div>
       </div>
       <div class="category-grid">
-        <button class="category-card" type="button" data-category="Phones"><span>▯</span><b>Phones</b><small>New and fairly used devices</small></button>
-        <button class="category-card" type="button" data-category="Accessories"><span>⌁</span><b>Accessories</b><small>Chargers, cases, and more</small></button>
-        <button class="category-card" type="button" data-category="Computers"><span>▣</span><b>Computers</b><small>Laptops and computer gear</small></button>
-        <button class="category-card" type="button" data-category="Gaming"><span>⌘</span><b>Gaming</b><small>Gaming accessories and gear</small></button>
+        <button class="category-card" type="button" data-category="Phones & Electronics"><span>📱</span><b>Phones & Electronics</b><small>Phones, devices and electronics</small></button>
+        <button class="category-card" type="button" data-category="Fashion & Clothing"><span>👕</span><b>Fashion & Clothing</b><small>Clothing and everyday fashion</small></button>
+        <button class="category-card" type="button" data-category="Shoes & Bags"><span>👟</span><b>Shoes & Bags</b><small>Footwear, handbags and luggage</small></button>
+        <button class="category-card" type="button" data-category="Computers & Accessories"><span>💻</span><b>Computers & Accessories</b><small>Computers, laptops and peripherals</small></button>
+        <button class="category-card" type="button" data-category="Home & Furniture"><span>🛋️</span><b>Home & Furniture</b><small>Furniture and home essentials</small></button>
+        <button class="category-card" type="button" data-category="Beauty & Personal Care"><span>🧴</span><b>Beauty & Personal Care</b><small>Beauty products and personal care</small></button>
+        <button class="category-card" type="button" data-category="Sports & Fitness"><span>🏋️</span><b>Sports & Fitness</b><small>Sports equipment and fitness gear</small></button>
+        <button class="category-card" type="button" data-category="Baby & Kids"><span>🧸</span><b>Baby & Kids</b><small>Baby products, toys and kids' items</small></button>
+        <button class="category-card" type="button" data-category="Food & Groceries"><span>🛒</span><b>Food & Groceries</b><small>Groceries and packaged foods</small></button>
+        <button class="category-card" type="button" data-category="Gaming & Entertainment"><span>🎮</span><b>Gaming & Entertainment</b><small>Gaming, consoles and entertainment</small></button>
+        <button class="category-card" type="button" data-category="Automotive & Accessories"><span>🚗</span><b>Automotive & Accessories</b><small>Vehicle parts and accessories</small></button>
+        <button class="category-card" type="button" data-category="Books & Stationery"><span>📚</span><b>Books & Stationery</b><small>Books, school and office supplies</small></button>
+        <button class="category-card" type="button" data-category="Health & Wellness"><span>🌿</span><b>Health & Wellness</b><small>Wellness and permitted health goods</small></button>
+        <button class="category-card" type="button" data-category="Jewellery & Watches"><span>⌚</span><b>Jewellery & Watches</b><small>Jewellery, watches and accessories</small></button>
       </div>
     </section>
 
@@ -80,7 +90,7 @@
     <section class="seller-banner">
       <div>
         <p class="eyebrow">GROW WITH NOBLE</p>
-        <h2>Have tech to sell?</h2>
+        <h2>Have something to sell?</h2>
         <p>Approved sellers can manage their products from a dedicated dashboard. New listings are reviewed before they appear in the marketplace.</p>
       </div>
       <button id="sellerBannerBtn" class="light-btn" type="button">Open seller dashboard <span>→</span></button>
@@ -89,7 +99,7 @@
 
   <footer>
     <div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div>
-    <p>Discover your next tech find.</p>
+    <p>Discover your next great find.</p>
     <p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p>
   </footer>
 
@@ -149,10 +159,20 @@
               <label for="productCategory">Category</label>
               <select id="productCategory" name="category" required>
                 <option value="">Choose category</option>
-                <option value="Phones">Phones</option>
-                <option value="Accessories">Accessories</option>
-                <option value="Computers">Computers</option>
-                <option value="Gaming">Gaming</option>
+                <option value="Phones & Electronics">Phones & Electronics</option>
+                <option value="Fashion & Clothing">Fashion & Clothing</option>
+                <option value="Shoes & Bags">Shoes & Bags</option>
+                <option value="Computers & Accessories">Computers & Accessories</option>
+                <option value="Home & Furniture">Home & Furniture</option>
+                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+                <option value="Sports & Fitness">Sports & Fitness</option>
+                <option value="Baby & Kids">Baby & Kids</option>
+                <option value="Food & Groceries">Food & Groceries</option>
+                <option value="Gaming & Entertainment">Gaming & Entertainment</option>
+                <option value="Automotive & Accessories">Automotive & Accessories</option>
+                <option value="Books & Stationery">Books & Stationery</option>
+                <option value="Health & Wellness">Health & Wellness</option>
+                <option value="Jewellery & Watches">Jewellery & Watches</option>
               </select>
             </div>
             <div>
