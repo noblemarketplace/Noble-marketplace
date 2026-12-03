@@ -9,6 +9,8 @@
   let signedInUser = null;
   let deliveryDetails = null;
   let submitting = false;
+  let authMode = "login";
+  const DELIVERY_STORAGE_KEY = "noble_checkout_delivery_v1";
 
   $("year").textContent = new Date().getFullYear();
 
@@ -20,9 +22,51 @@
   function updateAuthView() {
     $("checkoutAuth").classList.toggle("hidden", Boolean(signedInUser));
     $("placeOrder").classList.toggle("hidden", !signedInUser);
-    if (signedInUser) {
-      $("placeOrder").textContent = "Place order →";
-    }
+    if (signedInUser) $("placeOrder").textContent = "Place order →";
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const login = mode === "login";
+    $("checkoutLoginTab").classList.toggle("active", login);
+    $("checkoutSignupTab").classList.toggle("active", !login);
+    $("checkoutLoginTab").setAttribute("aria-selected", String(login));
+    $("checkoutSignupTab").setAttribute("aria-selected", String(!login));
+    $("checkoutSignupNameWrap").classList.toggle("hidden", login);
+    $("checkoutFullName").required = !login;
+    $("checkoutPassword").autocomplete = login ? "current-password" : "new-password";
+    $("checkoutAuthTitle").textContent = login ? "Sign in to place your order" : "Create your Noble account";
+    $("checkoutSignIn").textContent = login ? "Sign in" : "Create account";
+    $("checkoutAuthHint").textContent = login
+      ? "New to Noble? Choose Create account above. It only takes a moment."
+      : "Already have an account? Choose Sign in above.";
+    setOrderMessage("");
+  }
+
+  function saveDeliveryDetails(details) {
+    try { localStorage.setItem(DELIVERY_STORAGE_KEY, JSON.stringify(details)); } catch (_) {}
+  }
+
+  function restoreDeliveryDetails() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY) || "null");
+      if (!saved || !saved.full_name || !saved.phone || !saved.address || !saved.city || !saved.state) return;
+      deliveryDetails = saved;
+      $("deliveryName").value = saved.full_name;
+      $("deliveryPhone").value = saved.phone;
+      $("deliveryAddress").value = saved.address;
+      $("deliveryCity").value = saved.city;
+      $("deliveryState").value = saved.state;
+      $("deliveryNotes").value = saved.notes || "";
+      $("reviewName").textContent = saved.full_name;
+      $("reviewPhone").textContent = saved.phone;
+      $("reviewAddress").textContent = saved.address;
+      $("reviewLocation").textContent = saved.city + ", " + saved.state;
+      $("reviewNotes").textContent = saved.notes || "";
+      $("reviewNotesRow").classList.toggle("hidden", !saved.notes);
+      $("deliveryForm").classList.add("hidden");
+      $("deliveryReview").classList.remove("hidden");
+    } catch (_) {}
   }
 
   async function refreshSession() {
@@ -95,6 +139,7 @@
       state: $("deliveryState").value,
       notes: $("deliveryNotes").value.trim()
     };
+    saveDeliveryDetails(deliveryDetails);
 
     $("reviewName").textContent = deliveryDetails.full_name;
     $("reviewPhone").textContent = phone;
@@ -116,6 +161,9 @@
     $("deliveryForm").scrollIntoView({behavior:"smooth", block:"start"});
   });
 
+  $("checkoutLoginTab").addEventListener("click", () => setAuthMode("login"));
+  $("checkoutSignupTab").addEventListener("click", () => setAuthMode("signup"));
+
   $("checkoutSignIn").addEventListener("click", async () => {
     if (!db) {
       setOrderMessage("The marketplace connection is unavailable. Please try again later.", true);
@@ -123,25 +171,56 @@
     }
     const email = $("checkoutEmail").value.trim();
     const password = $("checkoutPassword").value;
+    const fullName = $("checkoutFullName").value.trim();
     if (!email || !password) {
       setOrderMessage("Enter your email address and password.", true);
       return;
     }
+    if (password.length < 6) {
+      setOrderMessage("Your password must contain at least 6 characters.", true);
+      return;
+    }
+    if (authMode === "signup" && !fullName) {
+      setOrderMessage("Enter your full name to create your account.", true);
+      $("checkoutFullName").focus();
+      return;
+    }
+
     const button = $("checkoutSignIn");
     button.disabled = true;
-    button.textContent = "Signing in…";
+    button.textContent = authMode === "login" ? "Signing in…" : "Creating account…";
     setOrderMessage("");
     try {
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      signedInUser = data.user || data.session?.user || null;
-      updateAuthView();
-      setOrderMessage("You're signed in. You can now place your order.");
+      if (authMode === "signup") {
+        const { data, error } = await db.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName },
+            emailRedirectTo: window.location.origin + window.location.pathname
+          }
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          signedInUser = data.session.user;
+          updateAuthView();
+          setOrderMessage("Your account is ready. You can now place your order.");
+        } else {
+          setOrderMessage("Your account has been created. Please check your email and confirm your address. Then return to checkout and sign in to place your order.");
+          setAuthMode("login");
+        }
+      } else {
+        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        signedInUser = data.user || data.session?.user || null;
+        updateAuthView();
+        setOrderMessage("You're signed in. You can now place your order.");
+      }
     } catch (error) {
-      setOrderMessage(error?.message || "Sign-in failed. Please check your details.", true);
+      setOrderMessage(error?.message || "We couldn't complete that account action. Please try again.", true);
     } finally {
       button.disabled = false;
-      button.textContent = "Sign in";
+      button.textContent = authMode === "login" ? "Sign in" : "Create account";
     }
   });
 
@@ -194,6 +273,7 @@
       }
 
       localStorage.removeItem("noble_marketplace_cart_v1");
+      localStorage.removeItem(DELIVERY_STORAGE_KEY);
       window.NobleCart?.updateBadge?.();
       $("checkoutLayout").classList.add("hidden");
       $("checkoutEmpty").classList.remove("hidden");
@@ -246,7 +326,9 @@
   }
 
   renderOrder();
+  restoreDeliveryDetails();
   updateAuthView();
+  setAuthMode("login");
   window.addEventListener("storage", (event) => {
     if (event.key === "noble_marketplace_cart_v1") renderOrder();
   });
