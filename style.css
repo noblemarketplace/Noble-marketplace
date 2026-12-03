@@ -673,3 +673,10 @@ nav a:hover,.back-link:hover{color:#D4AF37}
 .house-ad-caption{position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;color:#a9bba9;font-size:9px;font-weight:700;letter-spacing:.22em}
 @media(max-width:760px){.noble-house-ad{padding:35px 18px}.house-ad-card{grid-template-columns:1fr;gap:5px;padding:28px 22px}.house-ad-art{min-height:265px;order:2}.house-ad-copy>p:not(.eyebrow){font-size:13px}.tile-shop{left:4%}.tile-sell{right:3%}}
 @media(max-width:420px){.house-ad-art{transform:scale(.88);margin:-12px -15px}.house-ad-actions{gap:16px}.house-ad-copy h2{font-size:31px}}
+
+
+/* Noble house advert video — responsive, user-controlled playback */
+.house-ad-video-wrap{max-width:980px;margin:30px auto 0;padding:0 clamp(15px,3vw,28px)}
+.house-ad-video-wrap>.eyebrow{text-align:center;color:#E6C75B;font-size:11px;letter-spacing:.14em;margin:0 0 13px}
+.house-ad-video{display:block;width:100%;max-height:560px;aspect-ratio:16/9;object-fit:contain;background:#08060d;border:1px solid rgba(230,199,91,.28);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+@media(max-width:520px){.house-ad-video-wrap{margin-top:22px;padding:0 2px}.house-ad-video{border-radius:11px}}
