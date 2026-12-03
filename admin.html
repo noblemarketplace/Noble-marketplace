@@ -364,6 +364,7 @@ body{background:var(--bg);color:var(--white)}
  let busy = false;
  let selectedSupportCase = null;
  let supportRealtimeChannel = null;
+ let supportInboxChannel = null;
  let adminUserId = null;
 
  function message(text,error=false){
@@ -953,6 +954,9 @@ body{background:var(--bg);color:var(--white)}
 
 
  async function loadSupportInbox(){
+  if(!supportInboxChannel){
+   supportInboxChannel=db.channel("admin-support-inbox").on("postgres_changes",{event:"*",schema:"public",table:"noble_conversations"},()=>loadSupportInbox()).subscribe();
+  }
   const list=$("supportConversationList");
   list.textContent="Loading support requests…";
   const {data,error}=await db.from("noble_conversations").select("id,buyer_id,subject,status,priority,last_message_at,created_at").eq("conversation_type","support").order("last_message_at",{ascending:false}).limit(100);
@@ -1056,6 +1060,8 @@ body{background:var(--bg);color:var(--white)}
  }
 
  async function logout(){
+  if(supportRealtimeChannel){db.removeChannel(supportRealtimeChannel);supportRealtimeChannel=null;}
+  if(supportInboxChannel){db.removeChannel(supportInboxChannel);supportInboxChannel=null;}
   await db.auth.signOut();
   products=[];
   applications=[];
