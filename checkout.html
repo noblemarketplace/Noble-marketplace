@@ -82,7 +82,21 @@
             <div><dt>City and state</dt><dd id="reviewLocation"></dd></div>
             <div id="reviewNotesRow" class="hidden"><dt>Delivery notes</dt><dd id="reviewNotes"></dd></div>
           </dl>
-          <p class="review-notice">This is a preview only. Your order has not been submitted and no payment has been collected. Secure order submission and payment will be added in the next steps.</p>
+          <p class="review-notice">Your order will be saved as pending. No payment will be collected at this stage. Payment will be added after Paystack approval.</p>
+          <div id="checkoutAuth" class="checkout-auth">
+            <h3>Sign in to place your order</h3>
+            <p class="muted">You need a Noble Marketplace account so your order can be linked to you.</p>
+            <label for="checkoutEmail">Email address
+              <input id="checkoutEmail" type="email" autocomplete="email" required>
+            </label>
+            <label for="checkoutPassword">Password
+              <input id="checkoutPassword" type="password" autocomplete="current-password" required>
+            </label>
+            <button id="checkoutSignIn" class="secondary-btn full" type="button">Sign in</button>
+            <p class="muted">New to Noble? <a href="index.html#home">Create an account on the marketplace</a>, then return here.</p>
+          </div>
+          <p id="orderStatus" class="checkout-message" role="status" aria-live="polite"></p>
+          <button id="placeOrder" class="primary-btn full hidden" type="button">Place order →</button>
           <button id="editDelivery" class="secondary-btn full" type="button">Edit delivery details</button>
         </section>
       </section>
