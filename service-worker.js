@@ -6,6 +6,7 @@ const SHELL_FILES = [
   "recommendations.css",
   "recommendations.js",
   "buyer-experience.css",
+  "noble-3d.css",
   "buyer-experience.js",
   "cookie-consent.css",
   "cookie-consent.js",
