@@ -38,6 +38,7 @@ const list=section.querySelector(".noble-vh-faq-list");faqs.forEach(item=>{const
 const workspace=$("seller-workspace");if(workspace)workspace.parentNode.insertBefore(section,workspace);else document.querySelector("main")?.appendChild(section);
 }
 function bind(){
+if(!document.body.id)document.body.id="top";
 const button=$("menuBtn");button?.addEventListener("click",event=>{event.preventDefault();event.stopImmediatePropagation();$("nobleVendorMenu")?.classList.contains("open")?closeMenu():openMenu();},true);
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
 document.querySelectorAll('.vendor-actions a[href="#seller-workspace"]').forEach(link=>{const cta=document.createElement("a");cta.className="vendor-primary";cta.href="#vendorRegistrationForm";cta.textContent="Start selling today →";cta.addEventListener("click",event=>{event.preventDefault();goRegister(1);});link.parentNode.insertBefore(cta,link);});
