@@ -645,3 +645,53 @@ nav a:hover,.back-link:hover{color:#D4AF37}
   .topbar nav a{color:#F4F0FC}
   .topbar nav a:hover{background:#342052}
 }
+
+
+/* Noble Marketplace house advertisement — advertiser-demo placement */
+.noble-house-ad-section{padding:34px max(8vw,25px) 12px;background:#1c1032}
+.noble-house-ad{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:28px;align-items:center;overflow:hidden;padding:clamp(24px,4vw,46px);border:1px solid rgba(212,175,55,.48);border-radius:22px;background:radial-gradient(circle at 88% 45%,rgba(105,65,160,.55),transparent 37%),linear-gradient(125deg,#2c1950 0%,#1b1030 72%);box-shadow:0 18px 45px rgba(8,3,19,.24)}
+.noble-house-ad-copy{position:relative;z-index:2;min-width:0}
+.noble-ad-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.noble-ad-label{display:inline-flex;padding:6px 9px;border-radius:5px;background:#D4AF37;color:#24133f;font-size:9px;font-weight:800;letter-spacing:.12em}
+.noble-ad-sponsor{color:#e5d8f4;font-size:10px;font-weight:600}
+.noble-ad-eyebrow{margin:0 0 10px;color:#E6C75B;font-size:10px;font-weight:800;letter-spacing:.18em}
+.noble-house-ad h2{max-width:650px;margin:0;color:#fff;font:700 clamp(25px,3.2vw,40px)/1.12 'Space Grotesk',sans-serif;letter-spacing:-.035em}
+.noble-ad-intro{max-width:620px;margin:16px 0 20px;color:#e9e1f5;font-size:13px;line-height:1.75}
+.noble-ad-benefits{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:680px}
+.noble-ad-benefits>div{display:grid;gap:6px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(255,255,255,.055)}
+.noble-ad-benefits strong{color:#E6C75B;font-size:12px}
+.noble-ad-benefits span{color:#e5dcef;font-size:11px;line-height:1.6}
+.noble-ad-commitment{max-width:690px;margin:15px 0;color:#d6cbe5;font-size:10px;line-height:1.65}
+.noble-ad-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:19px}
+.noble-ad-cta{display:inline-flex;align-items:center;gap:16px;padding:12px 17px;border-radius:8px;background:#D4AF37;color:#24133f;font-size:12px;font-weight:800;box-shadow:0 7px 18px rgba(0,0,0,.16)}
+.noble-ad-cta:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.noble-ad-secondary{color:#fff;font-size:11px;font-weight:700;text-decoration:underline;text-decoration-color:#D4AF37;text-underline-offset:4px}
+.noble-house-ad-art{position:relative;min-height:260px;display:grid;place-items:center}
+.noble-ad-orbit{position:absolute;width:230px;height:230px;border:1px solid rgba(230,199,91,.28);border-radius:50%;transform:rotate(-28deg) scaleY(.55)}
+.noble-ad-orbit-two{width:190px;height:270px;transform:rotate(42deg) scaleY(.62);border-color:rgba(255,255,255,.18)}
+.noble-ad-emblem{position:relative;z-index:1;width:150px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(230,199,91,.8);border-radius:38px;background:linear-gradient(145deg,#58378d,#261642);box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2);transform:rotate(-7deg)}
+.noble-ad-emblem span{color:#E6C75B;font:700 76px/1 'Space Grotesk',sans-serif}
+.noble-ad-emblem small{margin-top:4px;color:#fff;font-size:9px;font-weight:800;letter-spacing:.3em}
+.noble-ad-tag{position:absolute;z-index:2;padding:8px 14px;border:1px solid rgba(230,199,91,.55);border-radius:7px;background:#24133f;color:#E6C75B;font-size:10px;font-weight:800;letter-spacing:.18em;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.noble-ad-tag-top{top:22px;right:8%}
+.noble-ad-tag-bottom{bottom:18px;left:7%}
+.noble-ad-cta:focus-visible,.noble-ad-secondary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:760px){
+ .noble-house-ad-section{padding:22px 16px 8px}
+ .noble-house-ad{grid-template-columns:minmax(0,1fr);gap:8px;padding:23px 19px;border-radius:16px}
+ .noble-house-ad-art{min-height:175px;grid-row:1}
+ .noble-ad-emblem{width:112px;height:112px;border-radius:29px}
+ .noble-ad-emblem span{font-size:58px}
+ .noble-ad-orbit{width:180px;height:180px}
+ .noble-ad-orbit-two{width:150px;height:210px}
+ .noble-ad-tag-top{top:7px;right:14%}
+ .noble-ad-tag-bottom{bottom:4px;left:12%}
+ .noble-ad-meta{margin-bottom:16px}
+ .noble-house-ad h2{font-size:27px}
+ .noble-ad-benefits{gap:8px}
+}
+@media(max-width:380px){
+ .noble-ad-benefits{grid-template-columns:1fr}
+ .noble-ad-actions{align-items:flex-start;flex-direction:column;gap:13px}
+}
+@media(prefers-reduced-motion:reduce){.noble-ad-cta:hover{transform:none}}
