@@ -49,7 +49,9 @@
     $("loginTab").classList.toggle("active", authMode === "login");
     $("signupTab").classList.toggle("active", authMode === "signup");
     $("nameLabel").classList.toggle("hidden", authMode === "login");
+    $("phoneLabel").classList.toggle("hidden", authMode === "login");
     $("fullName").required = authMode === "signup";
+    $("accountPhone").required = authMode === "signup";
     $("authTitle").textContent =
       authMode === "login" ? "Welcome back" : "Create your account";
     $("authSubmit").textContent =
@@ -735,16 +737,19 @@
     try {
       if (authMode === "signup") {
         const fullName = $("fullName").value.trim();
+        const phone = $("accountPhone").value.trim();
+        const digits = phone.replace(/[\\s()+-]/g, "");
 
-        if (!fullName) {
-          throw new Error("Please enter your full name.");
+        if (!fullName) throw new Error("Please enter your full name.");
+        if (!/^(?:0\\d{10}|234\\d{10})$/.test(digits)) {
+          throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
         }
 
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName }
+            data: { full_name: fullName, phone: digits }
           }
         });
 
