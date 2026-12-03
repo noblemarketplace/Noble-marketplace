@@ -34,6 +34,7 @@
     $("checkoutSignupTab").setAttribute("aria-selected", String(!login));
     $("checkoutSignupNameWrap").classList.toggle("hidden", login);
     $("checkoutFullName").required = !login;
+    $("checkoutAccountPhone").required = !login;
     $("checkoutPassword").autocomplete = login ? "current-password" : "new-password";
     $("checkoutAuthTitle").textContent = login ? "Sign in to place your order" : "Create your Noble account";
     $("checkoutSignIn").textContent = login ? "Sign in" : "Create account";
@@ -172,6 +173,8 @@
     const email = $("checkoutEmail").value.trim();
     const password = $("checkoutPassword").value;
     const fullName = $("checkoutFullName").value.trim();
+    const accountPhone = $("checkoutAccountPhone").value.trim();
+    const accountPhoneDigits = accountPhone.replace(/[\\s()+-]/g, "");
     if (!email || !password) {
       setOrderMessage("Enter your email address and password.", true);
       return;
@@ -185,6 +188,11 @@
       $("checkoutFullName").focus();
       return;
     }
+    if (authMode === "signup" && !/^(?:0\\d{10}|234\\d{10})$/.test(accountPhoneDigits)) {
+      setOrderMessage("Enter a valid Nigerian phone number, for example 08012345678.", true);
+      $("checkoutAccountPhone").focus();
+      return;
+    }
 
     const button = $("checkoutSignIn");
     button.disabled = true;
@@ -196,7 +204,7 @@
           email,
           password,
           options: {
-            data: { full_name: fullName }
+            data: { full_name: fullName, phone: accountPhoneDigits }
           }
         });
         if (error) throw error;
