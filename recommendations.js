@@ -169,9 +169,6 @@
       .sort((a, b) => (b.stats.total / b.stats.count) - (a.stats.total / a.stats.count) || b.stats.count - a.stats.count)
       .map((item) => item.product);
 
-    const underFiveThousand = uniqueProducts(
-      activeProducts.filter((product) => Number(product.price_ngn) > 0 && Number(product.price_ngn) <= 5000)
-    ).slice(0, 8);
 
     root.replaceChildren();
 
