@@ -2,9 +2,12 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const formatNaira = (value) => new Intl.NumberFormat("en-NG", {
-    style: "currency", currency: "NGN", maximumFractionDigits: 0
-  }).format(Number(value || 0));
+  const formatNaira = (value) => window.NobleCurrency?.formatNgn
+    ? window.NobleCurrency.formatNgn(value)
+    : new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0
+    }).format(Number(value || 0));
+  let loadedProduct = null;
 
   $("year").textContent = new Date().getFullYear();
 
@@ -83,6 +86,7 @@
       return;
     }
 
+    loadedProduct = product;
     const photos = Array.isArray(product.image_urls) && product.image_urls.length
       ? product.image_urls
       : (product.image_url ? [product.image_url] : []);
@@ -123,6 +127,10 @@
     $("detailStatus").classList.add("hidden");
     $("productDetail").classList.remove("hidden");
   }
+
+  window.addEventListener("noble:currencychange", () => {
+    if (loadedProduct) $("detailPrice").textContent = formatNaira(loadedProduct.price_ngn);
+  });
 
   loadProduct().catch(() => {
     showError("Something went wrong while loading this product. Please try again.");
