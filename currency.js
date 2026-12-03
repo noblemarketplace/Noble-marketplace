@@ -206,7 +206,7 @@
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        if (parsed && Date.now() - parsed.savedAt < 12 * 60 * 60 * 1000 && parsed.rates?.NGN === 1) {
+        if (parsed && Date.now() - parsed.savedAt < 24 * 60 * 60 * 1000 && parsed.rates?.NGN === 1) {
           rates = parsed.rates;
           ratesLoaded = true;
           updateSelectorLabel();
@@ -246,7 +246,6 @@
     toNgn,
     getCountry: currentCountry,
     getCurrency: currentCurrency,
-    getRates: () => ({ ...rates }),
     isRatesLoaded: () => ratesLoaded
   };
 
