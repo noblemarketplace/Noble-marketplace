@@ -326,7 +326,7 @@ button{cursor:pointer}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at))").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,order_id,buyer_id,amount_ngn,reason,details,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
@@ -343,6 +343,30 @@ button{cursor:pointer}
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
    const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
+   (order.refund_requests||[]).forEach(refund=>{
+    const panel=document.createElement("section");panel.className="order-meta";panel.style.cssText="margin:12px 0;padding:14px;border:1px solid rgba(255,190,90,.3);border-radius:10px;background:#211f17";
+    const heading=document.createElement("strong");heading.textContent="BUYER REFUND REQUEST · "+String(refund.status||"submitted").replaceAll("_"," ").toUpperCase();panel.appendChild(heading);
+    const details=document.createElement("p");details.textContent="Reason: "+refund.reason+" · Requested amount: "+money(refund.amount_ngn);panel.appendChild(details);
+    if(refund.details){const note=document.createElement("p");note.textContent="Buyer details: "+refund.details;panel.appendChild(note);}
+    const statusSelect=document.createElement("select");
+    const allowed=refund.status==="submitted"?[["under_review","Under review"],["approved","Approve"],["rejected","Reject"]]:refund.status==="under_review"?[["approved","Approve"],["rejected","Reject"]]:refund.status==="approved"?[["refunded","Mark refunded (after transfer)"],["rejected","Reject"]]:[];
+    allowed.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;statusSelect.appendChild(option);});
+    if(!allowed.length){statusSelect.disabled=true;const option=document.createElement("option");option.textContent="Request closed";statusSelect.appendChild(option);}
+    panel.appendChild(statusSelect);
+    const adminNote=document.createElement("input");adminNote.type="text";adminNote.maxLength=1000;adminNote.placeholder="Admin note / reason for decision";adminNote.value=refund.admin_note||"";adminNote.style.cssText="width:100%;margin:8px 0;padding:10px";panel.appendChild(adminNote);
+    const refundReference=document.createElement("input");refundReference.type="text";refundReference.maxLength=160;refundReference.placeholder="Successful refund / bank transfer reference (required when marking refunded)";refundReference.value=refund.refund_reference||"";refundReference.style.cssText="width:100%;margin:4px 0 8px;padding:10px";panel.appendChild(refundReference);
+    const saveRefund=document.createElement("button");saveRefund.className="btn btn-green";saveRefund.textContent="Save refund decision";saveRefund.disabled=!allowed.length;
+    saveRefund.addEventListener("click",async()=>{
+     const nextStatus=statusSelect.value;
+     if(nextStatus==="refunded"&&!refundReference.value.trim()){message("Enter the successful refund or bank-transfer reference before marking refunded.",true);return;}
+     if(!confirm("Update this refund request to "+nextStatus.replaceAll("_"," ")+"? Only mark it refunded after the money has actually been returned."))return;
+     saveRefund.disabled=true;saveRefund.textContent="Saving…";
+     const {error}=await db.rpc("admin_update_refund_request",{p_request_id:refund.id,p_status:nextStatus,p_admin_note:adminNote.value.trim()||null,p_refund_reference:refundReference.value.trim()||null});
+     if(error){saveRefund.disabled=false;saveRefund.textContent="Save refund decision";message("Could not update refund request: "+error.message,true);return;}
+     message("Refund request updated.");await loadOrders();
+    });
+    panel.appendChild(saveRefund);card.appendChild(panel);
+   });
    (order.order_shipments||[]).forEach((shipment,index)=>{
     const tracking=document.createElement("div");tracking.className="order-meta";
     tracking.textContent="Shipment "+(index+1)+": "+String(shipment.status||"processing").replaceAll("_"," ")+" · "+(shipment.courier_name||"Courier not specified")+" · Tracking: "+(shipment.tracking_number||"Not provided")+" · Seller: "+shipment.seller_id;
