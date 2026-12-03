@@ -256,3 +256,12 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .cart-empty .primary-btn{margin-top:14px}
 @media(max-width:800px){.cart-layout{grid-template-columns:1fr}.cart-summary{order:-1}}
 @media(max-width:520px){.product-nav-actions{gap:6px}.cart-item{grid-template-columns:82px minmax(0,1fr);gap:12px}.cart-item-photo{width:82px;height:88px}.cart-line-total{grid-column:2}.cart-item-controls{gap:10px}.cart-summary{padding:18px}}
+
+
+/* Stage 10: international country and display-currency selector */
+.noble-currency-control{display:grid;gap:4px;min-width:170px;margin-left:18px;color:#d5e0d8}
+.noble-currency-control>span{font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--lime)}
+.noble-currency-control select{width:100%;max-width:245px;padding:9px 30px 9px 10px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:#10291e;color:#f5f8f3;font:600 11px 'DM Sans',sans-serif}
+.noble-currency-control small{font-size:9px;color:var(--muted)}
+@media(max-width:800px){.noble-currency-control{min-width:145px;margin-left:10px}.noble-currency-control select{max-width:190px}}
+@media(max-width:520px){.noble-currency-control{min-width:120px;margin:0 0 0 auto}.noble-currency-control>span{font-size:8px}.noble-currency-control select{max-width:160px;padding:8px 6px;font-size:10px}.noble-currency-control small{display:none}}
