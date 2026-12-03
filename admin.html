@@ -83,6 +83,7 @@ button{cursor:pointer}
 .gallery img{width:38px;height:38px;object-fit:cover;border-radius:6px}
 .seller{grid-template-columns:minmax(0,1fr) auto}
 .seller-details{min-width:0}
+.order-card{background:#111914;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.order-card h3{margin:0 0 8px;font-size:15px}.order-meta{color:var(--muted);font-size:12px;line-height:1.7;overflow-wrap:anywhere}.order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.order-actions select{background:#0b120e;color:white;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:150px}.order-items{font-size:12px;color:#d3ded6;margin-top:10px;line-height:1.7}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{width:210px}.main{padding:24px}}
 @media(max-width:700px){
 .layout{display:block}
@@ -136,6 +137,7 @@ button{cursor:pointer}
    <button class="nav-btn active" data-view="overview"><span class="nav-icon">▦</span> Overview</button>
    <button class="nav-btn" data-view="products"><span class="nav-icon">◇</span> Product review</button>
    <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
+   <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
   </div>
   <div class="side-bottom">
    <div class="admin-mini" id="adminEmail"></div>
@@ -204,6 +206,16 @@ button{cursor:pointer}
    </div>
   </section>
 
+  <section id="ordersView" class="hidden">
+   <div class="panel">
+    <div class="section-head"><h2>Customer orders</h2><span class="sub" id="orderCount"></span></div>
+    <div class="toolbar"><select id="orderStatusFilter" class="filter">
+      <option value="all">All fulfilment statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+    </select></div>
+    <p class="sub">Payment status is displayed separately and cannot be changed here. Only dispatch orders after payment is confirmed.</p>
+    <div id="orderList"><div class="empty">Loading orders...</div></div>
+   </div>
+  </section>
   <p class="footer-note">NOBLE MARKETPLACE · ADMIN CONTROL CENTRE · SECURE CONNECTION</p>
   <div class="message" id="globalMessage"></div>
  </main>
@@ -218,6 +230,7 @@ button{cursor:pointer}
  let products = [];
  let applications = [];
  let approvedSellers = [];
+ let orders = [];
  let busy = false;
 
  function message(text,error=false){
@@ -266,6 +279,40 @@ button{cursor:pointer}
   renderProducts();
   renderRecent();
   message("Marketplace products updated.");
+ }
+
+ async function loadOrders(){
+  const filter=$("orderStatusFilter").value;
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title))").order("created_at",{ascending:false}).limit(100);
+  if(filter!=="all")query=query.eq("status",filter);
+  const {data,error}=await query;
+  if(error){message("Could not load orders: "+error.message,true);return;}
+  orders=data||[];renderOrders();message("Customer orders updated.");
+ }
+ function renderOrders(){
+  $("orderList").innerHTML="";$("orderCount").textContent=orders.length+" orders";
+  if(!orders.length){$("orderList").innerHTML='<div class="empty"><strong>No orders found</strong>Orders matching this filter will appear here.</div>';return;}
+  orders.forEach(order=>{
+   const card=document.createElement("article");card.className="order-card";
+   const title=document.createElement("h3");title.textContent="Order "+order.id.slice(0,8)+" · "+money(order.total_ngn);card.appendChild(title);
+   const meta=document.createElement("div");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString("en-NG")+" · Buyer ID: "+order.buyer_id+" · Payment: "+(order.payment_status||"unknown")+" · Method: "+(order.payment_method||"not selected");card.appendChild(meta);
+   const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
+   if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
+   const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
+   const actions=document.createElement("div");actions.className="order-actions";
+   const select=document.createElement("select");select.setAttribute("aria-label","Update fulfilment status for order "+order.id);
+   ["pending","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=order.status===value;select.appendChild(option);});
+   const save=document.createElement("button");save.className="btn btn-green";save.textContent="Save status";save.addEventListener("click",()=>updateOrder(order.id,select.value));
+   actions.appendChild(select);actions.appendChild(save);card.appendChild(actions);
+   if(order.payment_status!=="paid"){const warning=document.createElement("p");warning.className="order-meta";warning.style.color="#e6b75c";warning.textContent="Payment is not confirmed. Do not dispatch this order.";card.appendChild(warning);save.disabled=true;select.disabled=true;}
+   $("orderList").appendChild(card);
+  });
+ }
+ async function updateOrder(id,status){
+  if(!confirm("Update this order's fulfilment status to "+status+"?"))return;
+  const {error}=await db.rpc("admin_update_order_status",{p_order_id:id,p_status:status});
+  if(error){message("Could not update order: "+error.message,true);return;}
+  message("Order fulfilment status updated.");await loadOrders();
  }
 
  async function loadSellers(){
@@ -520,15 +567,17 @@ button{cursor:pointer}
   }
   message("Seller application "+action+"d successfully.");
   await loadSellers();
+  await loadOrders();
  }
 
  function navigate(view){
-  const views=["overview","products","sellers"];
+  const views=["overview","products","sellers","orders"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
    products:["Product review","Review listings and manage what appears in your marketplace."],
-   sellers:["Seller management","Review seller applications and view approved seller accounts."]
+   sellers:["Seller management","Review seller applications and view approved seller accounts."],
+   orders:["Order management","Review customer orders, payment status and delivery details."]
   };
   $("pageTitle").textContent=titles[view][0];
   $("pageSubtitle").textContent=titles[view][1];
@@ -537,6 +586,7 @@ button{cursor:pointer}
   });
   if(view==="sellers")loadSellers();
   if(view==="products")renderProducts();
+  if(view==="orders")loadOrders();
  }
 
  async function signIn(){
@@ -589,6 +639,7 @@ button{cursor:pointer}
   $("statusFilter").addEventListener("change",renderProducts);
   $("sellerSearch").addEventListener("input",renderApplications);
   $("applicationFilter").addEventListener("change",renderApplications);
+  $("orderStatusFilter").addEventListener("change",loadOrders);
 
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
    btn.addEventListener("click",()=>navigate(btn.dataset.view));
