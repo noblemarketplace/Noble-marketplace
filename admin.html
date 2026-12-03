@@ -283,7 +283,7 @@ button{cursor:pointer}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title))").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at)").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
@@ -300,6 +300,7 @@ button{cursor:pointer}
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
    const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
+   (order.order_shipments||[]).forEach((shipment,index)=>{const tracking=document.createElement("div");tracking.className="order-meta";tracking.textContent="Shipment "+(index+1)+": "+String(shipment.status||"processing").replaceAll("_"," ")+" · "+(shipment.courier_name||"Courier not specified")+" · Tracking: "+(shipment.tracking_number||"Not provided")+" · Seller: "+shipment.seller_id;card.appendChild(tracking);if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open courier tracking";link.style.display="inline-block";link.style.margin="4px 0 10px";card.appendChild(link);}});
    const actions=document.createElement("div");actions.className="order-actions";
    const select=document.createElement("select");select.setAttribute("aria-label","Update fulfilment status for order "+order.id);
    ["pending","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=order.status===value;select.appendChild(option);});
