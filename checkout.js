@@ -1,9 +1,11 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const formatNaira = (value) => new Intl.NumberFormat("en-NG", {
-    style: "currency", currency: "NGN", maximumFractionDigits: 0
-  }).format(Number(value || 0));
+  const formatNaira = (value) => window.NobleCurrency?.formatNgn
+    ? window.NobleCurrency.formatNgn(value)
+    : new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0
+    }).format(Number(value || 0));
 
   let db = null;
   let signedInUser = null;
@@ -332,6 +334,7 @@
     setOrderMessage("The marketplace connection is unavailable. Please try again later.", true);
   }
 
+  window.addEventListener("noble:currencychange", renderOrder);
   renderOrder();
   restoreDeliveryDetails();
   updateAuthView();
