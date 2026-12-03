@@ -178,7 +178,7 @@ body{background:var(--bg);color:var(--white)}
 .support-case small{color:var(--muted);margin-top:5px}
 .support-message-list{min-height:270px;max-height:480px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:#0d1510;border-radius:10px}
 .support-bubble{max-width:85%;padding:11px 13px;border-radius:12px;background:#20372a;align-self:flex-start;overflow-wrap:anywhere}
-.support-bubble.admin{background:#16432d;align-self:flex-end}
+.support-bubble.admin{background:#38205c;align-self:flex-end}.support-bubble.noble-bot{background:#f0e9ff;color:#302541;border:1px solid #d9c9f6}
 .support-bubble p{white-space:pre-wrap;margin:0;line-height:1.5}
 .support-bubble small{display:block;color:#b4c7b9;margin-top:5px;font-size:10px}
 .support-bubble img{display:block;max-width:220px;max-height:220px;border-radius:8px;margin-bottom:7px}
@@ -238,6 +238,7 @@ a{color:#e8d8a0}
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
    <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
    <button class="nav-btn" data-view="support"><span class="nav-icon">✉</span> Customer support</button>
+   <a class="nav-btn" href="disputes.html"><span class="nav-icon">🛡</span> Buyer protection & disputes</a>
    <button class="nav-btn" data-view="ai"><span class="nav-icon">✦</span> Noble Admin AI <span style="font-size:10px;color:#986b1d;margin-left:auto">PAUSED</span></button>
   </div>
   <div class="side-bottom">
@@ -1004,14 +1005,14 @@ a{color:#e8d8a0}
   $("supportCaseMeta").textContent="Customer ID: "+item.buyer_id+" · Priority: "+item.priority+" · Opened: "+new Date(item.created_at).toLocaleString();
   $("supportStatusSelect").value=item.status;
   $("supportPrioritySelect").value=item.priority||"normal";
-  const {data,error}=await db.from("noble_messages").select("id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",item.id).order("created_at",{ascending:true}).limit(300);
+  const {data,error}=await db.from("noble_messages").select("id,sender_id,sender_type,body,attachment_path,attachment_name,created_at").eq("conversation_id",item.id).order("created_at",{ascending:true}).limit(300);
   const wrap=$("supportMessages");wrap.replaceChildren();
   if(error){wrap.textContent="Could not load messages: "+error.message;return;}
   for(const msg of data||[]){
-   const bubble=document.createElement("article");bubble.className="support-bubble"+(msg.sender_id===adminUserId?" admin":"");
+   const bubble=document.createElement("article");bubble.className="support-bubble"+(msg.sender_type==="noble_bot"?" noble-bot":(msg.sender_id===adminUserId?" admin":""));
    if(msg.attachment_path){const {data:signed}=await db.storage.from("noble-chat-attachments").createSignedUrl(msg.attachment_path,1800);if(signed?.signedUrl){const img=document.createElement("img");img.src=signed.signedUrl;img.alt=msg.attachment_name||"Customer attachment";bubble.appendChild(img);}}
    if(msg.body){const body=document.createElement("p");body.textContent=msg.body;bubble.appendChild(body);}
-   const time=document.createElement("small");time.textContent=new Date(msg.created_at).toLocaleString();bubble.appendChild(time);wrap.appendChild(bubble);
+   const time=document.createElement("small");time.textContent=(msg.sender_type==="noble_bot"?"Noble Bot · ":(msg.sender_id===adminUserId?"Noble Support · ":"Customer · "))+new Date(msg.created_at).toLocaleString();bubble.appendChild(time);wrap.appendChild(bubble);
   }
   wrap.scrollTop=wrap.scrollHeight;
   if(supportRealtimeChannel)db.removeChannel(supportRealtimeChannel);
