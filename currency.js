@@ -202,6 +202,9 @@
           rates = parsed.rates;
           ratesLoaded = true;
           updateSelectorLabel();
+          window.dispatchEvent(new CustomEvent("noble:currencychange", {
+            detail: { country: currentCountry(), currency: currentCurrency(), ratesUpdated: true }
+          }));
           return;
         }
       } catch (_) {}
