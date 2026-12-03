@@ -205,11 +205,16 @@
       paragraph.textContent = "Your order reference: " + data.order.order_id;
       const status = document.createElement("p");
       status.textContent = "Order status: Pending. No payment has been collected. Paystack will be connected after approval.";
+      const ordersLink = document.createElement("a");
+      ordersLink.className = "primary-btn";
+      ordersLink.href = "my-orders.html";
+      ordersLink.textContent = "View my orders →";
+      ordersLink.style.marginRight = "10px";
       const link = document.createElement("a");
-      link.className = "primary-btn";
+      link.className = "secondary-btn";
       link.href = "index.html#shop";
-      link.textContent = "Continue browsing →";
-      $("checkoutEmpty").append(heading, paragraph, status, link);
+      link.textContent = "Continue browsing";
+      $("checkoutEmpty").append(heading, paragraph, status, ordersLink, link);
       $("checkoutEmpty").classList.remove("hidden");
       $("checkoutEmpty").scrollIntoView({behavior:"smooth", block:"start"});
     } catch (error) {
