@@ -83,7 +83,7 @@ button{cursor:pointer}
 .gallery img{width:38px;height:38px;object-fit:cover;border-radius:6px}
 .seller{grid-template-columns:minmax(0,1fr) auto}
 .seller-details{min-width:0}
-.order-card{background:#111914;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.order-card h3{margin:0 0 8px;font-size:15px}.order-meta{color:var(--muted);font-size:12px;line-height:1.7;overflow-wrap:anywhere}.order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.order-actions select{background:#0b120e;color:white;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:150px}.order-items{font-size:12px;color:#d3ded6;margin-top:10px;line-height:1.7}
+.order-card{background:#111914;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.order-card h3{margin:0 0 8px;font-size:15px}.order-meta{color:var(--muted);font-size:12px;line-height:1.7;overflow-wrap:anywhere}.order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.order-actions select{background:#0b120e;color:white;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:150px}.order-items{font-size:12px;color:#d3ded6;margin-top:10px;line-height:1.7}.order-countdown{margin-top:10px;padding:10px 12px;border-radius:9px;background:#302817;color:#ffd77a;font-size:13px;font-weight:800}.order-countdown.expired{background:#402126;color:#ff9ca3}.order-countdown.safe{background:#143c29;color:#65e5a2}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{width:210px}.main{padding:24px}}
 @media(max-width:700px){
 .layout{display:block}
@@ -283,7 +283,7 @@ button{cursor:pointer}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title))").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title))").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
@@ -296,6 +296,7 @@ button{cursor:pointer}
    const card=document.createElement("article");card.className="order-card";
    const title=document.createElement("h3");title.textContent="Order "+order.id.slice(0,8)+" · "+money(order.total_ngn);card.appendChild(title);
    const meta=document.createElement("div");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString("en-NG")+" · Buyer ID: "+order.buyer_id+" · Payment: "+(order.payment_status||"unknown")+" · Method: "+(order.payment_method||"not selected");card.appendChild(meta);
+   const countdown=document.createElement("div");countdown.className="order-countdown";if(order.payment_status==="paid"||order.status==="cancelled"||order.status==="delivered"){countdown.textContent="Automatic cancellation: not applicable";}else if(order.auto_cancel_at){countdown.dataset.deadline=order.auto_cancel_at;countdown.textContent="Time left to pay: calculating…";}else{countdown.textContent="No countdown — this order was placed before automatic cancellation was enabled."; }card.appendChild(countdown);
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
    const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
@@ -311,6 +312,17 @@ button{cursor:pointer}
    if(order.payment_status!=="paid"){const warning=document.createElement("p");warning.className="order-meta";warning.style.color="#e6b75c";warning.textContent="Payment is not confirmed. Do not dispatch this order.";card.appendChild(warning);save.disabled=true;select.disabled=true;}
    if(order.status==="cancelled" && order.cancellation_reason){const reason=document.createElement("p");reason.className="order-meta";reason.style.color="#ed9298";reason.textContent="Cancellation: "+order.cancellation_reason;card.appendChild(reason);}
    $("orderList").appendChild(card);
+  });
+ }
+ function updateOrderCountdowns(){
+  document.querySelectorAll("#orderList .order-countdown[data-deadline]").forEach(node=>{
+   const remaining=new Date(node.dataset.deadline).getTime()-Date.now();
+   if(!Number.isFinite(remaining)){node.textContent="Payment deadline unavailable";return;}
+   if(remaining<=0){node.textContent="Payment time expired — automatic cancellation is being processed.";node.classList.add("expired");return;}
+   const total=Math.floor(remaining/1000);
+   const days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+   const parts=[];if(days)parts.push(days+"d");if(days||hours)parts.push(hours+"h");parts.push(minutes+"m",seconds+"s");
+   node.textContent="Time left to pay: "+parts.join(" ");
   });
  }
  async function cancelUnpaidOrder(id){
@@ -652,6 +664,7 @@ button{cursor:pointer}
   $("sellerSearch").addEventListener("input",renderApplications);
   $("applicationFilter").addEventListener("change",renderApplications);
   $("orderStatusFilter").addEventListener("change",loadOrders);
+  window.setInterval(updateOrderCountdowns,1000);
 
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
    btn.addEventListener("click",()=>navigate(btn.dataset.view));
