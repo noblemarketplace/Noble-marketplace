@@ -14,6 +14,10 @@ function render(order){
  const top=document.createElement("div");top.className="order-top";
  const ref=document.createElement("div");ref.className="order-reference";text(ref,"div","ORDER REFERENCE");text(ref,"strong",order.id);text(ref,"div",date(order.created_at));
  const statuses=document.createElement("div");statuses.className="order-statuses";statuses.append(pill(order.status),pill("payment: "+(order.payment_status||"pending")));top.append(ref,statuses);card.append(top);
+ if(order.payment_status!=="paid"&&order.status!=="cancelled"&&order.status!=="delivered"){
+  const countdown=text(card,"div",order.auto_cancel_at?"Time left to pay: calculating…":"No countdown — this order was placed before automatic cancellation was enabled.","order-countdown");
+  if(order.auto_cancel_at)countdown.dataset.deadline=order.auto_cancel_at;
+ }
  const items=document.createElement("div");items.className="order-items";
  (order.order_items||[]).forEach(item=>{
   const row=document.createElement("div");row.className="order-item";
@@ -28,9 +32,19 @@ function render(order){
  const bottom=document.createElement("div");bottom.className="order-bottom";const delivery=document.createElement("div");text(delivery,"strong","Delivery information");text(delivery,"p",order.delivery_address||"Delivery address not available");text(delivery,"p","Delivery fee: "+(Number(order.delivery_fee_ngn||0)>0?money(order.delivery_fee_ngn):"To be confirmed"));
  const total=document.createElement("div");text(total,"div","ORDER TOTAL");text(total,"div",money(order.total_ngn),"order-total");bottom.append(delivery,total);card.append(bottom);return card;
 }
+function updateOrderCountdowns(){
+ document.querySelectorAll("#ordersList .order-countdown[data-deadline]").forEach(node=>{
+  const remaining=new Date(node.dataset.deadline).getTime()-Date.now();
+  if(!Number.isFinite(remaining)){node.textContent="Payment deadline unavailable";return}
+  if(remaining<=0){node.textContent="Payment time expired — automatic cancellation is being processed.";node.classList.add("expired");return}
+  const total=Math.floor(remaining/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+  const parts=[];if(days)parts.push(days+"d");if(days||hours)parts.push(hours+"h");parts.push(minutes+"m",seconds+"s");
+  node.textContent="Time left to pay: "+parts.join(" ");
+ });
+}
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url))").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,quantity,unit_price_ngn,products(title,category,condition,image_url))").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  $("ordersSignOut").classList.remove("hidden");
@@ -45,5 +59,6 @@ async function sync(){
 $("ordersSignInForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return msg("Marketplace configuration is unavailable.",true);const b=$("ordersSignInButton");b.disabled=true;b.textContent="Signing in…";msg("");try{const {data,error}=await db.auth.signInWithPassword({email:$("ordersEmail").value.trim(),password:$("ordersPassword").value});if(error)throw error;user=data.user||data.session?.user||null;$("ordersSignIn").classList.add("hidden");await load()}catch(err){msg(err?.message||"Sign-in failed. Please check your details.",true)}finally{b.disabled=false;b.textContent="Sign in →"}});
 $("ordersSignOut").addEventListener("click",async()=>{const {error}=await db.auth.signOut();if(error)return msg(error.message,true);user=null;$("ordersList").replaceChildren();$("ordersSignIn").classList.remove("hidden");$("ordersSignOut").classList.add("hidden")});
 db?.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;$("ordersSignIn").classList.toggle("hidden",!!user);$("ordersSignOut").classList.toggle("hidden",!user);if(user)load();else $("ordersList").replaceChildren()});
+window.setInterval(updateOrderCountdowns,1000);
 $("year").textContent=new Date().getFullYear();sync();
 })();
