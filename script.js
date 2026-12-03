@@ -277,7 +277,7 @@
 
     const { data, error } = await supabase
       .from("orders")
-      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category))")
+      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at)")
       .eq("order_items.seller_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -352,6 +352,75 @@
           ? "Payment confirmed by Noble Marketplace."
           : "Payment is not confirmed. Do not dispatch goods until Noble confirms payment.";
       card.appendChild(paymentNotice);
+
+      const shipment = (order.order_shipments || []).find((entry) => entry.seller_id === userId);
+      if (shipment) {
+        const tracking = document.createElement("div");
+        tracking.style.cssText = "margin-top:12px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:10px";
+        const title = document.createElement("strong");
+        title.textContent = "Your delivery record";
+        tracking.appendChild(title);
+        const info = document.createElement("p");
+        info.textContent = "Status: " + String(shipment.status || "processing").replaceAll("_", " ") +
+          (shipment.courier_name ? " • Courier: " + shipment.courier_name : "") +
+          (shipment.tracking_number ? " • Tracking: " + shipment.tracking_number : "");
+        tracking.appendChild(info);
+        card.appendChild(tracking);
+      } else if (order.payment_status === "paid" && order.status !== "cancelled") {
+        const form = document.createElement("form");
+        form.style.cssText = "display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid rgba(25,189,117,.35);border-radius:10px";
+        const heading = document.createElement("strong");
+        heading.textContent = "Record delivery for your products";
+        form.appendChild(heading);
+        const method = document.createElement("select");
+        method.required = true;
+        method.innerHTML = '<option value="seller_arranged">I arranged delivery</option><option value="noble_arranged">Noble arranged delivery</option>';
+        form.appendChild(method);
+        const courier = document.createElement("input");
+        courier.placeholder = "Courier / delivery company";
+        courier.maxLength = 100;
+        form.appendChild(courier);
+        const trackingNumber = document.createElement("input");
+        trackingNumber.placeholder = "Tracking number (if available)";
+        trackingNumber.maxLength = 120;
+        form.appendChild(trackingNumber);
+        const trackingUrl = document.createElement("input");
+        trackingUrl.placeholder = "Tracking website link (optional, https://...)";
+        trackingUrl.type = "url";
+        form.appendChild(trackingUrl);
+        const dispatchNotes = document.createElement("input");
+        dispatchNotes.placeholder = "Dispatch note (optional)";
+        dispatchNotes.maxLength = 500;
+        form.appendChild(dispatchNotes);
+        const submit = document.createElement("button");
+        submit.type = "submit";
+        submit.textContent = "Save delivery details";
+        form.appendChild(submit);
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          submit.disabled = true;
+          submit.textContent = "Saving…";
+          const { error: saveError } = await supabase.from("order_shipments").insert({
+            order_id: order.id,
+            seller_id: userId,
+            delivery_method: method.value,
+            courier_name: courier.value.trim() || null,
+            tracking_number: trackingNumber.value.trim() || null,
+            tracking_url: trackingUrl.value.trim() || null,
+            dispatch_notes: dispatchNotes.value.trim() || null,
+            status: "processing"
+          });
+          if (saveError) {
+            submit.disabled = false;
+            submit.textContent = "Save delivery details";
+            setSellerMessage(saveError.message || "We couldn't save the delivery details.", true);
+            return;
+          }
+          setSellerMessage("Delivery details saved. The buyer can now see this shipment in My Orders.");
+          await loadSellerOrders(userId);
+        });
+        card.appendChild(form);
+      }
 
       list.appendChild(card);
     });
