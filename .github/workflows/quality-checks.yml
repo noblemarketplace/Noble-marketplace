@@ -63,6 +63,7 @@ jobs:
               "Fixed buyer navigation": "buyer-bottom-nav",
               "Autoplay muted inline house advert": "autoplay muted loop playsinline",
               "Optional advert sound control": "buyerPromoSound",
+              "Optional advert playback control": "buyerPromoPlayback",
               "Buyer account panel": "buyerYouBackdrop",
               "PWA buyer asset cache": "buyer-experience.js",
           }
