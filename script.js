@@ -970,10 +970,10 @@
       if (authMode === "signup") {
         const fullName = $("fullName").value.trim();
         const phone = $("accountPhone").value.trim();
-        const digits = phone.replace(/[\\s()+-]/g, "");
+                const digits = phone.replace(/[\s()+-]/g, "");
 
         if (!fullName) throw new Error("Please enter your full name.");
-        if (!/^(?:0\\d{10}|234\\d{10})$/.test(digits)) {
+                if (!/^(?:0\d{10}|234\d{10})$/.test(digits)) {
           throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
         }
 
