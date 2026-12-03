@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="View your Noble Marketplace orders and order status.">
+<meta name="theme-color" content="#071b14"><title>My Orders | Noble Marketplace</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.orders-main{width:min(1080px,calc(100% - 28px));margin:42px auto 75px;min-height:55vh}
+.orders-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:26px}
+.orders-heading h1{font:700 clamp(30px,5vw,44px) 'Space Grotesk',sans-serif;margin:6px 0}
+.orders-panel,.order-card{background:#0d261d;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px;margin-bottom:18px}
+.orders-panel{max-width:460px;margin:30px auto}
+.orders-panel label{display:block;margin:14px 0 7px;font-size:13px}
+.orders-panel input{width:100%;padding:13px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:#071b14;color:white;font:inherit}
+.orders-panel button{width:100%;margin-top:18px}
+.orders-message{min-height:22px;color:#c6ff4d;font-size:13px}.orders-message.error{color:#ff9d9d}
+.orders-toolbar{display:flex;justify-content:flex-end;margin-bottom:14px}
+.order-top,.order-bottom{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.order-top{padding-bottom:15px;border-bottom:1px solid rgba(255,255,255,.1)}
+.order-reference{font-size:12px;color:#a8b9ad;overflow-wrap:anywhere}.order-reference strong{display:block;color:white;margin:5px 0}
+.order-statuses{display:flex;gap:8px;flex-wrap:wrap}.order-pill{padding:5px 10px;border-radius:30px;background:#20372a;color:#d9f5df;font-size:11px;font-weight:700;text-transform:capitalize}
+.order-items{display:grid;gap:14px;padding:17px 0}.order-item{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:13px;align-items:center}
+.order-item img,.order-image-placeholder{width:70px;height:70px;object-fit:cover;border-radius:10px;background:#183326}
+.order-image-placeholder{display:grid;place-items:center;color:#a8b9ad;font-size:11px}
+.order-item h3{font-size:15px;margin:0 0 5px;overflow-wrap:anywhere}.order-item p,.order-bottom p{font-size:12px;color:#a8b9ad;margin:4px 0}
+.order-item-price{font-size:13px;font-weight:700;white-space:nowrap}
+.order-bottom{border-top:1px solid rgba(255,255,255,.1);padding-top:15px}.order-total{font-size:20px;font-weight:800;color:#c6ff4d}
+.orders-empty{text-align:center;padding:45px 20px}.orders-empty h2{font:600 24px 'Space Grotesk',sans-serif;margin:0 0 8px}
+@media(max-width:560px){.orders-heading{align-items:flex-start;flex-direction:column}.order-card{padding:16px}.order-item{grid-template-columns:60px minmax(0,1fr);gap:10px}.order-item img,.order-image-placeholder{width:60px;height:62px}.order-item-price{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="index.html#home"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></a>
+<nav aria-label="Order navigation"><a href="index.html#shop">Shop</a><a href="cart.html">Cart</a><a href="my-orders.html" aria-current="page">My orders</a></nav>
+</header>
+<main class="orders-main">
+<div class="orders-heading"><div><p class="eyebrow">YOUR NOBLE ACCOUNT</p><h1>My orders</h1><p class="muted">Review your purchases, payment status and order progress.</p></div><a class="primary-btn" href="index.html#shop">Continue shopping →</a></div>
+<section id="ordersSignIn" class="orders-panel hidden">
+<h2>Sign in to view your orders</h2><p class="muted">Use the Noble Marketplace account you used at checkout.</p>
+<form id="ordersSignInForm">
+<label for="ordersEmail">Email address</label><input id="ordersEmail" type="email" autocomplete="email" required>
+<label for="ordersPassword">Password</label><input id="ordersPassword" type="password" autocomplete="current-password" required>
+<button id="ordersSignInButton" class="primary-btn" type="submit">Sign in →</button>
+</form><p id="ordersMessage" class="orders-message" role="status"></p>
+<p class="muted">New to Noble? <a href="index.html">Create an account on the marketplace</a>.</p>
+</section>
+<section aria-live="polite"><p id="ordersLoading" class="notice">Checking your account…</p><div class="orders-toolbar"><button id="ordersSignOut" class="secondary-btn hidden" type="button">Sign out</button></div><div id="ordersList"></div></section>
+</main>
+<footer><div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div><p>Discover your next tech find.</p><p class="footer-small">© <span id="year"></span> Noble Marketplace. All rights reserved.</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="my-orders.js"></script>
+</body></html>
