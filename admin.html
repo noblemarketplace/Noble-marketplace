@@ -74,6 +74,7 @@ button{cursor:pointer}
 .status{display:inline-block;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800;text-transform:uppercase;background:#3c3020;color:var(--gold)}
 .status.active,.status.approved{background:#143c29;color:#65e5a2}
 .status.rejected{background:#402126;color:#ff8991}
+.status.inactive{background:#303a35;color:#c0ccc4}
 .product-actions,.seller-actions{display:flex;flex-direction:column;gap:7px;min-width:105px}
 .product-actions button,.seller-actions button{font-size:11px;padding:10px 12px}
 .empty{text-align:center;padding:35px 15px;color:var(--muted)}
@@ -186,6 +187,7 @@ button{cursor:pointer}
       <option value="all">All statuses</option>
       <option value="pending">Pending</option>
       <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
       <option value="rejected">Rejected</option>
      </select>
     </div>
@@ -290,7 +292,7 @@ button{cursor:pointer}
   return "₦"+Number(value||0).toLocaleString("en-NG");
  }
  function safeStatus(status){
-  return ["pending","active","rejected","approved"].includes(status)?status:"unknown";
+  return ["pending","active","inactive","rejected","approved"].includes(status)?status:"unknown";
  }
  async function verifyAdmin(){
   const {data,error}=await db.rpc("is_noble_admin");
@@ -608,12 +610,24 @@ button{cursor:pointer}
    reject.textContent="✕ Reject";
    reject.addEventListener("click",()=>updateProduct(p.id,"rejected"));
    actions.appendChild(reject);
-  }else{
-   const label=document.createElement("span");
-   label.className="sub";
-   label.textContent=p.status==="active"?"Published":"Not published";
-   actions.appendChild(label);
+  }else if(p.status==="active"){
+   const deactivate=document.createElement("button");
+   deactivate.className="btn btn-dark";
+   deactivate.textContent="Deactivate";
+   deactivate.addEventListener("click",()=>updateProduct(p.id,"inactive"));
+   actions.appendChild(deactivate);
+  }else if(p.status==="inactive"){
+   const activate=document.createElement("button");
+   activate.className="btn btn-green";
+   activate.textContent="↗ Reactivate";
+   activate.addEventListener("click",()=>updateProduct(p.id,"active"));
+   actions.appendChild(activate);
   }
+  const remove=document.createElement("button");
+  remove.className="btn btn-red";
+  remove.textContent="Delete permanently";
+  remove.addEventListener("click",()=>deleteProduct(p.id,p.title));
+  actions.appendChild(remove);
   card.appendChild(actions);
   return card;
  }
@@ -652,15 +666,36 @@ button{cursor:pointer}
  }
 
  async function updateProduct(id,status){
-  const action=status==="active"?"approve":"reject";
-  if(!confirm("Are you sure you want to "+action+" this product?"))return;
-  message("Updating product...");
+  const confirmation=status==="inactive"
+   ?"Deactivate this listing? It will be hidden from buyers, but its details will be kept and you can reactivate it later."
+   :status==="active"
+    ?"Make this listing active and visible to buyers?"
+    :"Reject this pending listing?";
+  if(!confirm(confirmation))return;
+  message("Updating listing...");
   const {error}=await db.from("products").update({status}).eq("id",id);
   if(error){
-   message("Could not update product: "+error.message,true);
+   message("Could not update listing: "+error.message,true);
    return;
   }
-  message("Product "+action+"d successfully.");
+  message(status==="inactive"?"Listing deactivated and hidden from buyers.":status==="active"?"Listing is now active.":"Listing rejected.");
+  await loadProducts();
+ }
+
+ async function deleteProduct(id,title){
+  const confirmed=confirm("PERMANENTLY DELETE this listing?\n\n"+(title||"This listing")+"\n\nThis removes the listing from Noble Marketplace and cannot be undone. Choose Cancel if you only want to hide it.");
+  if(!confirmed)return;
+  message("Deleting listing permanently...");
+  const {data,error}=await db.from("products").delete().eq("id",id).select("id");
+  if(error){
+   message("Could not delete listing: "+error.message,true);
+   return;
+  }
+  if(!data||data.length===0){
+   message("The listing was not deleted. Check administrator permissions and try again.",true);
+   return;
+  }
+  message("Listing permanently deleted.");
   await loadProducts();
  }
 
