@@ -6,7 +6,10 @@ const db=ready?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOB
 let user=null;
 const money=v=>window.NobleCurrency?.formatNgn?window.NobleCurrency.formatNgn(v):new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(d)};
-function msg(t,bad=false){$("ordersMessage").textContent=t||"";$("ordersMessage").classList.toggle("error",bad)}
+function msg(t,bad=false){
+ const signInMessage=$("ordersMessage");if(signInMessage){signInMessage.textContent=t||"";signInMessage.classList.toggle("error",bad);}
+ const actionMessage=$("ordersActionMessage");if(actionMessage){actionMessage.textContent=t||"";actionMessage.classList.toggle("error",bad);}
+}
 function text(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??"";parent.appendChild(n);return n}
 function pill(value){const n=document.createElement("span");n.className="order-pill";n.textContent=String(value||"unknown").replaceAll("_"," ");return n}
 function render(order){
