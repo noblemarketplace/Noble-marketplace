@@ -365,6 +365,98 @@
           (shipment.courier_name ? " • Courier: " + shipment.courier_name : "") +
           (shipment.tracking_number ? " • Tracking: " + shipment.tracking_number : "");
         tracking.appendChild(info);
+
+        if (shipment.tracking_url) {
+          const trackingLink = document.createElement("a");
+          trackingLink.href = shipment.tracking_url;
+          trackingLink.target = "_blank";
+          trackingLink.rel = "noopener noreferrer";
+          trackingLink.textContent = "Open courier tracking";
+          tracking.appendChild(trackingLink);
+        }
+
+        if (shipment.status !== "delivered") {
+          const updateForm = document.createElement("form");
+          updateForm.style.cssText = "display:grid;gap:8px;margin-top:12px";
+          const statusLabel = document.createElement("label");
+          statusLabel.textContent = "Update delivery progress";
+          updateForm.appendChild(statusLabel);
+          const statusSelect = document.createElement("select");
+          [
+            ["processing", "Processing"],
+            ["shipped", "Shipped / dispatched"],
+            ["out_for_delivery", "Out for delivery"],
+            ["delivery_issue", "Delivery issue — contact Noble"]
+          ].forEach(([value, label]) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            statusSelect.appendChild(option);
+          });
+          statusSelect.value = shipment.status || "processing";
+          updateForm.appendChild(statusSelect);
+
+          const courierInput = document.createElement("input");
+          courierInput.placeholder = "Courier / delivery company";
+          courierInput.maxLength = 100;
+          courierInput.value = shipment.courier_name || "";
+          updateForm.appendChild(courierInput);
+
+          const numberInput = document.createElement("input");
+          numberInput.placeholder = "Tracking number";
+          numberInput.maxLength = 120;
+          numberInput.value = shipment.tracking_number || "";
+          updateForm.appendChild(numberInput);
+
+          const urlInput = document.createElement("input");
+          urlInput.type = "url";
+          urlInput.placeholder = "Tracking link (https://...)";
+          urlInput.value = shipment.tracking_url || "";
+          updateForm.appendChild(urlInput);
+
+          const saveUpdate = document.createElement("button");
+          saveUpdate.type = "submit";
+          saveUpdate.textContent = "Update shipment";
+          updateForm.appendChild(saveUpdate);
+
+          updateForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (urlInput.value.trim() && !/^https?:\/\//i.test(urlInput.value.trim())) {
+              setSellerMessage("Tracking links must start with http:// or https://.", true);
+              return;
+            }
+            saveUpdate.disabled = true;
+            saveUpdate.textContent = "Updating…";
+            const updateValues = {
+              status: statusSelect.value,
+              courier_name: courierInput.value.trim() || null,
+              tracking_number: numberInput.value.trim() || null,
+              tracking_url: urlInput.value.trim() || null,
+              updated_at: new Date().toISOString()
+            };
+            if (statusSelect.value === "shipped" && !shipment.dispatched_at) {
+              updateValues.dispatched_at = new Date().toISOString();
+            }
+            const { error: updateError } = await supabase
+              .from("order_shipments")
+              .update(updateValues)
+              .eq("id", shipment.id)
+              .eq("seller_id", userId);
+            if (updateError) {
+              saveUpdate.disabled = false;
+              saveUpdate.textContent = "Update shipment";
+              setSellerMessage(updateError.message || "We couldn't update this shipment.", true);
+              return;
+            }
+            setSellerMessage("Shipment progress updated. The buyer can see the latest status.");
+            await loadSellerOrders(userId);
+          });
+          tracking.appendChild(updateForm);
+        } else {
+          const locked = document.createElement("p");
+          locked.textContent = "This shipment has been marked delivered. Contact Noble support if a correction is needed.";
+          tracking.appendChild(locked);
+        }
         card.appendChild(tracking);
       } else if (order.payment_status === "paid" && order.status !== "cancelled") {
         const form = document.createElement("form");
