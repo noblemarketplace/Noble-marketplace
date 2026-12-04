@@ -725,7 +725,7 @@
         .from("seller_fee_agreements")
         .select("user_id")
         .eq("user_id", user.id)
-        .eq("terms_version", "2026-12-04-v1")
+        .eq("terms_version", "2026-12-04-v2")
         .maybeSingle();
 
       if (feeAgreementError) {
