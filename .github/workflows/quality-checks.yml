@@ -162,6 +162,10 @@ jobs:
           if not payment_lock_migration.is_file():
               raise SystemExit("FAIL: Single pending Paystack payment migration is missing.")
           payment_lock_sql = payment_lock_migration.read_text(encoding="utf-8")
+          payment_admin_fk_migration = Path("supabase/migrations/20261204060000_noble_payment_reconciliation_fk_index.sql")
+          if not payment_admin_fk_migration.is_file():
+              raise SystemExit("FAIL: Payment reconciliation foreign-key index migration is missing.")
+          payment_admin_fk_sql = payment_admin_fk_migration.read_text(encoding="utf-8")
           for label, sql in [("Affiliate", affiliate_sql), ("Chat safety", chat_sql), ("Creator rewards", creator_sql)]:
               if sql.count("$function$") % 2:
                   raise SystemExit("FAIL: " + label + " migration has an unmatched function delimiter.")
@@ -271,6 +275,7 @@ jobs:
               ("Discount recalculation preserves delivery fee", affiliate_sql, "subtotal_ngn + coalesce(delivery_fee_ngn, 0) - v_discount"),
               ("Cancelled unpaid order releases Paystack transaction slot", affiliate_sql, "update public.payment_transactions"),
               ("One pending Paystack transaction per buyer", payment_lock_sql, "payment_transactions_one_pending_paystack_per_buyer_uidx"),
+              ("Payment reconciliation admin FK index", payment_admin_fk_sql, "payment_transactions_reconciled_by_idx"),
               ("Paystack initializer blocks another buyer payment", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "Another Paystack payment is already in progress for your account"),
               ("Paystack initializer revalidates incentives before session", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "apply_order_incentives"),
               ("Paystack initializer reloads order total after incentives", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "refreshedOrder"),
