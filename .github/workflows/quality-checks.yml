@@ -148,6 +148,11 @@ jobs:
           if "from public.orders o" not in seller_payout_update or "for update" not in seller_payout_update:
               raise SystemExit("FAIL: Seller payout changes must lock the order against concurrent refund decisions.")
 
+          payout_order_lock = seller_payout_update.find("from public.orders o")
+          payout_row_lock = seller_payout_update.find("from public.seller_payouts sp", payout_order_lock + 1)
+          if payout_order_lock < 0 or payout_row_lock < 0 or payout_order_lock > payout_row_lock:
+              raise SystemExit("FAIL: Seller payout updates must lock the order before locking the payout row.")
+
           for label, source_text, marker in [
               ("Buyer incentive serialization", affiliate_sql, "pg_catalog.pg_advisory_xact_lock"),
               ("Pending first-order discount guard", affiliate_sql, "pending_claim.first_purchase_discount_ngn > 0"),
