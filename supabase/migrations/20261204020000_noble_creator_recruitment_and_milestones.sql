@@ -36,6 +36,8 @@ alter table public.affiliate_earnings
 alter table public.affiliate_payout_requests
   add column if not exists amount_usd numeric(12,2) not null default 0 check (amount_usd >= 0),
   add column if not exists currency text not null default 'NGN';
+alter table public.affiliate_payout_requests
+  add column if not exists payout_details_snapshot jsonb;
 
 alter table public.affiliate_earnings
   drop constraint if exists affiliate_earnings_order_item_id_key,
@@ -74,6 +76,7 @@ create table if not exists public.affiliate_payout_details (
   routing_code text,
   swift_bic text,
   updated_at timestamptz not null default now(),
+  check (currency <> 'USD' or nullif(pg_catalog.btrim(routing_code),'') is not null or nullif(pg_catalog.btrim(swift_bic),'') is not null),
   unique (user_id, currency)
 );
 alter table public.affiliate_payout_details enable row level security;
@@ -100,12 +103,24 @@ create policy "Approved affiliates update own payout details"
       select 1 from public.affiliate_profiles ap
       where ap.user_id = (select auth.uid()) and ap.status = 'approved'
     )
+    and not exists (
+      select 1 from public.affiliate_payout_requests apr
+      where apr.affiliate_id = (select auth.uid())
+        and apr.currency = public.affiliate_payout_details.currency
+        and apr.status in ('pending','approved','processing')
+    )
   )
   with check (
     user_id = (select auth.uid())
     and exists (
       select 1 from public.affiliate_profiles ap
       where ap.user_id = (select auth.uid()) and ap.status = 'approved'
+    )
+    and not exists (
+      select 1 from public.affiliate_payout_requests apr
+      where apr.affiliate_id = (select auth.uid())
+        and apr.currency = public.affiliate_payout_details.currency
+        and apr.status in ('pending','approved','processing')
     )
   );
 revoke all on table public.affiliate_payout_details from public, anon;
@@ -458,12 +473,14 @@ declare
   v_user uuid := auth.uid();
   v_profile public.affiliate_profiles%rowtype;
   v_settings public.affiliate_settings%rowtype;
+  v_payout_details public.affiliate_payout_details%rowtype;
+  v_currency text := upper(coalesce(p_currency,'NGN'));
   v_available_ngn bigint := 0;
   v_available_usd numeric(12,2) := 0;
   v_request_id uuid;
 begin
   if v_user is null then raise exception 'Please sign in first.'; end if;
-  if upper(coalesce(p_currency,'NGN')) not in ('NGN','USD') then
+  if v_currency not in ('NGN','USD') then
     raise exception 'Unsupported payout currency.';
   end if;
 
@@ -474,10 +491,11 @@ begin
   if not found or v_profile.status <> 'approved' then
     raise exception 'Your affiliate application must be approved before requesting a payout.';
   end if;
-  if not exists (
-    select 1 from public.affiliate_payout_details apd
-    where apd.user_id = v_user and apd.currency = upper(coalesce(p_currency,'NGN'))
-  ) then
+  select * into v_payout_details
+    from public.affiliate_payout_details
+    where user_id = v_user and currency = v_currency
+    for update;
+  if not found then
     raise exception 'Save your bank payout details for this currency before requesting a payout.';
   end if;
 
@@ -487,15 +505,15 @@ begin
   end if;
 
   -- Reserved earnings already have status=requested, so only available rows are summed.
-  if upper(p_currency) = 'USD' then
+  if v_currency = 'USD' then
     select coalesce(sum(amount_usd),0) into v_available_usd
       from public.affiliate_earnings
       where affiliate_id = v_user and currency = 'USD' and status = 'available';
     if v_available_usd < 25 then
       raise exception 'USD available balance has not reached $25.';
     end if;
-    insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency)
-      values (v_user,0,v_available_usd,'USD')
+    insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency,payout_details_snapshot)
+      values (v_user,0,v_available_usd,'USD',pg_catalog.to_jsonb(v_payout_details))
       returning id into v_request_id;
   else
     select coalesce(sum(amount_ngn),0) into v_available_ngn
@@ -504,8 +522,8 @@ begin
     if v_available_ngn < v_settings.minimum_payout_ngn then
       raise exception 'Your available balance has not reached the minimum payout amount.';
     end if;
-    insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency)
-      values (v_user,v_available_ngn,0,'NGN')
+    insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency,payout_details_snapshot)
+      values (v_user,v_available_ngn,0,'NGN',pg_catalog.to_jsonb(v_payout_details))
       returning id into v_request_id;
   end if;
 
