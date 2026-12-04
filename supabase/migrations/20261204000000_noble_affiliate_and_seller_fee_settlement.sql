@@ -6,6 +6,9 @@ alter table public.payment_transactions
     check (processing_fee_ngn >= 0);
 
 alter table public.orders
+  add column if not exists inventory_reserved boolean not null default false;
+
+alter table public.orders
   add column if not exists first_purchase_discount_ngn bigint not null default 0
     check (first_purchase_discount_ngn >= 0);
 
@@ -414,6 +417,7 @@ begin
         payment_reference = p_reference,
         status = case when status = 'pending' then 'paid' else status end,
         paid_at = coalesce(paid_at, now()),
+        inventory_reserved = false,
         updated_at = now()
   where id = v_order.id;
 
@@ -858,6 +862,7 @@ begin
         payment_reference = p_reference,
         status = case when status = 'pending' then 'paid' else status end,
         paid_at = coalesce(paid_at, now()),
+        inventory_reserved = false,
         updated_at = now()
   where id = v_order.id;
 
@@ -1439,6 +1444,49 @@ before insert on public.products
 for each row execute function public.require_seller_fee_terms_before_product_listing();
 
  
+
+
+-- Reserve product stock when an order is created, and return it if an unpaid order is cancelled.
+create or replace function public.restore_unpaid_order_inventory()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_item record;
+begin
+  if new.status = 'cancelled'
+     and old.status is distinct from 'cancelled'
+     and old.inventory_reserved
+     and old.payment_status not in ('paid','processing') then
+    for v_item in
+      select oi.product_id, sum(oi.quantity)::integer as quantity
+      from public.order_items oi
+      where oi.order_id = new.id
+      group by oi.product_id
+      order by oi.product_id
+    loop
+      update public.products
+      set stock = stock + v_item.quantity
+      where id = v_item.product_id;
+    end loop;
+
+    update public.orders
+    set inventory_reserved = false
+    where id = new.id and inventory_reserved = true;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.restore_unpaid_order_inventory() from public, anon, authenticated;
+grant execute on function public.restore_unpaid_order_inventory() to service_role;
+drop trigger if exists noble_restore_unpaid_order_inventory on public.orders;
+create trigger noble_restore_unpaid_order_inventory
+after update of status on public.orders
+for each row execute function public.restore_unpaid_order_inventory();
+
 -- Keep kobo-level seller balances intact when preparing admin payout records.
 create or replace function public.admin_create_order_payouts(p_order_id uuid)
 returns integer
@@ -1765,3 +1813,154 @@ end;
 $function$;
 revoke all on function public.admin_update_refund_request(uuid,text,text,text) from public, anon;
 grant execute on function public.admin_update_refund_request(uuid,text,text,text) to authenticated;
+
+
+-- Replace order creation so inventory is reserved atomically with the pending order.
+CREATE OR REPLACE FUNCTION public.create_marketplace_order(p_buyer_id uuid, p_full_name text, p_phone text, p_address text, p_city text, p_state text, p_notes text, p_items jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_item jsonb;
+  v_product public.products%rowtype;
+  v_product_id uuid;
+  v_quantity integer;
+  v_order_id uuid;
+  v_subtotal bigint := 0;
+  v_line_total bigint;
+  v_commission_percent numeric := 0;
+  v_commission_amount bigint;
+  v_item_count integer;
+  v_distinct_count integer;
+begin
+  if p_buyer_id is null
+     or nullif(pg_catalog.btrim(p_full_name), '') is null
+     or nullif(pg_catalog.btrim(p_phone), '') is null
+     or nullif(pg_catalog.btrim(p_address), '') is null
+     or nullif(pg_catalog.btrim(p_city), '') is null
+     or nullif(pg_catalog.btrim(p_state), '') is null then
+    raise exception 'Please provide complete delivery information.';
+  end if;
+
+  if pg_catalog.jsonb_typeof(p_items) <> 'array'
+     or pg_catalog.jsonb_array_length(p_items) < 1
+     or pg_catalog.jsonb_array_length(p_items) > 20 then
+    raise exception 'Your cart is empty or contains too many products.';
+  end if;
+
+  select count(*), count(distinct value->>'product_id')
+    into v_item_count, v_distinct_count
+  from pg_catalog.jsonb_array_elements(p_items);
+
+  if v_item_count <> v_distinct_count then
+    raise exception 'Your cart contains a duplicate product. Please refresh your cart.';
+  end if;
+
+  -- Validate and lock each active product before calculating the total.
+  for v_item in
+    select value from pg_catalog.jsonb_array_elements(p_items)
+    order by value->>'product_id'
+  loop
+    begin
+      v_product_id := (v_item->>'product_id')::uuid;
+      v_quantity := (v_item->>'quantity')::integer;
+    exception when others then
+      raise exception 'Your cart contains an invalid product or quantity.';
+    end;
+
+    if v_quantity < 1 or v_quantity > 100 then
+      raise exception 'A product quantity is invalid.';
+    end if;
+
+    select * into v_product
+    from public.products
+    where id = v_product_id and status = 'active'
+    for update;
+
+    if not found then
+      raise exception 'A product in your cart is no longer available.';
+    end if;
+
+    if v_product.stock < v_quantity then
+      raise exception 'Insufficient stock for: %', v_product.title;
+    end if;
+
+    v_subtotal := v_subtotal + (v_product.price_ngn * v_quantity);
+  end loop;
+
+  insert into public.orders (
+    buyer_id, status, total_ngn, delivery_address,
+    payment_status, delivery_full_name, delivery_phone,
+    delivery_city, delivery_state, delivery_notes,
+    subtotal_ngn, delivery_fee_ngn, inventory_reserved
+  )
+  values (
+    p_buyer_id, 'pending', v_subtotal,
+    pg_catalog.concat_ws(', ', pg_catalog.btrim(p_address), pg_catalog.btrim(p_city), pg_catalog.btrim(p_state)),
+    'pending', pg_catalog.btrim(p_full_name), pg_catalog.btrim(p_phone),
+    pg_catalog.btrim(p_city), pg_catalog.btrim(p_state),
+    nullif(pg_catalog.btrim(coalesce(p_notes, '')), ''),
+    v_subtotal, 0, true
+  )
+  returning id into v_order_id;
+
+  -- Snapshot the server-verified price and seller for every order item.
+  -- Stock was reserved atomically by decrementing it in this transaction.
+  for v_item in
+    select value from pg_catalog.jsonb_array_elements(p_items)
+    order by value->>'product_id'
+  loop
+    v_product_id := (v_item->>'product_id')::uuid;
+    v_quantity := (v_item->>'quantity')::integer;
+
+    select * into v_product
+    from public.products
+    where id = v_product_id and status = 'active'
+    for update;
+
+    update public.products
+      set stock = stock - v_quantity
+      where id = v_product_id and stock >= v_quantity
+      returning * into v_product;
+    if not found then
+      raise exception 'Insufficient stock for: %', v_product.title;
+    end if;
+
+    v_line_total := v_product.price_ngn * v_quantity;
+
+    select coalesce(
+      (select cr.commission_percent
+       from public.commission_rates cr
+       where cr.category = v_product.category),
+      0
+    ) into v_commission_percent;
+
+    v_commission_amount := pg_catalog.round(v_line_total * v_commission_percent / 100)::bigint;
+
+    insert into public.order_items (
+      order_id, product_id, seller_id, quantity, unit_price_ngn,
+      commission_percent, commission_amount_ngn, seller_net_ngn
+    )
+    values (
+      v_order_id, v_product.id, v_product.seller_id, v_quantity,
+      v_product.price_ngn, v_commission_percent, v_commission_amount,
+      v_line_total - v_commission_amount
+    );
+  end loop;
+
+  return pg_catalog.jsonb_build_object(
+    'order_id', v_order_id,
+    'status', 'pending',
+    'payment_status', 'pending',
+    'subtotal_ngn', v_subtotal,
+    'delivery_fee_ngn', 0,
+    'total_ngn', v_subtotal,
+    'currency', 'NGN'
+  );
+end;
+$function$
+
+revoke all on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role;
