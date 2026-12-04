@@ -229,7 +229,7 @@ begin
 
   select (
     exists (select 1 from public.refund_requests rr where rr.order_id = p_order_id
-      and rr.status in ('submitted','pending','approved','processing'))
+      and rr.status in ('submitted','under_review','approved'))
     or exists (select 1 from public.buyer_reports br where br.order_id = p_order_id
       and br.status in ('submitted','under_review','awaiting_seller'))
   ) into v_blocked;
@@ -549,7 +549,7 @@ begin
     exists (
       select 1 from public.refund_requests rr
       where rr.order_id = p_order_id
-        and rr.status in ('submitted','pending','approved','processing')
+        and rr.status in ('submitted','under_review','approved')
     )
     or exists (
       select 1 from public.buyer_reports br
