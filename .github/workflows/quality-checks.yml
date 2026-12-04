@@ -173,13 +173,15 @@ jobs:
           if not late_payment_migration.is_file():
               raise SystemExit("FAIL: Late Paystack payment reconciliation migration is missing.")
           late_payment_sql = late_payment_migration.read_text(encoding="utf-8")
+          if "noble_internal.admin_reconcile_late_paystack_payment_internal" not in late_payment_sql:
+              raise SystemExit("FAIL: Late-payment reconciliation internals must remain outside the exposed public schema.")
           if "set status = 'failed', updated_at = now()" in affiliate_sql.lower():
               raise SystemExit("FAIL: Order cancellation must not update a nonexistent payment_transactions.updated_at column.")
           if "set status = 'failed'\n    where order_id = new.id" not in affiliate_sql:
               raise SystemExit("FAIL: Order cancellation must fail pending Paystack attempts without touching a nonexistent timestamp.")
-          if "create or replace function public.noble_chat_participants" not in chat_sql.lower():
+          if "create or replace function noble_internal.noble_chat_participants" not in chat_sql.lower():
               raise SystemExit("FAIL: Chat RLS participant helper is missing.")
-          if "public.noble_chat_participants(" not in chat_sql:
+          if "noble_internal.noble_chat_participants(" not in chat_sql:
               raise SystemExit("FAIL: Chat block/report policies do not use the non-recursive participant helper.")
           fk_migration = Path("supabase/migrations/20261204030000_noble_fk_performance_indexes.sql")
           if not fk_migration.is_file():
