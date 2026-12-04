@@ -76,6 +76,17 @@ jobs:
               raise SystemExit("FAIL: Found an invalid top-level shipment_feedback relationship.")
           if "const feedback=shipment.shipment_feedback||[]" not in orders_js:
               raise SystemExit("FAIL: Shipment feedback renderer is missing.")
+          recommendations_js = Path("recommendations.js").read_text(encoding="utf-8")
+          feature_requirements = {
+              "Camera and image search": (html, "buyerImageSearchButton"),
+              "Real seller-listed deal shelf": (recommendations_js, "Clearance & Lightning Deals"),
+              "Product card ratings": (buyer_js, "product-rating"),
+              "Quick-add cart controls": (buyer_js, "[data-quick-add]"),
+              "Seller deal expiry": (Path("script.js").read_text(encoding="utf-8"), "deal_ends_at"),
+          }
+          for label, (source_text, marker) in feature_requirements.items():
+              if marker not in source_text:
+                  raise SystemExit("FAIL: " + label + " is missing.")
           buyer_requirements = {
               "Buyer search input": "buyerSearchInput",
               "Fixed buyer navigation": "buyer-bottom-nav",
@@ -83,11 +94,6 @@ jobs:
               "Optional advert sound control": "buyerPromoSound",
               "Optional advert playback control": "buyerPromoPlayback",
               "Buyer account panel": "buyerYouBackdrop",
-              "Camera and image search": "buyerImageSearchButton",
-              "Real seller-listed deal shelf": "Clearance & Lightning Deals",
-              "Product card ratings": "product-rating",
-              "Quick-add cart controls": "data-quick-add",
-              "Seller deal expiry": "deal_ends_at",
               "PWA buyer asset cache": "buyer-experience.js",
               "Cookie consent panel": "Privacy &amp; cookie settings",
               "Reject optional cookies control": "Reject optional cookies",
