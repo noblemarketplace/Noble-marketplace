@@ -266,6 +266,16 @@ jobs:
               ("Seller agreement RPC rejects null or outdated terms", affiliate_sql, "p_terms_version is distinct from '2026-12-04-v1'"),
               ("Creator recruitment UI does not deduct seller Paystack fee", Path("affiliate.html").read_text(encoding="utf-8"), "Paystack processing fees are allocated to seller proceeds separately"),
               ("Creator recruitment terms match Noble commission formula", Path("affiliate-terms.html").read_text(encoding="utf-8"), "Seller payment-processing fees are deducted separately from seller proceeds"),
+              ("Affiliate payout details form", Path("affiliate.html").read_text(encoding="utf-8"), "affiliatePayoutDetailsForm"),
+              ("Affiliate payout FAQ explains receipt and bank transfer", Path("affiliate.html").read_text(encoding="utf-8"), "How do I get paid my Affiliate commission?"),
+              ("Affiliate payout details table", creator_sql, "create table if not exists public.affiliate_payout_details"),
+              ("Affiliate payout details owner and admin RLS", creator_sql, "using (user_id = (select auth.uid()) or (select public.is_noble_admin()))"),
+              ("Affiliate payout request saves account snapshot", creator_sql, "payout_details_snapshot"),
+              ("Affiliate payout requires saved bank details", creator_sql, "Save your bank payout details for this currency before requesting a payout."),
+              ("USD payout requires routing or SWIFT", creator_sql, "currency <> 'USD' or nullif(pg_catalog.btrim(routing_code),'') is not null"),
+              ("Admin payout queue uses saved account snapshot", Path("affiliate-admin.js").read_text(encoding="utf-8"), "payout_details_snapshot"),
+              ("Affiliate payout details locked while request is active", creator_sql, "apr.status in ('pending','approved','processing')"),
+
               ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
