@@ -45,6 +45,12 @@ Deno.serve(async (req: Request) => {
       .eq("provider", "paystack").eq("provider_reference", reference).eq("buyer_id", user.id).maybeSingle();
     if (txError || !tx) return respond({ error: "We couldn't find this payment in your account." }, 404);
     if (tx.status === "successful") return respond({ success: true, paid: true, order_id: tx.order_id });
+    if (tx.status === "refunded") {
+      return respond({ error: "This payment has already been refunded.", refunded: true, order_id: tx.order_id }, 409);
+    }
+    if (tx.status === "awaiting_verification") {
+      return respond({ error: "This payment is under manual review because its order was already closed.", needs_review: true, order_id: tx.order_id }, 409);
+    }
     const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
       headers: { Authorization: "Bearer " + secret }
     });
