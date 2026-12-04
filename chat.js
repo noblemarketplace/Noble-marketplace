@@ -157,7 +157,7 @@ async function refreshChatSafety(){
  const other=otherChatParticipant();
  const {data,error}=await db.from("noble_user_blocks").select("blocker_id,blocked_user_id")
   .or("blocker_id.eq."+user.id+",blocked_user_id.eq."+user.id);
- if(error){currentChatBlocks=[];$("chatCompose").classList.add("hidden");status.textContent="Chat safety status could not be checked. Messaging is paused until you refresh.";return;}
+ if(error){currentChatBlocks=[];if(error.code==="PGRST205"||error.code==="42P01"){actions.classList.add("hidden");status.textContent="Chat safety controls are awaiting activation. Existing messaging remains available.";return;}$("chatCompose").classList.add("hidden");status.textContent="Chat safety status could not be checked. Messaging is paused until you refresh.";return;}
  currentChatBlocks=data||[];
  const blockedByMe=currentChatBlocks.some(b=>b.blocker_id===user.id&&b.blocked_user_id===other);
  const blockedByThem=currentChatBlocks.some(b=>b.blocker_id===other&&b.blocked_user_id===user.id);
