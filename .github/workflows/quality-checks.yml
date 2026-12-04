@@ -28,6 +28,12 @@ jobs:
       - name: Validate cookie consent JavaScript syntax
         run: node --check cookie-consent.js
 
+      - name: Validate marketplace feature JavaScript syntax
+        run: |
+          node --check script.js
+          node --check recommendations.js
+          node --check visual-search.js
+
       - name: Verify Noble homepage and advert
         run: |
           python3 - <<'PY'
@@ -77,6 +83,11 @@ jobs:
               "Optional advert sound control": "buyerPromoSound",
               "Optional advert playback control": "buyerPromoPlayback",
               "Buyer account panel": "buyerYouBackdrop",
+              "Camera and image search": "buyerImageSearchButton",
+              "Real seller-listed deal shelf": "Clearance & Lightning Deals",
+              "Product card ratings": "product-rating",
+              "Quick-add cart controls": "data-quick-add",
+              "Seller deal expiry": "deal_ends_at",
               "PWA buyer asset cache": "buyer-experience.js",
               "Cookie consent panel": "Privacy &amp; cookie settings",
               "Reject optional cookies control": "Reject optional cookies",
