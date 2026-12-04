@@ -800,8 +800,8 @@ as $function$
 declare
   v_tx public.payment_transactions%rowtype;
   v_order public.orders%rowtype;
-  v_fee_ngn bigint;
-  v_fee_to_allocate bigint;
+  v_fee_ngn numeric(14,2);
+  v_fee_to_allocate numeric(14,2);
 begin
   select * into v_tx from public.payment_transactions
   where provider = 'paystack' and provider_reference = p_reference for update;
