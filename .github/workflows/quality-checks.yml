@@ -181,7 +181,7 @@ jobs:
               if marker not in admin:
                   raise SystemExit(f"FAIL: Admin seller moderation marker missing: {marker}")
 
-          migration_path = Path("supabase/migrations/20261204235500_noble_admin_seller_suspension.sql")
+          migration_path = Path("supabase/migrations/20261204235122_noble_admin_seller_suspension.sql")
           if not migration_path.is_file():
               raise SystemExit("FAIL: Seller moderation migration is missing.")
           migration = migration_path.read_text(encoding="utf-8")
