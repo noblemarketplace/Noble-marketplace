@@ -284,7 +284,7 @@ begin
 
       v_net_commission := greatest(0,
         v_item.commission_amount_ngn - v_item.buyer_discount_ngn
-        - v_item.seller_processing_fee_ngn - v_item.affiliate_commission_ngn);
+        - v_item.affiliate_commission_ngn);
       v_reward := least(
         floor(v_net_commission * v_settings.creator_recruitment_share_percent / 100)::bigint,
         greatest(0, v_cap - v_already)
