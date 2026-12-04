@@ -530,7 +530,7 @@ begin
   update public.affiliate_earnings
     set status = 'requested', payout_request_id = v_request_id
     where affiliate_id = v_user
-      and currency = upper(p_currency)
+      and currency = v_currency
       and status = 'available';
 
   return v_request_id;
