@@ -70,7 +70,7 @@ begin
   if not (select public.is_noble_admin()) then
     raise exception 'Administrator access required.';
   end if;
-  if p_status not in ('approved','rejected') then
+  if p_status is null or p_status not in ('approved','rejected') then
     raise exception 'Video review status must be approved or rejected.';
   end if;
 
