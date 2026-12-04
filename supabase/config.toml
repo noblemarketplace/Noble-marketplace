@@ -1,4 +1,16 @@
 project_id = "fqojhufgxeeezsbkjyvb"
 
+[functions.create-order]
+verify_jwt = false
+
+[functions.initialize-paystack]
+verify_jwt = false
+
+[functions.verify-paystack]
+verify_jwt = false
+
+[functions.track-affiliate-click]
+verify_jwt = false
+
 [functions.paystack-webhook]
 verify_jwt = false
