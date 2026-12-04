@@ -133,10 +133,69 @@ async function renderMessages(){
  }
  wrap.scrollTop=wrap.scrollHeight;
 }
+function otherChatParticipant(){
+ if(!activeConversation||activeConversation.conversation_type!=="buyer_seller")return null;
+ return activeConversation.buyer_id===user.id?activeConversation.seller_id:activeConversation.buyer_id;
+}
+let currentChatBlocks=[];
+async function refreshChatSafety(){
+ const actions=$("chatSafetyActions"),panel=$("chatSafetyReportPanel"),status=$("chatSafetyStatus");
+ if(!actions||!activeConversation||activeConversation.conversation_type!=="buyer_seller"){
+  actions?.classList.add("hidden");panel?.classList.add("hidden");if(status)status.textContent="";return;
+ }
+ actions.classList.remove("hidden");
+ const other=otherChatParticipant();
+ const {data,error}=await db.from("noble_user_blocks").select("blocker_id,blocked_user_id")
+  .or("blocker_id.eq."+user.id+",blocked_user_id.eq."+user.id);
+ if(error){currentChatBlocks=[];status.textContent="Chat safety status could not be checked. Please refresh before continuing.";return;}
+ currentChatBlocks=data||[];
+ const blockedByMe=currentChatBlocks.some(b=>b.blocker_id===user.id&&b.blocked_user_id===other);
+ const blockedByThem=currentChatBlocks.some(b=>b.blocker_id===other&&b.blocked_user_id===user.id);
+ $("chatBlockButton").textContent=blockedByMe?"Unblock user":"Block user";
+ const blocked=blockedByMe||blockedByThem;
+ $("chatCompose").classList.toggle("hidden",activeConversation.status==="closed"||blocked);
+ status.textContent=blockedByMe?"You blocked this participant. Unblock them to send another message.":blockedByThem?"This participant has blocked this account. Messaging is unavailable.":"Use Report conversation to alert Noble to suspicious or abusive behaviour.";
+ panel.classList.add("hidden");
+}
+async function toggleChatBlock(){
+ const other=otherChatParticipant();if(!other)return;
+ const existing=currentChatBlocks.find(b=>b.blocker_id===user.id&&b.blocked_user_id===other);
+ const button=$("chatBlockButton");button.disabled=true;
+ try{
+  if(existing){
+   const {error}=await db.from("noble_user_blocks").delete().eq("blocker_id",user.id).eq("blocked_user_id",other);
+   if(error)throw error;
+   note("chatSafetyStatus","You have unblocked this participant.");
+  }else{
+   const {error}=await db.from("noble_user_blocks").insert({blocker_id:user.id,blocked_user_id:other,reason:"Blocked from Noble Marketplace conversation"});
+   if(error)throw error;
+   note("chatSafetyStatus","This participant is blocked. New messages and new conversations between these accounts are prevented.");
+  }
+  await refreshChatSafety();
+ }catch(error){note("chatSafetyStatus",error.message||"We couldn't update the block setting.",true);}
+ finally{button.disabled=false;}
+}
+async function submitChatReport(event){
+ event.preventDefault();const other=otherChatParticipant();if(!other||!activeConversation)return;
+ const reason=$("chatSafetyReason").value,details=$("chatSafetyDetails").value.trim();
+ if(!reason||details.length<10){note("chatSafetyReportMessage","Choose a reason and provide at least 10 characters of detail.",true);return;}
+ const button=$("chatSafetyReportForm").querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const {error}=await db.from("noble_conversation_reports").insert({
+   conversation_id:activeConversation.id,reporter_id:user.id,reported_user_id:other,reason,details
+  });
+  if(error)throw error;
+  note("chatSafetyReportMessage","Your report has been sent to Noble for review.");
+  $("chatSafetyDetails").value="";
+  $("chatSafetyReportPanel").classList.add("hidden");
+ }catch(error){note("chatSafetyReportMessage",error.message||"We couldn't submit your report.",true);}
+ finally{button.disabled=false;}
+}
 async function openConversation(id){
  const conversation=conversations.find(c=>c.id===id);
  if(!conversation)return;
  activeConversation=conversation;cleanupChannel();
+ await refreshChatSafety();
  $("chatRoomTitle").textContent=titleFor(conversation);
  $("chatRoomSubtitle").textContent=(conversation.conversation_type==="support"?"Noble Customer Support":"Private buyer–seller conversation")+" · "+escapeName(conversation.status);
  $("chatCompose").classList.toggle("hidden",conversation.status==="closed");
@@ -212,6 +271,10 @@ async function start(){
  $("chatCompose").addEventListener("submit",sendMessage);
  $("nobleBotForm")?.addEventListener("submit",askNobleBot);
  $("enablePushButton")?.addEventListener("click",enablePushNotifications);
+ $("chatBlockButton")?.addEventListener("click",toggleChatBlock);
+ $("chatReportButton")?.addEventListener("click",()=>$("chatSafetyReportPanel")?.classList.remove("hidden"));
+ $("chatSafetyReportCancel")?.addEventListener("click",()=>$("chatSafetyReportPanel")?.classList.add("hidden"));
+ $("chatSafetyReportForm")?.addEventListener("submit",submitChatReport);
  $("chatSignOut").addEventListener("click",async()=>{cleanupChannel();await db.auth.signOut();user=null;activeConversation=null;showApp();});
  if(user){await configurePushNotifications();await loadConversations();await openProductConversation();const wanted=params.get("conversation");if(wanted)await openConversation(wanted);}
  db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;activeConversation=null;cleanupChannel();showApp();}else if(event==="SIGNED_IN"&&session?.user){user=session.user;showApp();await configurePushNotifications();await loadConversations();}});
