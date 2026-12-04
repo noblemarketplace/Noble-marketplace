@@ -195,11 +195,11 @@ async function openConversation(id){
  const conversation=conversations.find(c=>c.id===id);
  if(!conversation)return;
  activeConversation=conversation;cleanupChannel();
- await refreshChatSafety();
  $("chatRoomTitle").textContent=titleFor(conversation);
  $("chatRoomSubtitle").textContent=(conversation.conversation_type==="support"?"Noble Customer Support":"Private buyer–seller conversation")+" · "+escapeName(conversation.status);
  $("chatCompose").classList.toggle("hidden",conversation.status==="closed");
  $("nobleBotPanel")?.classList.toggle("hidden",conversation.status==="closed");
+ await refreshChatSafety();
  await renderMessages();await loadConversations();
  channel=db.channel("noble-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"noble_messages",filter:"conversation_id=eq."+id},async payload=>{
   if(payload.new?.sender_id!==user.id)await renderMessages();
