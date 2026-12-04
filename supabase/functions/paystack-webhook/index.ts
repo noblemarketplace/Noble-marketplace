@@ -153,5 +153,19 @@ Deno.serve(async (req: Request) => {
     return respond({ error: "Verified payment confirmation failed. Paystack should retry." }, 500);
   }
 
+  const { data: finalOrder, error: finalOrderError } = await admin
+    .from("orders")
+    .select("status,payment_status")
+    .eq("id", transaction.order_id)
+    .maybeSingle();
+  if (finalOrderError || !finalOrder) {
+    console.error("Could not confirm final Noble order state after Paystack verification:", finalOrderError);
+    return respond({ error: "Order state confirmation failed. Paystack should retry." }, 500);
+  }
+  if (finalOrder.status === "cancelled" || finalOrder.status === "refunded") {
+    console.error("Verified Paystack payment requires manual refund/reconciliation for a closed order:", reference);
+    return respond({ received: true, needs_review: true, reason: "order_closed" });
+  }
+
   return respond({ received: true, confirmed: true });
 });
