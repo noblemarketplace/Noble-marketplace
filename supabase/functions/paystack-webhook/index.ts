@@ -24,7 +24,10 @@ Deno.serve(async (req: Request) => {
     if (!(await verifyPaystackSignature(
       req.headers,
       rawBody,
-      Deno.env.get("PAYSTACK_WEBHOOK_SECRET"),
+      [
+        Deno.env.get("PAYSTACK_WEBHOOK_SECRET"),
+        Deno.env.get("PAYSTACK_WEBHOOK_SECRET_PREVIOUS"),
+      ].filter((secret): secret is string => Boolean(secret)),
       Deno.env.get("PAYSTACK_SECRET_KEY"),
     ))) {
       return respond({ error: "Invalid Paystack webhook signature." }, 401);
