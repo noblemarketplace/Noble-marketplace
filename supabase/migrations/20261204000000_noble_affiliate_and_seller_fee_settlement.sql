@@ -1392,3 +1392,6 @@ grant execute on function public.complete_affiliate_payout(uuid,text,text,text) 
 
 revoke all on function public.refresh_affiliate_earnings_for_order(uuid) from public, anon, authenticated;
 grant execute on function public.refresh_affiliate_earnings_for_order(uuid) to service_role;
+
+revoke all on function public.require_seller_fee_terms_before_payout() from public, anon, authenticated;
+grant execute on function public.require_seller_fee_terms_before_payout() to service_role;
