@@ -145,7 +145,28 @@ Deno.serve(async (req: Request) => {
       await admin.from("payment_transactions").update({ status: "failed" }).eq("id", transaction.id);
       return respond({ error: "We couldn't save your secure payment link. Please try again." }, 500);
     }
-    await admin.from("orders").update({ payment_method: "paystack", payment_reference: reference, payment_status: "processing", updated_at: new Date().toISOString() }).eq("id", order.id).eq("buyer_id", user.id);
+    const { data: processingOrder, error: processingError } = await admin.from("orders")
+      .update({
+        payment_method: "paystack",
+        payment_reference: reference,
+        payment_status: "processing",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("buyer_id", user.id)
+      .eq("status", "pending")
+      .eq("payment_status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (processingError || !processingOrder) {
+      await admin.from("payment_transactions")
+        .update({ status: "failed" })
+        .eq("id", transaction.id)
+        .eq("status", "pending");
+      return respond({
+        error: "This order changed before payment could start. No payment link was issued. Please refresh your orders and try again."
+      }, 409);
+    }
     return respond({ success: true, authorization_url: result.data.authorization_url, reference });
   } catch (error) { return errorResponse(error); }
 });
