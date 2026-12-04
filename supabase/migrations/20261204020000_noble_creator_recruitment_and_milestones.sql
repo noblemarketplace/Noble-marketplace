@@ -77,7 +77,8 @@ create table if not exists public.affiliate_payout_details (
   swift_bic text,
   updated_at timestamptz not null default now(),
   check (currency <> 'USD' or nullif(pg_catalog.btrim(routing_code),'') is not null or nullif(pg_catalog.btrim(swift_bic),'') is not null),
-  check (swift_bic is null or swift_bic ~* '^[A-Z0-9]{8}([A-Z0-9]{3})?
+  check (swift_bic is null or length(pg_catalog.btrim(swift_bic)) in (8,11)),
+  check (routing_code is null or length(pg_catalog.btrim(routing_code)) <= 64)
 );
 alter table public.affiliate_payout_details enable row level security;
 drop policy if exists "Affiliates view own payout details" on public.affiliate_payout_details;
