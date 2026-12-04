@@ -105,6 +105,10 @@ create index if not exists noble_buyer_reports_order_status_idx
   on public.buyer_reports (order_id, status);
 create index if not exists noble_order_items_order_idx
   on public.order_items (order_id);
+-- Prevent concurrent requests from opening multiple unpaid Paystack sessions for one order.
+create unique index if not exists noble_one_pending_paystack_attempt_per_order_uidx
+  on public.payment_transactions (order_id)
+  where provider = 'paystack' and status = 'pending';
 create index if not exists affiliate_payout_requests_affiliate_status_idx
   on public.affiliate_payout_requests (affiliate_id, status, created_at desc);
 
