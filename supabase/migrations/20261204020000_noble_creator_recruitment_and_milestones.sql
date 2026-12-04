@@ -649,3 +649,16 @@ grant execute on function public.noble_enforce_first_paid_order_affiliate() to s
 
 revoke all on function public.refresh_affiliate_earnings_for_order(uuid) from public, anon, authenticated;
 grant execute on function public.refresh_affiliate_earnings_for_order(uuid) to service_role;
+
+
+-- Preserve compatibility with the earlier NGN-only payout button/API.
+create or replace function public.request_affiliate_payout()
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select public.request_affiliate_payout('NGN');
+$function$;
+revoke all on function public.request_affiliate_payout() from public, anon;
+grant execute on function public.request_affiliate_payout() to authenticated;
