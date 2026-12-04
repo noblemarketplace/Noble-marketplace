@@ -903,7 +903,7 @@
     openAuth("signup");
   });
 
-  $("productGrid").addEventListener("click",event=>{const button=event.target.closest("[data-quick-add]");if(!button)return;event.preventDefault();event.stopPropagation();const product=window.NobleProductCache?.get(button.dataset.quickAdd);if(!product||!window.NobleCart?.add){showToast("Please open the product page to add this item.");return;}showToast(window.NobleCart.add(product).message);});
+  $("productGrid")?.addEventListener("click",event=>{const button=event.target.closest("[data-quick-add]");if(!button)return;event.preventDefault();event.stopPropagation();const product=window.NobleProductCache?.get(button.dataset.quickAdd);if(!product||!window.NobleCart?.add){showToast("Please open the product page to add this item.");return;}showToast(window.NobleCart.add(product).message);});
   ["searchInput", "conditionFilter", "minPriceFilter", "maxPriceFilter", "sortFilter"].forEach((id) => {
     $(id).addEventListener(id === "searchInput" ? "input" : "change", loadProducts);
   });
