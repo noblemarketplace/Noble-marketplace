@@ -1087,3 +1087,11 @@
   window.addEventListener("noble:currencychange", loadProducts);
   loadProducts();
 })();
+
+
+// Seller Centre navigation: keep all seller tools inside one workspace.
+document.addEventListener("click", event => {
+  const link = event.target.closest("[data-seller-nav]");
+  if (!link) return;
+  document.querySelectorAll("[data-seller-nav]").forEach(item => item.classList.toggle("active", item === link));
+});
