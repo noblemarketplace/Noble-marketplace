@@ -264,6 +264,10 @@ jobs:
               ("Seller agreement cannot be directly inserted by browser roles", affiliate_sql, "revoke insert, update, delete on table public.seller_fee_agreements from anon, authenticated"),
               ("Seller agreement acceptance goes through validated RPC", affiliate_sql, "create or replace function public.accept_seller_fee_terms"),
               ("Seller agreement RPC rejects null or outdated terms", affiliate_sql, "p_terms_version is distinct from '2026-12-04-v1'"),
+              ("Creator recruitment UI does not deduct seller Paystack fee", Path("affiliate.html").read_text(encoding="utf-8"), "Paystack processing fees are allocated to seller proceeds separately"),
+              ("Creator recruitment terms match Noble commission formula", Path("affiliate-terms.html").read_text(encoding="utf-8"), "Seller payment-processing fees are deducted separately from seller proceeds"),
+              ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
+
 
 
 
