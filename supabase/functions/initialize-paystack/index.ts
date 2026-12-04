@@ -28,9 +28,14 @@ function errorResponse(error: unknown) {
   if (code === "SUPABASE_NOT_CONFIGURED") return respond({ error: "Payment service is not fully configured yet. Your order has not been charged." }, 503);
   return respond({ error: "We couldn't process this payment request. Please try again." }, 500);
 }
-Deno.serve(async (req: Request) => {
+const allowedOrigins = new Set([
+  "https://noblemarketplace.github.io",
+  "https://noble-marketplace-preview-git-feature-8f1b6f-noble-marketplace.vercel.app",
+  "https://noble-marketplace-preview.vercel.app",
+]);
+const handler = async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
-  if (origin && origin !== "https://noblemarketplace.github.io") return respond({ error: "Origin not allowed." }, 403);
+  if (origin && !allowedOrigins.has(origin)) return respond({ error: "Origin not allowed." }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
   try {
@@ -243,4 +248,15 @@ Deno.serve(async (req: Request) => {
     }
     return respond({ success: true, authorization_url: result.data.authorization_url, reference });
   } catch (error) { return errorResponse(error); }
+};
+Deno.serve(async (req: Request) => {
+  const response = await handler(req);
+  const origin = req.headers.get("Origin") ?? "";
+  const headers = new Headers(response.headers);
+  if (allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 });
