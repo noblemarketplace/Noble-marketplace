@@ -194,6 +194,12 @@ jobs:
 
               ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("One pending Paystack attempt per order", affiliate_sql, "noble_one_pending_paystack_attempt_per_order_uidx"),
+              ("Inventory reservation flag", affiliate_sql, "add column if not exists inventory_reserved boolean not null default false"),
+              ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
+              ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
+              ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
+              ("Payment confirmation converts reservation to sold stock", affiliate_sql, "inventory_reserved = false"),
+
               ("Paystack duplicate-attempt recovery", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "racedTx"),
 
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
