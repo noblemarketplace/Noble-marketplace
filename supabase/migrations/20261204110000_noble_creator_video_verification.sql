@@ -11,7 +11,7 @@ create table if not exists public.affiliate_creator_video_submissions (
   reviewed_by uuid references auth.users(id),
   submitted_at timestamptz not null default now(),
   reviewed_at timestamptz,
-  reward_percent numeric(5,2) not null default 0 check (reward_percent in (25,100))
+  reward_percent numeric(5,2) not null default 0 check (reward_percent in (0,25,100))
 );
 create index if not exists affiliate_creator_video_submissions_owner_idx
   on public.affiliate_creator_video_submissions(affiliate_id, submitted_at desc);
