@@ -114,12 +114,17 @@ Deno.serve(async (req: Request) => {
       p_affiliate_click_token: tokenUuid,
     });
     if (incentiveError) {
+      // Never let checkout collect payment for an order when its promised first-order
+      // discount or referral attribution could not be calculated.
+      await admin.rpc("buyer_cancel_unpaid_order", {
+        p_order_id: data.order_id,
+        p_reason: "NobleRewards could not be applied before payment.",
+      });
       return respond({
-        success: true,
-        order: data,
-        incentives_applied: false,
-        incentive_warning: "Your order was created, but NobleRewards could not be applied. Please contact Noble support before paying.",
-      }, 201);
+        success: false,
+        error: "NobleRewards could not be applied, so payment has not been started. Please try again or contact Noble support.",
+        order_id: data.order_id,
+      }, 409);
     }
     const { data: updatedOrder } = await admin.from("orders")
       .select("id,total_ngn,subtotal_ngn,first_purchase_discount_ngn")
