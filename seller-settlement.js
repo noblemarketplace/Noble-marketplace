@@ -62,5 +62,29 @@ $("sellerBankForm").addEventListener("submit",async e=>{
 $("settlementSignInButton").onclick=async()=>{const{data,error}=await db.auth.signInWithPassword({email:$("settlementEmail").value.trim(),password:$("settlementPassword").value});if(error)return msg(error.message,true);user=data.user;await load();};
 $("settlementAcceptButton").onclick=async()=>{if(!$("settlementAcceptCheck").checked)return $("settlementAcceptMessage").textContent="Please confirm that you have read the policy.";const{error}=await db.rpc("accept_seller_fee_terms",{p_terms_version:"2026-12-04-v2"});if(error){$("settlementAcceptMessage").textContent=error.message;return;}await load();};
 $("sellerEmergencyFreezeButton").addEventListener("click",async()=>{const button=$("sellerEmergencyFreezeButton");if(!confirm("Freeze all seller payouts now? Noble support must review and release the freeze. This will not close your shop."))return;button.disabled=true;button.textContent="Freezing payouts…";try{const{data,error}=await db.functions.invoke("seller-security",{body:{action:"emergency-freeze"}});if(error)throw error;if(data?.error)throw new Error(data.error);$("sellerSecurityMessage").textContent=data?.warning||"Payouts are frozen and your active sessions have been signed out. Contact Noble support for a security review.";button.textContent="Payouts frozen";}catch(e){$("sellerSecurityMessage").textContent=e.message||"Could not freeze payouts. Please contact Noble support immediately.";}finally{button.disabled=false;}});
-if(!db)msg("Marketplace connection unavailable.",true);else db.auth.getSession().then(async({data})=>{user=data.session?.user||null;show("settlementSignIn",!user);if(user)await load();});
+window.NobleLoadSellerSettlement = load;
+
+if (!db) {
+ msg("Marketplace connection unavailable.",true);
+} else {
+ db.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_IN"&&session?.user){
+   user=session.user;
+   window.setTimeout(()=>{
+    if(!$("sellerModal")?.classList.contains("hidden")) load();
+   },0);
+  }
+  if(event==="SIGNED_OUT"){
+   user=null;
+   show("settlementDashboard",false);
+   show("settlementSignIn",true);
+  }
+ });
+ db.auth.getSession().then(async({data,error})=>{
+  if(error){msg(error.message||"Could not restore your seller session.",true);return;}
+  user=data.session?.user||null;
+  show("settlementSignIn",!user);
+  if(user)await load();
+ });
+}
 })();
