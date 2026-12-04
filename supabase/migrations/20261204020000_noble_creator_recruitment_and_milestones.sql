@@ -511,8 +511,11 @@ begin
     update public.affiliate_earnings set status = 'paid', paid_at = now()
       where payout_request_id = p_request_id and status = 'requested';
   elsif p_status = 'rejected' then
-    update public.affiliate_earnings set status = 'available', payout_request_id = null
-      where payout_request_id = p_request_id and status = 'requested';
+    update public.affiliate_earnings
+      set status = case when status = 'requested' then 'available' else status end,
+          payout_request_id = null
+      where payout_request_id = p_request_id
+        and status in ('requested','pending','available','void');
   end if;
   return true;
 end;
@@ -584,7 +587,14 @@ begin
             amount_ngn = case when order_id = p_order_id and v_void then 0 else amount_ngn end,
             amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end,
             available_at = case when order_id = p_order_id then null else available_at end,
-            payout_request_id = null
+            payout_request_id = case
+              when exists (
+                select 1 from public.affiliate_payout_requests apr
+                where apr.id = public.affiliate_earnings.payout_request_id
+                  and apr.status = 'processing'
+              ) then public.affiliate_earnings.payout_request_id
+              else null
+            end
       where payout_request_id = any(v_batch_ids)
         and status = 'requested';
     end if;
