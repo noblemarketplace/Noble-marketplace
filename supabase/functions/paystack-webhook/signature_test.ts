@@ -39,17 +39,34 @@ Deno.test("accepts a valid timestamped Paystack signing-secret signature", async
   }
 });
 
-Deno.test("accepts a matching signature during signing-secret rotation", async () => {
+Deno.test("accepts both signing secrets during a real secret rotation", async () => {
   const now = 1760000000;
-  const secret = "whsec_rotated_test_secret";
+  const oldSecret = "whsec_previous_test_secret";
+  const newSecret = "whsec_current_test_secret";
   const body = encoder.encode('{"event":"charge.success"}');
   const timestamp = String(now);
-  const signature = await sign(secret, joinBytes(encoder.encode(timestamp + "."), body));
+  const signedBody = joinBytes(encoder.encode(timestamp + "."), body);
+  const oldSignature = await sign(oldSecret, signedBody);
+  const newSignature = await sign(newSecret, signedBody);
   const headers = new Headers({
-    "Paystack-Signature": `t=${timestamp},v1=whk_old:${"0".repeat(128)},v1=whk_new:${signature}`,
+    "Paystack-Signature": `t=${timestamp},v1=whk_old:${oldSignature},v1=whk_new:${newSignature}`,
   });
-  if (!(await verifyPaystackSignature(headers, body, secret, null, now))) {
-    throw new Error("Rotated signing-secret signature was rejected");
+  if (!(await verifyPaystackSignature(headers, body, [oldSecret, newSecret], null, now))) {
+    throw new Error("A valid signature from the overlapping rotation secrets was rejected");
+  }
+});
+
+Deno.test("accepts the matching current secret among multiple v1 signatures", async () => {
+  const now = 1760000000;
+  const currentSecret = "whsec_current_test_secret";
+  const body = encoder.encode('{"event":"charge.success"}');
+  const timestamp = String(now);
+  const signature = await sign(currentSecret, joinBytes(encoder.encode(timestamp + "."), body));
+  const headers = new Headers({
+    "Paystack-Signature": `t=${timestamp},v1=whk_previous:${"0".repeat(128)},v1=whk_current:${signature}`,
+  });
+  if (!(await verifyPaystackSignature(headers, body, currentSecret, null, now))) {
+    throw new Error("Matching current v1 signature was rejected");
   }
 });
 
@@ -76,7 +93,7 @@ Deno.test("rejects a tampered raw body", async () => {
   }
 });
 
-Deno.test("supports the legacy X-Paystack-Signature header", async () => {
+Deno.test("supports the legacy X-Paystack-Signature header when no new header exists", async () => {
   const secret = "sk_test_noble_legacy";
   const body = encoder.encode('{"event":"charge.success"}');
   const signature = await sign(secret, body);
@@ -86,7 +103,7 @@ Deno.test("supports the legacy X-Paystack-Signature header", async () => {
   }
 });
 
-Deno.test("does not fall back to legacy signature when new signature mode is active but invalid", async () => {
+Deno.test("does not fall back to legacy when a present new header is invalid", async () => {
   const now = 1760000000;
   const webhookSecret = "whsec_test_noble_marketplace";
   const legacySecret = "sk_test_noble_legacy";
@@ -98,5 +115,18 @@ Deno.test("does not fall back to legacy signature when new signature mode is act
   });
   if (await verifyPaystackSignature(headers, body, webhookSecret, legacySecret, now)) {
     throw new Error("Invalid active signing-secret header incorrectly fell back to legacy");
+  }
+});
+
+Deno.test("does not accept legacy when the new header is present but no signing secret is configured", async () => {
+  const legacySecret = "sk_test_noble_legacy";
+  const body = encoder.encode('{"event":"charge.success"}');
+  const legacy = await sign(legacySecret, body);
+  const headers = new Headers({
+    "Paystack-Signature": "t=1760000000,v1=whk_test:" + "0".repeat(128),
+    "x-paystack-signature": legacy,
+  });
+  if (await verifyPaystackSignature(headers, body, null, legacySecret, 1760000000)) {
+    throw new Error("Legacy signature was accepted despite a present new-format header");
   }
 });
