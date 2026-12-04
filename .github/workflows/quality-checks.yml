@@ -150,6 +150,14 @@ jobs:
               raise SystemExit("FAIL: Affiliate or chat safety migration is missing.")
           affiliate_sql = affiliate_migration.read_text(encoding="utf-8")
           chat_sql = chat_migration.read_text(encoding="utf-8")
+          late_payment_migration = Path("supabase/migrations/20261204060000_noble_late_payment_reconciliation.sql")
+          if not late_payment_migration.is_file():
+              raise SystemExit("FAIL: Late Paystack payment reconciliation migration is missing.")
+          late_payment_sql = late_payment_migration.read_text(encoding="utf-8")
+          if "set status = 'failed', updated_at = now()" in affiliate_sql.lower():
+              raise SystemExit("FAIL: Order cancellation must not update a nonexistent payment_transactions.updated_at column.")
+          if "set status = 'failed'\n    where order_id = new.id" not in affiliate_sql:
+              raise SystemExit("FAIL: Order cancellation must fail pending Paystack attempts without touching a nonexistent timestamp.")
           if "create or replace function public.noble_chat_participants" not in chat_sql.lower():
               raise SystemExit("FAIL: Chat RLS participant helper is missing.")
           if "public.noble_chat_participants(" not in chat_sql:
@@ -329,6 +337,10 @@ jobs:
               ("Paystack webhook verifies server-side transaction", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "/transaction/verify/"),
               ("Paystack webhook confirms order idempotently", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "confirm_paystack_payment_with_fee"),
               ("Late Paystack success never reopens cancelled orders", affiliate_sql, "status = 'awaiting_verification'"),
+              ("Late Paystack payment reconciliation is admin-only", late_payment_sql, "public.admin_reconcile_late_paystack_payment"),
+              ("Late Paystack reconciliation requires completed refund reference", late_payment_sql, "A completed refund reference is required."),
+              ("Late payment queue appears in Noble Admin", admin_html, "paymentReviewList"),
+              ("Admin records completed late-payment refund reference", admin_html, "admin_reconcile_late_paystack_payment"),
               ("Late Paystack success is flagged for manual review in webhook", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
               ("Buyer verification does not report closed-order payment as paid", Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8"), "paid: false"),
               ("Payment recheck detects closed-order late success", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
