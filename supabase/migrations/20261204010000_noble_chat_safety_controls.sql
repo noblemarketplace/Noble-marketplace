@@ -36,9 +36,14 @@ create index if not exists noble_conversation_reports_conversation_idx
 alter table public.noble_user_blocks enable row level security;
 alter table public.noble_conversation_reports enable row level security;
 
+-- Keep internal SECURITY DEFINER helpers outside the exposed public API schema.
+create schema if not exists noble_internal authorization postgres;
+revoke all on schema noble_internal from public, anon;
+grant usage on schema noble_internal to authenticated;
+
 -- Security-definer participant lookup avoids recursive RLS when report/block
 -- policies need to inspect the conversation they are protecting.
-create or replace function public.noble_chat_participants(
+create or replace function noble_internal.noble_chat_participants(
   p_conversation_id uuid,
   p_user_id uuid,
   p_other_user_id uuid
@@ -64,8 +69,9 @@ as $function$
     );
 $function$;
 
-revoke all on function public.noble_chat_participants(uuid,uuid,uuid) from public, anon, authenticated;
-grant execute on function public.noble_chat_participants(uuid,uuid,uuid) to authenticated;
+revoke all on function noble_internal.noble_chat_participants(uuid,uuid,uuid) from public, anon, authenticated;
+grant execute on function noble_internal.noble_chat_participants(uuid,uuid,uuid) to authenticated;
+drop function if exists public.noble_chat_participants(uuid,uuid,uuid);
 
 
 drop policy if exists "Participants can see blocks involving themselves" on public.noble_user_blocks;
@@ -79,7 +85,7 @@ create policy "Users can block participants they have chatted with"
   with check (
     blocker_id = (select auth.uid())
     and blocked_user_id <> (select auth.uid())
-    and public.noble_chat_participants(
+    and noble_internal.noble_chat_participants(
       null,
       blocker_id,
       blocked_user_id
