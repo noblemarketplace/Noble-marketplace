@@ -857,8 +857,7 @@ begin
   from public.order_items oi
   where ae.order_item_id = oi.id
     and ae.order_id = v_order.id
-    and (oi.commission_amount_ngn - oi.buyer_discount_ngn
-         - oi.seller_processing_fee_ngn - ae.amount_ngn) < 0;
+    and (oi.commission_amount_ngn - oi.buyer_discount_ngn - ae.amount_ngn) < 0;
 
   return true;
 end;
