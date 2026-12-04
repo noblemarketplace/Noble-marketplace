@@ -75,9 +75,9 @@ jobs:
               re.IGNORECASE | re.DOTALL,
           )
           all_function_pattern = re.compile(
-              r"(CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b"
-              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
-              r"AS\\s+(\\$[A-Za-z0-9_]*\\$).*?\\2\\s*;)",
+              r"(CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"AS\s+(\$[A-Za-z0-9_]*\$).*?\2\s*;)",
               re.IGNORECASE | re.DOTALL,
           )
           for migration in migrations:
@@ -90,8 +90,8 @@ jobs:
               for function in functions:
                   parse_plpgsql(function.group(1))
               for function in all_functions:
-                  header = re.split(r"\\bAS\\b", function.group(1), maxsplit=1, flags=re.IGNORECASE)[0]
-                  if re.search(r"SECURITY\\s+DEFINER", header, re.IGNORECASE) and not re.search(r"SET\\s+search_path", header, re.IGNORECASE):
+                  header = re.split(r"\bAS\b", function.group(1), maxsplit=1, flags=re.IGNORECASE)[0]
+                  if re.search(r"SECURITY\s+DEFINER", header, re.IGNORECASE) and not re.search(r"SET\s+search_path", header, re.IGNORECASE):
                       raise SystemExit(f"FAIL: SECURITY DEFINER function has no fixed search_path in {migration}")
               print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
           PY
