@@ -860,11 +860,23 @@ begin
   end if;
   select * into v_order from public.orders
   where id = v_tx.order_id and buyer_id = v_tx.buyer_id for update;
-  if not found or v_order.status in ('cancelled','refunded') then
+  if not found then
     raise exception 'Order cannot be paid';
   end if;
 
   v_fee_ngn := round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2);
+
+  -- A late successful Paystack charge must never resurrect a cancelled order
+  -- or consume stock that has already been released. Record it for manual
+  -- refund/reconciliation and acknowledge the provider event idempotently.
+  if v_order.status in ('cancelled','refunded') then
+    update public.payment_transactions
+      set processing_fee_ngn = v_fee_ngn,
+          status = 'awaiting_verification',
+          verified_at = now()
+    where id = v_tx.id;
+    return true;
+  end if;
   select least(v_fee_ngn, coalesce(sum(greatest(seller_net_ngn, 0)),0))
     into v_fee_to_allocate
   from public.order_items where order_id = v_order.id;
