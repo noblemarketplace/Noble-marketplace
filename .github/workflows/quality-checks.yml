@@ -59,15 +59,28 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check pglast
           python - <<'PY'
+          import re
           from pathlib import Path
-          from pglast import parse_sql
+          from pglast import parse_plpgsql, parse_sql
 
           migrations = sorted(Path("supabase/migrations").glob("*.sql"))
           if not migrations:
               raise SystemExit("No Supabase migrations were found.")
+          function_pattern = re.compile(
+              r"(CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b"
+              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
+              r"LANGUAGE\\s+plpgsql\\b"
+              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
+              r"AS\\s+(\\$[A-Za-z0-9_]*\\$).*?\\2\\s*;)",
+              re.IGNORECASE | re.DOTALL,
+          )
           for migration in migrations:
-              parse_sql(migration.read_text(encoding="utf-8"))
-              print(f"SQL syntax OK: {migration}")
+              source = migration.read_text(encoding="utf-8")
+              parse_sql(source)
+              functions = list(function_pattern.finditer(source))
+              for function in functions:
+                  parse_plpgsql(function.group(1))
+              print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
           PY
 
       - name: Verify Noble homepage and advert
