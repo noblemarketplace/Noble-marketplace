@@ -78,3 +78,110 @@ jobs:
               print("PASS: Sponsored house advert label found.")
           print("PASS: CSS braces are balanced and responsive styles are present.")
           PY
+
+  marketplace-release-quality:
+    name: Buyer, seller and admin release checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in script.js vendor-registration.js seller-settlement.js; do
+            test -f "$file"
+            node --check "$file"
+            echo "PASS: $file syntax"
+          done
+
+      - name: Check admin inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          html = Path("admin.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>', html, re.I | re.S)
+          if not scripts:
+              raise SystemExit("FAIL: Admin inline scripts were not found.")
+          with tempfile.TemporaryDirectory() as directory:
+              for index, source in enumerate(scripts):
+                  path = Path(directory) / f"admin-{index}.js"
+                  path.write_text(source, encoding="utf-8")
+                  result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+                  if result.returncode:
+                      raise SystemExit(result.stderr or result.stdout)
+          print(f"PASS: {len(scripts)} admin inline script block(s) parse.")
+          PY
+
+      - name: Verify page assets and access safeguards
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.paths = []
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  for key in ("src", "href"):
+                      value = values.get(key, "")
+                      if not value or value.startswith(("#", "http://", "https://", "//", "data:", "mailto:", "tel:", "javascript:")):
+                          continue
+                      path = urlsplit(value).path.lstrip("/")
+                      if path:
+                          self.paths.append(path)
+
+          pages = ["index.html", "vendor-hub.html", "admin.html"]
+          for page in pages:
+              if not Path(page).is_file():
+                  raise SystemExit(f"FAIL: {page} is missing.")
+              parser = Assets()
+              parser.feed(Path(page).read_text(encoding="utf-8"))
+              missing = [path for path in parser.paths if not Path(path).is_file()]
+              if missing:
+                  raise SystemExit(f"FAIL: {page} references missing local assets: {', '.join(sorted(set(missing)))}")
+              print(f"PASS: {page} and its local assets.")
+
+          admin = Path("admin.html").read_text(encoding="utf-8")
+          if 'db.rpc("is_noble_admin")' not in admin or "async function verifyAdmin()" not in admin:
+              raise SystemExit("FAIL: Admin authorization gate is missing.")
+          registration = Path("vendor-registration.js").read_text(encoding="utf-8")
+          for marker in ('vendorCommissionAccept', 'accept_seller_fee_terms', '2026-12-04-v2'):
+              if marker not in registration:
+                  raise SystemExit(f"FAIL: Seller registration is missing required terms check: {marker}")
+          terms = Path("seller-settlement-terms.html")
+          if not terms.is_file() or "2026-12-04-V2" not in terms.read_text(encoding="utf-8"):
+              raise SystemExit("FAIL: Current seller terms page is missing.")
+          print("PASS: Admin role gate and seller terms acceptance are present.")
+          PY
+
+      - name: Verify live and preview Supabase routing
+        run: |
+          node <<'JS'
+          const fs = require("fs");
+          const vm = require("vm");
+          const source = fs.readFileSync("config.js", "utf8");
+          const cases = [
+            ["noble-marketplace-preview.vercel.app", "live"],
+            ["noble-marketplace-preview-noble-marketplace.vercel.app", "live"],
+            ["noble-marketplace-preview-git-main-noble-marketplace.vercel.app", "live"],
+            ["noblemarketplace.com.ng", "live"],
+            ["noble-marketplace-preview-git-release-32703b-noble-marketplace.vercel.app", "preview"],
+            ["noble-marketplace-preview-bxbooeg9v-noble-marketplace.vercel.app", "preview"]
+          ];
+          for (const [hostname, expected] of cases) {
+            const window = { location: { hostname } };
+            vm.runInNewContext(source, { window, Set });
+            const actual = window.NOBLE_SUPABASE_URL.includes("srsbuwgumvvdxpvnwhbx") ? "preview" : "live";
+            if (actual !== expected) throw new Error(`${hostname}: expected ${expected}, received ${actual}`);
+            console.log(`PASS: ${hostname} uses ${actual} Supabase.`);
+          }
+          JS
