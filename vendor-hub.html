@@ -444,6 +444,15 @@
             </div>
           </div>
 
+          <div class="form-two-columns seller-deal-fields">
+            <label for="productComparePrice">Regular price before discount (optional, ₦)
+              <input id="productComparePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="Only if offering a genuine discount">
+            </label>
+            <label for="productDealEnds">Offer end date and time (required for a deal)
+              <input id="productDealEnds" type="datetime-local">
+            </label>
+          </div>
+          <p class="fine-print">Enter a genuine temporary offer. The Price above is what customers pay. Noble calculates the saving from the regular price you provide.</p>
           <label for="productImage">Product photo (JPG, PNG or WebP; max 5 MB)</label>
           <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
 
