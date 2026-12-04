@@ -4,10 +4,17 @@
 // These are browser-safe publishable keys only; never put service_role/secret keys here.
 
 const nobleHost = window.location.hostname;
+// Keep stable project aliases on LIVE. Only deployment/branch preview aliases
+// use the isolated preview database.
+const nobleProductionAliases = new Set([
+  "noble-marketplace-preview.vercel.app",
+  "noble-marketplace-preview-noble-marketplace.vercel.app",
+  "noble-marketplace-preview-git-main-noble-marketplace.vercel.app"
+]);
 const isNoblePreview =
-  nobleHost === "noble-marketplace-preview.vercel.app" ||
-  (nobleHost.startsWith("noble-marketplace-preview-") &&
-    nobleHost.endsWith(".vercel.app"));
+  nobleHost.startsWith("noble-marketplace-preview-") &&
+  nobleHost.endsWith(".vercel.app") &&
+  !nobleProductionAliases.has(nobleHost);
 
 if (isNoblePreview) {
   // TEST Supabase — isolated preview environment.
