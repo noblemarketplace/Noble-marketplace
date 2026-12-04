@@ -30,3 +30,22 @@
 .vendor-hub-page #sellerModal .seller-exit-button:hover{background:#eff4ff}
 @media(max-width:900px){.vendor-hub-page #sellerModal .seller-shell{grid-template-columns:215px minmax(0,1fr)}}
 @media(max-width:720px){.vendor-hub-page #sellerModal .seller-shell{display:block}.vendor-hub-page #sellerModal .seller-sidebar{position:fixed;z-index:10030;left:-260px;top:0;width:250px;transition:left .2s}.vendor-hub-page.seller-menu-open #sellerModal .seller-sidebar{left:0}.vendor-hub-page #sellerModal .seller-topbar{height:62px;padding:0 16px}.vendor-hub-page #sellerModal .topbar-right{gap:12px}.vendor-hub-page #sellerModal .seller-profile{padding-left:12px}.vendor-hub-page #sellerModal .seller-profile strong{font-size:11px}.vendor-hub-page #sellerModal .profile-avatar{width:34px;height:34px}.vendor-hub-page #sellerModal .notification-icon{display:none}}
+
+/* Seller analytics overview inspired by the supplied dashboard reference */
+.vendor-hub-page #sellerModal .seller-dashboard-overview{display:grid;gap:18px;margin:18px 0 24px}
+.vendor-hub-page #sellerModal .seller-dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.vendor-hub-page #sellerModal .seller-metric-card,.vendor-hub-page #sellerModal .seller-insight-card{background:#fff;border:1px solid #e4e8f1;border-radius:13px;padding:20px;box-shadow:0 5px 18px rgba(24,34,58,.045);min-width:0}
+.vendor-hub-page #sellerModal .seller-metric-card span,.vendor-hub-page #sellerModal .seller-metric-card small{display:block;color:#68738d;font-size:12px}
+.vendor-hub-page #sellerModal .seller-metric-card strong{display:block;color:#151d34;font-size:clamp(20px,2vw,27px);font-weight:800;margin:9px 0 7px;overflow-wrap:anywhere}
+.vendor-hub-page #sellerModal .seller-metric-card small{font-size:10px}
+.vendor-hub-page #sellerModal .seller-insight-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.vendor-hub-page #sellerModal .seller-insight-heading h2{font-size:18px;margin:0;color:#18223a}
+.vendor-hub-page #sellerModal .seller-insight-heading p{font-size:12px;color:#68738d;margin:6px 0 0}
+.vendor-hub-page #sellerModal .seller-insight-heading>span{font-weight:800;color:#18223a;font-size:18px}
+.vendor-hub-page #sellerModal .seller-sales-chart{height:220px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;padding:20px 5px 0;overflow:hidden}
+.vendor-hub-page #sellerModal .seller-sales-column{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:8px;min-width:0}
+.vendor-hub-page #sellerModal .seller-sales-column strong{font-size:9px;color:#68738d;font-weight:600;white-space:nowrap}
+.vendor-hub-page #sellerModal .seller-sales-bar{display:block;width:min(42px,70%);min-height:4px;background:#24106b;border-radius:8px 8px 2px 2px;transition:height .25s}
+.vendor-hub-page #sellerModal .seller-sales-column small{font-size:10px;color:#68738d}
+@media(max-width:900px){.vendor-hub-page #sellerModal .seller-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.vendor-hub-page #sellerModal .seller-metric-card{padding:14px}.vendor-hub-page #sellerModal .seller-sales-chart{gap:5px;padding-left:0;padding-right:0}.vendor-hub-page #sellerModal .seller-sales-column strong{font-size:8px}.vendor-hub-page #sellerModal .seller-insight-heading>span{font-size:14px}}
