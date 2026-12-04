@@ -85,6 +85,33 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Re-check seller acceptance immediately before opening a new Paystack session.
+    // Existing successful/in-flight attempts above are handled first so a buyer who
+    // has already paid is never left without an order-confirmation attempt.
+    const { data: orderItems, error: itemCheckError } = await admin.from("order_items")
+      .select("seller_id")
+      .eq("order_id", order.id);
+    if (itemCheckError || !orderItems?.length) {
+      return respond({ error: "We couldn't verify the sellers for this order. Please try again." }, 500);
+    }
+    const sellerIds = [...new Set(orderItems.map((item: { seller_id: string | null }) => item.seller_id).filter((id): id is string => Boolean(id)))];
+    if (!sellerIds.length || sellerIds.length !== new Set(orderItems.map((item: { seller_id: string | null }) => item.seller_id)).size) {
+      return respond({ error: "This order contains a seller account that is not ready to receive payments. Please contact Noble support." }, 409);
+    }
+    const { data: acceptedAgreements, error: agreementError } = await admin.from("seller_fee_agreements")
+      .select("user_id")
+      .in("user_id", sellerIds)
+      .eq("terms_version", "2026-12-04-v1");
+    if (agreementError) {
+      return respond({ error: "We couldn't verify seller settlement acceptance. Please try again." }, 500);
+    }
+    const acceptedSellerIds = new Set((acceptedAgreements || []).map((agreement: { user_id: string }) => agreement.user_id));
+    if (sellerIds.some((sellerId) => !acceptedSellerIds.has(sellerId))) {
+      return respond({
+        error: "One or more sellers have not completed Noble's seller settlement agreement yet. No new payment has been started. Please remove the affected item or contact Noble support."
+      }, 409);
+    }
+
     const reference = "NOBLE-" + order.id.replaceAll("-", "") + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
     const { data: transaction, error: insertError } = await admin.from("payment_transactions").insert({
       order_id: order.id, buyer_id: user.id, provider: "paystack", provider_reference: reference,
