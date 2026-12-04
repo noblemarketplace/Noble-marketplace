@@ -215,14 +215,18 @@ begin
           updated_at = now()
     where id = p_order_id;
     with eligible as (
-      select oi.id, oi.unit_price_ngn * oi.quantity as line_total
+      select oi.id, oi.unit_price_ngn * oi.quantity as line_total,
+        sum(oi.unit_price_ngn * oi.quantity) over (order by oi.id rows unbounded preceding) as cumulative_total,
+        sum(oi.unit_price_ngn * oi.quantity) over () as total
       from public.order_items oi
       join public.products p on p.id = oi.product_id
       where oi.order_id = p_order_id
         and oi.commission_percent >= 4
         and p.category not in ('Cars & Trucks', 'Real Estate')
     ), shares as (
-      select id, round((line_total::numeric / nullif(v_eligible_subtotal,0)) * v_discount)::bigint as share
+      select id,
+        (floor(v_discount::numeric * cumulative_total / nullif(total,0))
+         - floor(v_discount::numeric * (cumulative_total - line_total) / nullif(total,0)))::bigint as share
       from eligible
     )
     update public.order_items oi
@@ -320,17 +324,13 @@ begin
   with item_base as (
     select id, seller_net_ngn,
            sum(seller_net_ngn) over () as total_net,
-           row_number() over (order by seller_net_ngn desc, id) as rn
+           sum(seller_net_ngn) over (order by id rows unbounded preceding) as cumulative_net
     from public.order_items
     where order_id = v_order.id and seller_net_ngn > 0
   ), shares as (
     select id,
-      least(seller_net_ngn,
-        floor(v_fee_to_allocate::numeric * seller_net_ngn / nullif(total_net,0))::bigint
-        + case when rn = 1 then
-          v_fee_to_allocate - sum(floor(v_fee_to_allocate::numeric * seller_net_ngn / nullif(total_net,0))::bigint) over ()
-          else 0 end
-      ) as fee_share
+      (floor(v_fee_to_allocate::numeric * cumulative_net / nullif(total_net,0))
+       - floor(v_fee_to_allocate::numeric * (cumulative_net - seller_net_ngn) / nullif(total_net,0)))::bigint as fee_share
     from item_base
   )
   update public.order_items oi
