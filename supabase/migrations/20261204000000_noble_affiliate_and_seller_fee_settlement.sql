@@ -1400,3 +1400,32 @@ grant execute on function public.require_seller_fee_terms_before_payout() to ser
 revoke all on function public.handle_affiliate_order_status() from public, anon, authenticated;
 revoke all on function public.handle_affiliate_refund_status() from public, anon, authenticated;
 revoke all on function public.handle_affiliate_buyer_report_status() from public, anon, authenticated;
+
+-- Enforce seller settlement acceptance at the database boundary as well as in
+-- the Vendor Hub and checkout Edge Functions. This prevents direct API inserts
+-- from bypassing the seller agreement requirement.
+create or replace function public.require_seller_fee_terms_before_product_listing()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if not exists (
+    select 1
+    from public.seller_fee_agreements
+    where user_id = new.seller_id
+      and terms_version = '2026-12-04-v1'
+  ) then
+    raise exception 'Accept the current Noble seller settlement terms before submitting a product listing.';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.require_seller_fee_terms_before_product_listing() from public, anon, authenticated;
+grant execute on function public.require_seller_fee_terms_before_product_listing() to service_role;
+drop trigger if exists noble_seller_fee_terms_before_product_listing on public.products;
+create trigger noble_seller_fee_terms_before_product_listing
+before insert on public.products
+for each row execute function public.require_seller_fee_terms_before_product_listing();
