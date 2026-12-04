@@ -77,11 +77,12 @@ jobs:
           if "const feedback=shipment.shipment_feedback||[]" not in orders_js:
               raise SystemExit("FAIL: Shipment feedback renderer is missing.")
           recommendations_js = Path("recommendations.js").read_text(encoding="utf-8")
+          storefront_js = Path("script.js").read_text(encoding="utf-8")
           feature_requirements = {
               "Camera and image search": (html, "buyerImageSearchButton"),
               "Real seller-listed deal shelf": (recommendations_js, "Clearance & Lightning Deals"),
-              "Product card ratings": (buyer_js, "product-rating"),
-              "Quick-add cart controls": (buyer_js, "[data-quick-add]"),
+              "Product card ratings": (storefront_js, "product-rating"),
+              "Quick-add cart controls": (storefront_js, "[data-quick-add]"),
               "Seller deal expiry": (Path("script.js").read_text(encoding="utf-8"), "deal_ends_at"),
           }
           for label, (source_text, marker) in feature_requirements.items():
