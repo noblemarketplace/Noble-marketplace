@@ -426,6 +426,18 @@
           <strong>Your seller account is approved</strong>
           <span>Add products below. Listings are sent for review before they become visible to customers.</span>
         </div>
+        <section class="seller-dashboard-overview" aria-label="Seller business insights">
+          <div class="seller-dashboard-metrics">
+            <article class="seller-metric-card"><span>Total Sales</span><strong id="sellerMetricRevenue">—</strong><small>Paid orders only</small></article>
+            <article class="seller-metric-card"><span>Total Transactions</span><strong id="sellerMetricOrders">—</strong><small>Orders containing your products</small></article>
+            <article class="seller-metric-card"><span>Products Listed</span><strong id="sellerMetricProducts">—</strong><small>Your submitted products</small></article>
+            <article class="seller-metric-card"><span>Pending Review</span><strong id="sellerMetricPending">—</strong><small>Awaiting listing review</small></article>
+          </div>
+          <section class="seller-insight-card">
+            <div class="seller-insight-heading"><div><h2>Sales Overview</h2><p>Paid sales from the last six months</p></div><span id="sellerSalesChartTotal">—</span></div>
+            <div id="sellerSalesChart" class="seller-sales-chart" role="img" aria-label="Monthly paid sales chart"><p>Loading sales insights…</p></div>
+          </section>
+        </section>
 
         <section class="seller-products-section seller-panel" aria-labelledby="sellerOrdersHeading" id="sellerOrdersSection">
           <h3 id="sellerOrdersHeading">Customer orders for your products</h3>
