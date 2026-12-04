@@ -582,6 +582,20 @@
 
     const user = sessionData.session.user;
     currentUser = user;
+    $("sellerWorkspaceName").textContent = user.user_metadata?.full_name || user.email || "Seller account";
+
+    const { data: sellerApplication } = await supabase
+      .from("seller_applications")
+      .select("full_name,business_name,phone,status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (sellerApplication) {
+      $("sellerWorkspaceName").textContent = sellerApplication.full_name || sellerApplication.business_name || $("sellerWorkspaceName").textContent;
+      $("sellerSettingsLegalName").textContent = sellerApplication.full_name || "Not provided";
+      $("sellerSettingsBusinessName").textContent = sellerApplication.business_name || "Not provided";
+      $("sellerSettingsStatus").textContent = sellerApplication.status || "Pending";
+      $("sellerSettingsPhone").textContent = sellerApplication.phone || "Not provided";
+    }
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
