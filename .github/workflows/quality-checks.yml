@@ -43,6 +43,25 @@ jobs:
           node --check chat.js
           node --check chat-reports.js
 
+      - name: Validate Noble admin inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          source = Path("admin.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script\\s*>", source, flags=re.IGNORECASE | re.DOTALL)
+          inline_scripts = [script for script in scripts if script.strip()]
+          if not inline_scripts:
+              raise SystemExit("FAIL: No inline admin script was found to validate.")
+          for index, script in enumerate(inline_scripts):
+              target = Path(f"/tmp/noble-admin-inline-{index}.js")
+              target.write_text(script, encoding="utf-8")
+              subprocess.run(["node", "--check", str(target)], check=True)
+          print(f"Validated {len(inline_scripts)} inline admin script(s).")
+          PY
+
       - name: Set up Deno for Supabase Edge Functions
         uses: denoland/setup-deno@v2
         with:
