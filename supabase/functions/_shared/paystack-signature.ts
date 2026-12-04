@@ -42,13 +42,22 @@ async function hmacSha512(secret: string, message: Uint8Array): Promise<string> 
 export async function verifyPaystackSignature(
   headers: Headers,
   rawBody: Uint8Array,
-  webhookSecret: string | null | undefined,
+  webhookSecrets: string | readonly string[] | null | undefined,
   secretKey: string | null | undefined,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
   const currentSignature = headers.get("Paystack-Signature");
 
-  if (currentSignature && webhookSecret) {
+  // When Paystack sends the new header, it must validate with a configured
+  // signing secret. Never fall back to the deprecated header for a bad v1 event.
+  if (currentSignature !== null) {
+    const secrets = (typeof webhookSecrets === "string"
+      ? [webhookSecrets]
+      : webhookSecrets ?? [])
+      .map((secret) => secret.trim())
+      .filter((secret) => secret.length > 0);
+    if (secrets.length === 0) return false;
+
     const parts = currentSignature.split(",").map((part) => part.trim());
     const timestamps = parts.filter((part) => part.startsWith("t="));
     const entries = parts
@@ -66,13 +75,16 @@ export async function verifyPaystackSignature(
 
     if (timestamps.length !== 1 || entries.length === 0) return false;
     const timestamp = timestamps[0].slice(2);
-    if (!/^\d{10}$/.test(timestamp)) return false;
+    if (!/^\d+$/.test(timestamp)) return false;
     const signedAt = Number(timestamp);
     if (!Number.isSafeInteger(signedAt) || Math.abs(nowSeconds - signedAt) > 300) return false;
 
     const signedBody = joinBytes(encoder.encode(timestamp + "."), rawBody);
-    const expected = await hmacSha512(webhookSecret, signedBody);
-    return entries.some((entry) => safeHexEqual(entry.signature, expected));
+    for (const secret of secrets) {
+      const expected = await hmacSha512(secret, signedBody);
+      if (entries.some((entry) => safeHexEqual(entry.signature, expected))) return true;
+    }
+    return false;
   }
 
   // Compatibility path for Paystack's deprecated X-Paystack-Signature header.
