@@ -7,6 +7,7 @@ on:
       - feature/noble-global-house-ad
       - feature/temu-inspired-buyer-experience
       - feature/noble-affiliate-seller-settlement
+      - feature/noble-creator-recruitment-3d
   pull_request:
     branches:
       - main
@@ -36,6 +37,7 @@ jobs:
           node --check visual-search.js
           node --check affiliate.js
           node --check affiliate-admin.js
+          node --check affiliate.js
           node --check seller-settlement.js
           node --check product.js
           node --check checkout.js
@@ -76,6 +78,27 @@ jobs:
           vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
           noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
           brand_ad_css = brand_ad_path.read_text(encoding="utf-8")
+          affiliate_html = Path("affiliate.html").read_text(encoding="utf-8")
+          affiliate_admin_html = Path("affiliate-admin.html").read_text(encoding="utf-8")
+          affiliate_css = Path("affiliate.css").read_text(encoding="utf-8")
+          creator_migration = Path("supabase/migrations/20261204020000_noble_creator_recruitment_and_milestones.sql")
+          if not creator_migration.is_file():
+              raise SystemExit("FAIL: Creator recruitment migration is missing.")
+          creator_sql = creator_migration.read_text(encoding="utf-8")
+          for marker in ["creator_recruitment_share_percent", "milestone_buyer_count", "noble_affiliate_tier", "noble_refresh_creator_rewards", "creator_recruitment", "milestone_reward_usd"]:
+              if marker not in creator_sql:
+                  raise SystemExit("FAIL: Creator rewards migration is missing " + marker)
+          for label, source, marker in [
+              ("Creator invitation form", affiliate_html, "affiliateInviteCode"),
+              ("Verified follower count form", affiliate_html, "affiliateFollowerCount"),
+              ("Creator invite link dashboard", affiliate_html, "creatorInviteLinkOutput"),
+              ("Creator reward tier FAQ", affiliate_html, "How much do I earn for recruiting a creator?"),
+              ("Admin creator verification", affiliate_admin_html, "settingRecruitmentShare"),
+              ("3D affiliate admin styling", affiliate_admin_html, "noble-3d.css"),
+              ("Affiliate dimensional cards", affiliate_css, "affiliate-recruit-card"),
+          ]:
+              if marker not in source:
+                  raise SystemExit("FAIL: " + label + " is missing.")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
