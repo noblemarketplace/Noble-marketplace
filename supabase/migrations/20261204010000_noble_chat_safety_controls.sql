@@ -71,7 +71,6 @@ $function$;
 
 revoke all on function noble_internal.noble_chat_participants(uuid,uuid,uuid) from public, anon, authenticated;
 grant execute on function noble_internal.noble_chat_participants(uuid,uuid,uuid) to authenticated;
-drop function if exists public.noble_chat_participants(uuid,uuid,uuid);
 
 
 drop policy if exists "Participants can see blocks involving themselves" on public.noble_user_blocks;
@@ -223,3 +222,6 @@ grant all on public.noble_conversation_reads to service_role;
 
 revoke all on function public.prevent_blocked_noble_conversation() from public, anon, authenticated;
 revoke all on function public.prevent_blocked_noble_message() from public, anon, authenticated;
+
+-- Remove the previous exposed helper only after all policies use the internal replacement.
+drop function if exists public.noble_chat_participants(uuid,uuid,uuid);
