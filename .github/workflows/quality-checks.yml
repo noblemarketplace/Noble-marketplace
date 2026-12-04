@@ -177,6 +177,10 @@ jobs:
           if not fee_policy_migration.is_file():
               raise SystemExit("FAIL: Noble-funded Paystack processing fee migration is missing.")
           fee_policy_sql = fee_policy_migration.read_text(encoding="utf-8")
+          video_reward_migration = Path("supabase/migrations/20261204130000_noble_creator_video_reward_ledger.sql")
+          if not video_reward_migration.is_file():
+              raise SystemExit("FAIL: Creator video reward wallet ledger migration is missing.")
+          video_reward_sql = video_reward_migration.read_text(encoding="utf-8")
           verify_source = Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8")
           webhook_source = Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8")
           if affiliate_sql.lower().count("if v_tx.status = 'refunded' then") != 2:
@@ -229,6 +233,10 @@ jobs:
               raise SystemExit("FAIL: Noble-funded Paystack fees must never be deducted from seller net proceeds.")
           if "2026-12-04-v2" not in fee_policy_sql:
               raise SystemExit("FAIL: New Noble-funded seller settlement terms version is missing.")
+          if "admin_review_creator_video_submission" not in video_reward_sql or "'creator_video', p_submission_id" not in video_reward_sql:
+              raise SystemExit("FAIL: Admin video approval must create a wallet reward ledger entry.")
+          if "'available'" not in video_reward_sql or "'NGN'" not in video_reward_sql:
+              raise SystemExit("FAIL: Approved creator video rewards must be available in the NGN wallet.")
 
           payout_marker = "create or replace function public.admin_create_order_payouts("
           payout_definitions = affiliate_sql.split(payout_marker)[1:]
@@ -364,6 +372,8 @@ jobs:
               ("Conversation report author FK index", fk_sql, "noble_conversation_reports_reporter_id_idx"),
 
               ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
+              ("Creator video wallet labels", Path("affiliate.js").read_text(encoding="utf-8"), "Creator video advertising reward"),
+              ("Admin approves videos through reward ledger RPC", Path("affiliate-admin.js").read_text(encoding="utf-8"), 'db.rpc("admin_review_creator_video_submission"'),
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
