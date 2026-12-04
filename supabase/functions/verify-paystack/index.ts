@@ -52,20 +52,34 @@ Deno.serve(async (req: Request) => {
     const payment = result?.data;
     if (!verifyResponse.ok || !result?.status || !payment) return respond({ error: "Paystack could not verify this payment yet. Please check your orders again shortly." }, 502);
     const expectedKobo = Number(tx.amount_ngn) * 100;
-    if (payment.status !== "success" || payment.reference !== reference || payment.currency !== "NGN" ||
-        !Number.isSafeInteger(expectedKobo) || Number(payment.amount) !== expectedKobo) {
+    if (payment.status !== "success") {
       if (payment.status === "failed" || payment.status === "abandoned") {
         await admin.from("payment_transactions").update({ status: "failed" }).eq("id", tx.id).eq("status", "pending");
         await admin.from("orders").update({
           payment_status: "pending", payment_method: null, payment_reference: null, updated_at: new Date().toISOString()
-        }).eq("id", tx.order_id).eq("buyer_id", user.id).eq("payment_status", "processing");
+        }).eq("id", tx.order_id).eq("buyer_id", user.id).eq("status", "pending").eq("payment_status", "processing");
       }
       return respond({ error: "Payment has not been confirmed. Your order is still unpaid." }, 402);
+    }
+    if (
+      payment.reference !== reference ||
+      payment.currency !== "NGN" ||
+      tx.currency !== "NGN" ||
+      !Number.isSafeInteger(expectedKobo) ||
+      Number(payment.amount) !== expectedKobo
+    ) {
+      return respond({
+        error: "Paystack's successful payment details do not match this order. Please contact Noble support with reference " + reference + "."
+      }, 409);
+    }
+    const feeKobo = payment.fees === null || payment.fees === undefined ? Number.NaN : Number(payment.fees);
+    if (!Number.isSafeInteger(feeKobo) || feeKobo < 0) {
+      return respond({ error: "Paystack has not returned a valid processing fee yet. Please retry shortly." }, 503);
     }
     const { data: confirmed, error: confirmError } = await admin.rpc("confirm_paystack_payment_with_fee", {
       p_reference: reference,
       p_amount_kobo: expectedKobo,
-      p_processing_fee_kobo: Number(payment.fees || 0)
+      p_processing_fee_kobo: feeKobo
     });
     if (confirmError || confirmed !== true) return respond({ error: "Payment was received but order confirmation needs a retry. Please contact Noble support with reference " + reference + "." }, 500);
     return respond({ success: true, paid: true, order_id: tx.order_id });
