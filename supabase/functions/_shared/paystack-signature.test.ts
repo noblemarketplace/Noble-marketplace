@@ -24,9 +24,6 @@ Deno.test("Paystack webhook signatures validate current and legacy headers safel
   const body = encoder.encode('{"event":"charge.success","data":{"reference":"NOBLE-test"}}');
   const currentSecret = "test-webhook-signing-secret-only";
   const legacySecret = "test-paystack-secret-only";
-  Deno.env.set("PAYSTACK_WEBHOOK_SECRET", currentSecret);
-  Deno.env.set("PAYSTACK_SECRET_KEY", legacySecret);
-
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const currentMessage = new Uint8Array(encoder.encode(timestamp + ".").length + body.length);
   currentMessage.set(encoder.encode(timestamp + "."), 0);
@@ -36,7 +33,7 @@ Deno.test("Paystack webhook signatures validate current and legacy headers safel
   const currentHeaders = new Headers({
     "Paystack-Signature": `t=${timestamp},v1=whk_test:${currentSignature}`,
   });
-  if (!(await verifyPaystackSignature(currentHeaders, body))) {
+  if (!(await verifyPaystackSignature(currentHeaders, body, currentSecret, legacySecret))) {
     throw new Error("Current Paystack-Signature should validate.");
   }
 
@@ -44,7 +41,7 @@ Deno.test("Paystack webhook signatures validate current and legacy headers safel
     "Paystack-Signature": `t=${timestamp},v1=whk_test:${"0".repeat(128)}`,
     "x-paystack-signature": await sign(legacySecret, body),
   });
-  if (await verifyPaystackSignature(invalidCurrentHeaders, body)) {
+  if (await verifyPaystackSignature(invalidCurrentHeaders, body, currentSecret, legacySecret)) {
     throw new Error("An invalid current signature must not fall back to the legacy signature.");
   }
 
@@ -56,17 +53,15 @@ Deno.test("Paystack webhook signatures validate current and legacy headers safel
   const staleHeaders = new Headers({
     "Paystack-Signature": `t=${staleTimestamp},v1=whk_test:${staleSignature}`,
   });
-  if (await verifyPaystackSignature(staleHeaders, body)) {
+  if (await verifyPaystackSignature(staleHeaders, body, currentSecret, legacySecret)) {
     throw new Error("A stale webhook signature must be rejected.");
   }
 
-  Deno.env.delete("PAYSTACK_WEBHOOK_SECRET");
   const legacyHeaders = new Headers({
     "x-paystack-signature": await sign(legacySecret, body),
   });
-  if (!(await verifyPaystackSignature(legacyHeaders, body))) {
+  if (!(await verifyPaystackSignature(legacyHeaders, body, null, legacySecret))) {
     throw new Error("Legacy X-Paystack-Signature should validate while the secret key is active.");
   }
 
-  Deno.env.delete("PAYSTACK_SECRET_KEY");
 });
