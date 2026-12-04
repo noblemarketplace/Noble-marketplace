@@ -759,10 +759,6 @@ as $function$
 $function$;
 revoke all on function public.request_affiliate_payout() from public, anon;
 grant execute on function public.request_affiliate_payout() to authenticated;
-),
-  check (routing_code is null or length(pg_catalog.btrim(routing_code)) <= 64),
-  unique (user_id, currency)
-);
 alter table public.affiliate_payout_details enable row level security;
 drop policy if exists "Affiliates view own payout details" on public.affiliate_payout_details;
 create policy "Affiliates view own payout details"
