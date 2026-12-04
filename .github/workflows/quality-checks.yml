@@ -54,6 +54,7 @@ jobs:
           deno check --no-lock supabase/functions/initialize-paystack/index.ts
           deno check --no-lock supabase/functions/verify-paystack/index.ts
           deno check --no-lock supabase/functions/track-affiliate-click/index.ts
+          deno check --no-lock supabase/functions/paystack-webhook/index.ts
           deno test --no-lock --allow-env supabase/functions/_shared/paystack-signature.test.ts
           deno test --no-lock supabase/functions/paystack-webhook/signature_test.ts
           deno check --no-lock supabase/functions/paystack-webhook/index.ts
