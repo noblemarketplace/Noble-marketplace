@@ -441,7 +441,6 @@ declare
   v_user uuid := auth.uid();
   v_settings public.affiliate_settings%rowtype;
   v_available bigint;
-  v_reserved bigint;
   v_request_amount bigint;
   v_request_id uuid;
 begin
@@ -453,10 +452,8 @@ begin
   end if;
   select coalesce(sum(amount_ngn),0) into v_available
     from public.affiliate_earnings where affiliate_id = v_user and status = 'available';
-  select coalesce(sum(amount_ngn),0) into v_reserved
-    from public.affiliate_payout_requests
-    where affiliate_id = v_user and status in ('pending','approved','processing');
-  v_request_amount := v_available - v_reserved;
+  -- Earnings already assigned to an open payout request are no longer in the available balance.
+  v_request_amount := v_available;
   if v_request_amount < v_settings.minimum_payout_ngn then
     raise exception 'Your available balance has not reached the minimum payout amount.';
   end if;
