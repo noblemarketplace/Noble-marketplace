@@ -256,13 +256,27 @@ begin
     and oi.commission_percent >= 4
     and p.category not in ('Cars & Trucks', 'Real Estate');
 
-  if v_discount = 0 and v_eligible_subtotal > 0
-     and not exists (
-       select 1 from public.orders prior
-       where prior.buyer_id = p_buyer_id
-         and prior.id <> p_order_id
-         and prior.payment_status = 'paid'
-     )
+  -- If another order has already become this buyer's first paid purchase,
+  -- release any discount previously reserved on this still-unpaid order.
+  if exists (
+    select 1 from public.orders prior
+    where prior.buyer_id = p_buyer_id
+      and prior.id <> p_order_id
+      and prior.payment_status = 'paid'
+  ) then
+    if v_discount > 0 then
+      update public.order_items
+      set buyer_discount_ngn = 0
+      where order_id = p_order_id;
+
+      update public.orders
+      set first_purchase_discount_ngn = 0,
+          total_ngn = greatest(0, subtotal_ngn + coalesce(delivery_fee_ngn, 0)),
+          updated_at = now()
+      where id = p_order_id;
+      v_discount := 0;
+    end if;
+  elsif v_discount = 0 and v_eligible_subtotal > 0
      and not exists (
        select 1 from public.orders pending_claim
        where pending_claim.buyer_id = p_buyer_id
@@ -277,7 +291,7 @@ begin
 
     update public.orders
       set first_purchase_discount_ngn = v_discount,
-          total_ngn = greatest(0, subtotal_ngn - v_discount),
+          total_ngn = greatest(0, subtotal_ngn + coalesce(delivery_fee_ngn, 0) - v_discount),
           updated_at = now()
     where id = p_order_id;
 
@@ -713,13 +727,27 @@ begin
     and oi.commission_percent >= 4
     and p.category not in ('Cars & Trucks', 'Real Estate');
 
-  if v_discount = 0 and v_eligible_subtotal > 0
-     and not exists (
-       select 1 from public.orders prior
-       where prior.buyer_id = p_buyer_id
-         and prior.id <> p_order_id
-         and prior.payment_status = 'paid'
-     )
+  -- If another order has already become this buyer's first paid purchase,
+  -- release any discount previously reserved on this still-unpaid order.
+  if exists (
+    select 1 from public.orders prior
+    where prior.buyer_id = p_buyer_id
+      and prior.id <> p_order_id
+      and prior.payment_status = 'paid'
+  ) then
+    if v_discount > 0 then
+      update public.order_items
+      set buyer_discount_ngn = 0
+      where order_id = p_order_id;
+
+      update public.orders
+      set first_purchase_discount_ngn = 0,
+          total_ngn = greatest(0, subtotal_ngn + coalesce(delivery_fee_ngn, 0)),
+          updated_at = now()
+      where id = p_order_id;
+      v_discount := 0;
+    end if;
+  elsif v_discount = 0 and v_eligible_subtotal > 0
      and not exists (
        select 1 from public.orders pending_claim
        where pending_claim.buyer_id = p_buyer_id
@@ -734,7 +762,7 @@ begin
 
     update public.orders
       set first_purchase_discount_ngn = v_discount,
-          total_ngn = greatest(0, subtotal_ngn - v_discount),
+          total_ngn = greatest(0, subtotal_ngn + coalesce(delivery_fee_ngn, 0) - v_discount),
           updated_at = now()
     where id = p_order_id;
 
@@ -1523,6 +1551,13 @@ begin
     update public.orders
     set inventory_reserved = false
     where id = new.id and inventory_reserved = true;
+
+    -- A cancelled unpaid order must release the buyer's pending Paystack slot.
+    update public.payment_transactions
+    set status = 'failed', updated_at = now()
+    where order_id = new.id
+      and provider = 'paystack'
+      and status = 'pending';
   end if;
   return new;
 end;
