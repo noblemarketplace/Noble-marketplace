@@ -212,6 +212,14 @@
     note.className = "recommendation-note";
     note.textContent = "Collections are based on active listings, available customer reviews, category matches and browsing stored locally on this device. Promotions, verified discounts, sales rankings, trending views, brands, seller verification, wishlists, seller follows, delivery eligibility and nearby recommendations will only be displayed when their supporting data is available and verified.";
     root.appendChild(note);
+  root.addEventListener("click",event=>{
+    const button=event.target.closest("[data-quick-add]");if(!button)return;
+    event.preventDefault();event.stopPropagation();
+    const product=activeProducts.find(item=>item.id===button.dataset.quickAdd);
+    if(!product||!window.NobleCart?.add){button.textContent="Open product";return;}
+    const result=window.NobleCart.add({id:product.id,title:product.title,price_ngn:product.price_ngn,image:product.image_url||product.image_urls?.[0],category:product.category,condition:product.condition,stock:product.stock});
+    button.textContent=result.ok?"Added ✓":result.message;
+  });
     trackProductClicks(root);
   }
 
