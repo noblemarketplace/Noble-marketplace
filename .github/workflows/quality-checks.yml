@@ -181,6 +181,12 @@ jobs:
           if not video_reward_migration.is_file():
               raise SystemExit("FAIL: Creator video reward wallet ledger migration is missing.")
           video_reward_sql = video_reward_migration.read_text(encoding="utf-8")
+          private_video_review_migration = Path("supabase/migrations/20261204140000_noble_private_creator_video_review.sql")
+          private_seller_terms_migration = Path("supabase/migrations/20261204150000_noble_private_seller_terms_acceptance.sql")
+          if not private_video_review_migration.is_file() or not private_seller_terms_migration.is_file():
+              raise SystemExit("FAIL: Private-schema SECURITY DEFINER migrations are missing.")
+          private_video_review_sql = private_video_review_migration.read_text(encoding="utf-8")
+          private_seller_terms_sql = private_seller_terms_migration.read_text(encoding="utf-8")
           verify_source = Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8")
           webhook_source = Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8")
           if affiliate_sql.lower().count("if v_tx.status = 'refunded' then") != 2:
@@ -237,6 +243,10 @@ jobs:
               raise SystemExit("FAIL: Admin video approval must create a wallet reward ledger entry.")
           if "'available'" not in video_reward_sql or "'NGN'" not in video_reward_sql:
               raise SystemExit("FAIL: Approved creator video rewards must be available in the NGN wallet.")
+          if "noble_internal.admin_review_creator_video_submission" not in private_video_review_sql or "security invoker" not in private_video_review_sql.lower():
+              raise SystemExit("FAIL: Creator video admin review must use a private SECURITY DEFINER function and public SECURITY INVOKER wrapper.")
+          if "noble_internal.accept_seller_fee_terms" not in private_seller_terms_sql or "security invoker" not in private_seller_terms_sql.lower():
+              raise SystemExit("FAIL: Seller terms acceptance must use a private SECURITY DEFINER function and public SECURITY INVOKER wrapper.")
 
           payout_marker = "create or replace function public.admin_create_order_payouts("
           payout_definitions = affiliate_sql.split(payout_marker)[1:]
