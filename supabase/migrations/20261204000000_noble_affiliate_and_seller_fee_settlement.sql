@@ -1554,7 +1554,7 @@ begin
 
     -- A cancelled unpaid order must release the buyer's pending Paystack slot.
     update public.payment_transactions
-    set status = 'failed', updated_at = now()
+    set status = 'failed'
     where order_id = new.id
       and provider = 'paystack'
       and status = 'pending';
