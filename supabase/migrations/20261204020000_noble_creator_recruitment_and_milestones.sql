@@ -253,7 +253,7 @@ begin
   if v_settings.creator_recruitment_enabled then
     for v_item in
       select oi.id, oi.product_id, oi.affiliate_id, oi.unit_price_ngn, oi.quantity,
-             oi.commission_amount_ngn, oi.buyer_discount_ngn, oi.seller_processing_fee_ngn,
+             oi.commission_amount_ngn, oi.buyer_discount_ngn,
              oi.affiliate_commission_ngn
       from public.order_items oi
       join public.products p on p.id = oi.product_id
