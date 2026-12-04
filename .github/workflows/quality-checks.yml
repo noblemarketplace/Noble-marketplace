@@ -36,6 +36,9 @@ jobs:
           node --check visual-search.js
           node --check affiliate.js
           node --check affiliate-admin.js
+          node --check seller-settlement.js
+          node --check product.js
+          node --check checkout.js
 
       - name: Verify Noble homepage and advert
         run: |
