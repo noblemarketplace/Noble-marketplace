@@ -489,14 +489,14 @@ begin
   if not found then raise exception 'Payout request not found.'; end if;
   if v_request.status in ('paid','rejected') then raise exception 'This payout request has already been closed.'; end if;
 
-  if p_status = 'paid' then
+  if p_status in ('approved','processing','paid') then
     select coalesce(sum(amount_ngn),0), coalesce(sum(amount_usd),0)
       into v_batch_ngn, v_batch_usd
       from public.affiliate_earnings
       where payout_request_id = p_request_id and status = 'requested';
     if (v_request.currency = 'NGN' and (v_batch_ngn <> v_request.amount_ngn or v_batch_ngn <= 0))
        or (v_request.currency = 'USD' and (v_batch_usd <> v_request.amount_usd or v_batch_usd <= 0)) then
-      raise exception 'This payout batch has changed or is on hold. Review the affiliate earnings before marking it paid.';
+      raise exception 'This payout batch has changed or is on hold. Review the affiliate earnings before approving or paying it.';
     end if;
   end if;
 
