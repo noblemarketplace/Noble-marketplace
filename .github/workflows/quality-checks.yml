@@ -132,6 +132,9 @@ jobs:
           if "rr.status in ('submitted','under_review','approved')" not in affiliate_sql[affiliate_sql.rfind("create or replace function public.refresh_affiliate_earnings_for_order("):]:
               raise SystemExit("FAIL: Affiliate earnings must be held for every active refund state.")
 
+          if "rr.status in ('submitted','pending','approved','processing')" in affiliate_sql or "rr.status in ('submitted','pending','approved','processing')" in creator_sql:
+              raise SystemExit("FAIL: Refund holds must use the database's valid refund statuses.")
+
           if "rr.status in ('submitted','under_review','approved')" not in creator_sql:
               raise SystemExit("FAIL: Creator rewards must be held for every valid active refund state.")
 
