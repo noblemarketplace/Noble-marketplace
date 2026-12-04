@@ -719,6 +719,22 @@
         throw new Error("Only approved sellers can submit products.");
       }
 
+      // Require the seller to accept the current settlement terms before
+      // uploading product photos or submitting a listing.
+      const { data: feeAgreement, error: feeAgreementError } = await supabase
+        .from("seller_fee_agreements")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .eq("terms_version", "2026-12-04-v1")
+        .maybeSingle();
+
+      if (feeAgreementError) {
+        throw new Error("We couldn't verify your seller settlement agreement. Please try again.");
+      }
+      if (!feeAgreement) {
+        throw new Error("Before listing products, please open Seller Settlement, read the processing-fee policy, and accept the current seller terms.");
+      }
+
       const imageUrls = [];
 
       for (const file of files) {
