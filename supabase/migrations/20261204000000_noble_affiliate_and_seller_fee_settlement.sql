@@ -1766,6 +1766,17 @@ begin
     raise exception 'Approval is paused because a seller payout is processing or has already been paid. Review the payout before approving.';
   end if;
 
+  if p_status in ('approved','refunded') and exists (
+    select 1
+    from public.affiliate_earnings ae
+    join public.affiliate_payout_requests apr on apr.id = ae.payout_request_id
+    where ae.order_id = v_request.order_id
+      and ae.status in ('requested','paid')
+      and apr.status in ('processing','paid')
+  ) then
+    raise exception 'Refund approval is paused because an affiliate payout for this order is processing or has already been paid. Reconcile that payout before continuing.';
+  end if;
+
   if p_status = 'refunded' then
     if v_request.status <> 'approved' then
       raise exception 'Approve the refund request before marking it refunded';
