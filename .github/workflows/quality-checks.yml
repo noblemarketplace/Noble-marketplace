@@ -282,6 +282,7 @@ jobs:
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
               ("Unpaid cancellation restores reserved stock even during payment processing", affiliate_sql, "old.payment_status is distinct from 'paid'"),
               ("24-hour expiry also cancels abandoned payment sessions", affiliate_sql, "o.payment_status in ('pending','processing','failed')"),
+              ("Order expiry RPC is backend-only", affiliate_sql, "revoke all on function public.cancel_expired_unpaid_orders() from public, anon, authenticated"),
               ("Payment confirmation converts reservation to sold stock", affiliate_sql, "inventory_reserved = false"),
 
               ("Single pending Paystack transaction per order", affiliate_sql, "payment_transactions_one_pending_paystack_per_order_idx"),
