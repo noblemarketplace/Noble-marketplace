@@ -11,7 +11,7 @@ function message(id,text,error=false){const n=$(id);if(n){n.textContent=text||""
 function setAuthMode(mode){authMode=mode;const login=mode==="login";$("affiliateLoginTab").classList.toggle("active",login);$("affiliateSignupTab").classList.toggle("active",!login);$("affiliateNameWrap").classList.toggle("hidden",login);$("affiliatePhoneWrap").classList.toggle("hidden",login);$("affiliateAuthSubmit").textContent=login?"Sign in":"Create free account";$("affiliatePassword").autocomplete=login?"current-password":"new-password";}
 function authView(){ $("affiliateAuth").classList.toggle("hidden",!!user);$("affiliateApply").classList.add("hidden");$("affiliateDashboard").classList.add("hidden");if(user){if(profile){$("affiliateDashboard").classList.remove("hidden");renderProfile();}else{$("affiliateApply").classList.remove("hidden");}}}
 async function loadSettings(){const{data}=await db.from("affiliate_settings").select("enabled,affiliate_commission_percent,minimum_payout_ngn,creator_recruitment_enabled,milestone_buyer_count,milestone_reward_ngn,milestone_reward_usd").eq("id",true).maybeSingle();if(data)settings={...settings,...data};$("publicAffiliateRate").textContent=Number(settings.affiliate_commission_percent).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"%";$("publicMinimumPayout").textContent=money(settings.minimum_payout_ngn);}
-async function loadProfile(){if(!user)return;const{data,error}=await db.from("affiliate_profiles").select("user_id,referral_code,status,social_platform,website_url,profile_url,audience_size,follower_count,verified_follower_count,follower_tier,invited_by,country,admin_note,applied_at,approved_at").eq("user_id",user.id).maybeSingle();if(error){message("affiliateAuthMessage","We couldn't load your affiliate profile. Please refresh.",true);return;}profile=data||null;authView();if(profile?.status==="approved")await Promise.all([loadDashboard(),loadPayoutDetails()]);}
+async function loadProfile(){if(!user)return;const{data,error}=await db.from("affiliate_profiles").select("user_id,referral_code,status,social_platform,website_url,profile_url,audience_size,follower_count,verified_follower_count,follower_tier,invited_by,country,admin_note,applied_at,approved_at").eq("user_id",user.id).maybeSingle();if(error){message("affiliateAuthMessage","We couldn't load your affiliate profile. Please refresh.",true);return;}profile=data||null;authView();if(profile?.status==="approved")await Promise.all([loadDashboard(),loadPayoutDetails(),loadCreatorVideoSubmissions()]);}
 function renderProfile(){const status=profile.status;$("affiliateStatus").textContent=status.replaceAll("_"," ");$("affiliatePendingHelp").classList.toggle("hidden",status==="approved");$("affiliateApprovedTools").classList.toggle("hidden",status!=="approved");if(status!=="approved")$("affiliatePendingHelp").textContent=status==="rejected"?"Your application was not approved. Please review Noble's note or contact support.":status==="suspended"?"Your affiliate access is currently paused. Contact Noble support for details.":"Your application is awaiting Noble's review and audience verification.";if(profile.admin_note)message("affiliateApplyMessage","Noble update: "+profile.admin_note);if($("affiliateVerifiedTier"))$("affiliateVerifiedTier").textContent=profile.follower_tier?profile.follower_tier.toUpperCase()+" · "+Number(profile.verified_follower_count||0).toLocaleString("en-NG")+" verified followers":"Awaiting verification";}
 async function loadPayoutDetails(){
   const {data,error}=await db.from("affiliate_payout_details")
@@ -97,6 +97,32 @@ $("affiliatePayoutDetailsForm").addEventListener("submit",async event=>{
 });
 $("requestAffiliatePayout").addEventListener("click",()=>requestPayout("NGN"));$("requestAffiliateUsdPayout").addEventListener("click",()=>requestPayout("USD"));
 $("affiliateSignOut").addEventListener("click",async()=>{await db.auth.signOut();user=null;profile=null;authView();setAuthMode("login");});
-$("affiliateYear").textContent=new Date().getFullYear();
+
+async function loadCreatorVideoSubmissions(){
+  const root=$("creatorVideoSubmissions");if(!root||!user)return;
+  const{data,error}=await db.from("affiliate_creator_video_submissions")
+    .select("platform,video_url,claimed_views,verified_views,status,reward_percent,submitted_at")
+    .eq("affiliate_id",user.id).order("submitted_at",{ascending:false}).limit(20);
+  root.replaceChildren();
+  if(error){root.textContent="Video submissions are not available until the latest NobleRewards database update is installed.";return;}
+  if(!data?.length){root.textContent="No video submissions yet.";return;}
+  data.forEach(item=>{const row=document.createElement("p");row.className="affiliate-row";const a=document.createElement("a");a.href=item.video_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.platform+" video";const status=document.createElement("strong");status.textContent=" · "+item.status+" · "+Number(item.verified_views??item.claimed_views).toLocaleString("en-NG")+" views"+(item.status==="approved"?" · +"+item.reward_percent+"%":"");row.append(a,status);root.append(row);});
+}
+$("creatorVideoForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();if(!user||profile?.status!=="approved")return;
+  const platform=$("creatorVideoPlatform").value,urlValue=$("creatorVideoUrl").value.trim(),views=Number($("creatorVideoViews").value);
+  const minimum={YouTube:1000,Instagram:1000,TikTok:1500,Facebook:1500}[platform];
+  if(!minimum||!/^https?:\/\//i.test(urlValue)||!Number.isSafeInteger(views)||views<minimum)
+    return message("creatorVideoMessage","Enter a public video URL and meet the minimum views for the selected platform ("+(minimum||"select a platform")+") before submitting.",true);
+  const button=event.submitter; if(button)button.disabled=true;
+  try{
+    const{error}=await db.from("affiliate_creator_video_submissions").insert({affiliate_id:user.id,platform,video_url:urlValue,claimed_views:views});
+    if(error)throw error;
+    message("creatorVideoMessage","Video submitted. Noble must verify the public view count before any advertising reward is approved.");
+    $("creatorVideoForm").reset();await loadCreatorVideoSubmissions();
+  }catch(error){message("creatorVideoMessage",error.message||"Video submission failed. If the video system is not installed yet, the database migration is still pending.",true);}
+  finally{if(button)button.disabled=false;}
+});
+\n$("affiliateYear").textContent=new Date().getFullYear();
 if(!db){message("affiliateAuthMessage","Marketplace connection unavailable.",true);}else{setAuthMode("login");Promise.all([loadSettings(),db.auth.getSession()]).then(async([_,session])=>{user=session.data.session?.user||null;authView();if(user)await loadProfile();});db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;loadProfile();});}
 })();
