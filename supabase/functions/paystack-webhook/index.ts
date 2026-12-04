@@ -92,6 +92,12 @@ Deno.serve(async (req: Request) => {
   if (transaction.status === "successful") {
     return respond({ received: true, duplicate: true });
   }
+  if (transaction.status === "refunded") {
+    return respond({ received: true, duplicate: true, already_refunded: true });
+  }
+  if (transaction.status === "awaiting_verification") {
+    return respond({ received: true, duplicate: true, needs_review: true });
+  }
 
   let verifyResponse: Response;
   try {
