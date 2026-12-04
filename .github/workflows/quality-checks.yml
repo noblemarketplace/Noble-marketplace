@@ -250,7 +250,7 @@ jobs:
               ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
               ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
                             ("Order creation RPC grants only service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
-("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
+              ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
 
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
