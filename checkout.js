@@ -314,6 +314,13 @@
         : paymentUrl
           ? "Continue securely to Paystack to complete your payment."
           : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
+      const incentiveNote = document.createElement("p");
+      incentiveNote.className = "muted";
+      if (Number(data.order.first_purchase_discount_ngn || 0) > 0) {
+        incentiveNote.textContent = "NobleRewards first-purchase discount applied: " + formatNaira(data.order.first_purchase_discount_ngn) + ". Your Paystack payment total includes this discount.";
+      } else if (data.incentive_warning) {
+        incentiveNote.textContent = data.incentive_warning;
+      }
       const ordersLink = document.createElement("a");
       ordersLink.className = "primary-btn";
       ordersLink.href = "my-orders.html";
@@ -324,6 +331,7 @@
       link.href = "index.html#shop";
       link.textContent = "Continue browsing";
       $("checkoutEmpty").append(heading, paragraph, status);
+      if (incentiveNote.textContent) $("checkoutEmpty").append(incentiveNote);
       if (paymentUrl) {
         const payLink = document.createElement("a");
         payLink.className = "primary-btn";
