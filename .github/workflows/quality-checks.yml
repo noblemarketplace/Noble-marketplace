@@ -108,6 +108,14 @@ jobs:
           if "oi.seller_processing_fee_ngn - ae.amount_ngn" in affiliate_sql:
               raise SystemExit("FAIL: Seller Paystack fees must not reduce Noble's affiliate commission budget.")
 
+          payout_marker = "create or replace function public.admin_create_order_payouts("
+          payout_definitions = affiliate_sql.split(payout_marker)[1:]
+          if len(payout_definitions) != 1:
+              raise SystemExit("FAIL: Exact-value seller payout preparation function is missing or duplicated.")
+          payout_definition = payout_definitions[0].split("$function$;", 1)[0]
+          if "sum(coalesce(oi.seller_net_ngn, 0))" not in payout_definition or "::bigint" in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must preserve decimal seller net amounts.")
+
           for label, source_text, marker in [
               ("Buyer incentive serialization", affiliate_sql, "pg_catalog.pg_advisory_xact_lock"),
               ("Pending first-order discount guard", affiliate_sql, "pending_claim.first_purchase_discount_ngn > 0"),
@@ -131,6 +139,7 @@ jobs:
               ("Seller net supports kobo precision", affiliate_sql, "alter column seller_net_ngn type numeric(14,2)"),
               ("Paystack kobo fee converted exactly to NGN decimals", affiliate_sql, "round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2)"),
               ("Seller settlement displays kobo precision", Path("seller-settlement.js").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
+              ("Admin payout displays kobo precision", Path("admin.html").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
               ("Seller Paystack fee does not reduce Noble affiliate commission", affiliate_sql, "oi.commission_amount_ngn - oi.buyer_discount_ngn - ae.amount_ngn"),
               ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "buyer_cancel_unpaid_order"),
