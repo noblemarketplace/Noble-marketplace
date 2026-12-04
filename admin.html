@@ -410,7 +410,7 @@ a{color:#e8d8a0}
   $("loginScreen").classList.toggle("hidden",yes);
  }
  function money(value){
-  return "₦"+Number(value||0).toLocaleString("en-NG");
+  return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
  }
  function safeStatus(status){
   return ["pending","active","inactive","rejected","approved"].includes(status)?status:"unknown";
