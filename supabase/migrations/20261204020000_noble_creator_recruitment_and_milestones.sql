@@ -80,6 +80,12 @@ create table if not exists public.affiliate_payout_details (
   check (swift_bic is null or length(pg_catalog.btrim(swift_bic)) in (8,11)),
   check (routing_code is null or length(pg_catalog.btrim(routing_code)) <= 64)
 );
+
+-- Exactly one saved payout destination per affiliate and payout currency.
+-- The user_id-leading index also covers the affiliate_profiles foreign key.
+create unique index if not exists affiliate_payout_details_user_currency_uidx
+  on public.affiliate_payout_details (user_id, currency);
+
 alter table public.affiliate_payout_details enable row level security;
 drop policy if exists "Affiliates view own payout details" on public.affiliate_payout_details;
 create policy "Affiliates view own payout details"
