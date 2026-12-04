@@ -55,6 +55,7 @@
     if (step === 4) {
       if (!value("vendorShopName")) return "Please enter your shop or business name.";
       if (!value("vendorShopDescription")) return "Please describe the products your business sells.";
+      if (!$("vendorCommissionAccept")?.checked) return "Please read and agree to the Seller Commission & Settlement Terms before creating your seller account. If you do not agree, you can leave this registration page.";
       return "";
     }
     return "";
@@ -69,11 +70,16 @@
       business_description:
         "Business location: " + value("vendorCountry") + " (" + region + ").\n\n" + value("vendorShopDescription"),
       country: value("vendorCountry"),
-      region
+      region,
+      termsAccepted: $("vendorCommissionAccept")?.checked === true,
+      termsVersion: "2026-12-04-v2"
     };
   }
 
   async function submitApplication(user, data) {
+    if (!data.termsAccepted || data.termsVersion !== "2026-12-04-v2") throw new Error("Please accept the current Noble seller commission terms before submitting your application.");
+    const { error: agreementError } = await db.rpc("accept_seller_fee_terms", { p_terms_version: data.termsVersion });
+    if (agreementError) throw agreementError;
     const { data: existing, error: lookupError } = await db
       .from("seller_applications")
       .select("id,status")
