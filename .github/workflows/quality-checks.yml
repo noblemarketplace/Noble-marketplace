@@ -66,7 +66,7 @@ jobs:
           from pathlib import Path
           from pglast import parse_plpgsql, parse_sql
 
-          migrations = sorted(Path("supabase/migrations").glob("*.sql"))
+          migrations = sorted(list(Path("supabase/migrations").glob("*.sql")) + list(Path("supabase/staging").glob("*.sql")))
           if not migrations:
               raise SystemExit("No Supabase migrations were found.")
           function_pattern = re.compile(
