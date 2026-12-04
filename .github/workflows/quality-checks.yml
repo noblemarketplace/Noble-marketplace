@@ -67,17 +67,19 @@ jobs:
           if not migrations:
               raise SystemExit("No Supabase migrations were found.")
           function_pattern = re.compile(
-              r"(CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b"
-              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
-              r"LANGUAGE\\s+plpgsql\\b"
-              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
-              r"AS\\s+(\\$[A-Za-z0-9_]*\\$).*?\\2\\s*;)",
+              r"(CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"LANGUAGE\s+plpgsql\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"AS\s+(\$[A-Za-z0-9_]*\$).*?\2\s*;)",
               re.IGNORECASE | re.DOTALL,
           )
           for migration in migrations:
               source = migration.read_text(encoding="utf-8")
               parse_sql(source)
               functions = list(function_pattern.finditer(source))
+              if "LANGUAGE plpgsql" in source and not functions:
+                  raise SystemExit(f"FAIL: No PL/pgSQL function bodies were parsed in {migration}")
               for function in functions:
                   parse_plpgsql(function.group(1))
               print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
