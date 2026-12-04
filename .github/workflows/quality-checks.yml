@@ -360,6 +360,7 @@ jobs:
               ("Late Paystack success never reopens cancelled orders", affiliate_sql, "status = 'awaiting_verification'"),
               ("Late Paystack payment reconciliation is admin-only", late_payment_sql, "public.admin_reconcile_late_paystack_payment"),
               ("Late Paystack reconciliation requires completed refund reference", late_payment_sql, "A completed refund reference is required."),
+              ("Late Paystack reconciliation updates closed order payment status", late_payment_sql, "set payment_status = 'refunded'"),
               ("Late payment queue appears in Noble Admin", admin_html, "paymentReviewList"),
               ("Admin records completed late-payment refund reference", admin_html, "admin_reconcile_late_paystack_payment"),
               ("Late Paystack success is flagged for manual review in webhook", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
