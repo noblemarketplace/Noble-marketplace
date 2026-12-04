@@ -280,6 +280,9 @@
       if (!data?.success || !data?.order?.order_id) {
         throw new Error(data?.error || "The order service returned an incomplete response.");
       }
+      if (data.incentives_applied === false) {
+        throw new Error(data.incentive_warning || "NobleRewards could not be applied. No payment has been started. Please contact Noble support.");
+      }
 
       let paymentUrl = null;
       let paymentConfirmed = false;
