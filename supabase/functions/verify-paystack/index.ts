@@ -82,6 +82,19 @@ Deno.serve(async (req: Request) => {
       p_processing_fee_kobo: feeKobo
     });
     if (confirmError || confirmed !== true) return respond({ error: "Payment was received but order confirmation needs a retry. Please contact Noble support with reference " + reference + "." }, 500);
+    const { data: finalOrder, error: finalOrderError } = await admin
+      .from("orders").select("status,payment_status").eq("id", tx.order_id).maybeSingle();
+    if (finalOrderError || !finalOrder) {
+      return respond({ error: "Payment was received but Noble could not confirm the final order state. Please contact support with reference " + reference + "." }, 500);
+    }
+    if (finalOrder.status === "cancelled" || finalOrder.status === "refunded") {
+      return respond({
+        success: false,
+        paid: false,
+        needs_review: true,
+        error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + "."
+      }, 409);
+    }
     return respond({ success: true, paid: true, order_id: tx.order_id });
   } catch (error) { return errorResponse(error); }
 });
