@@ -293,7 +293,7 @@ jobs:
               ("Affiliate click product FK index", fk_sql, "affiliate_clicks_product_id_idx"),
               ("Affiliate earnings buyer FK index", fk_sql, "affiliate_earnings_buyer_id_idx"),
               ("Affiliate earnings product FK index", fk_sql, "affiliate_earnings_product_id_idx"),
-              ("Affiliate payout details FK index", fk_sql, "affiliate_payout_details_user_id_idx"),
+              ("Affiliate payout details unique currency key and FK index", creator_sql, "affiliate_payout_details_user_currency_uidx"),
               ("Affiliate inviter FK index", fk_sql, "affiliate_profiles_invited_by_idx"),
               ("Conversation report target FK index", fk_sql, "noble_conversation_reports_reported_user_id_idx"),
               ("Conversation report author FK index", fk_sql, "noble_conversation_reports_reporter_id_idx"),
