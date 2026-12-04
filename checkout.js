@@ -265,7 +265,7 @@
         quantity: item.quantity
       }));
       const { data, error } = await db.functions.invoke("create-order", {
-        body: { delivery: deliveryDetails, items }
+        body: { delivery: deliveryDetails, items, affiliate_click_token: (() => { try { const a = JSON.parse(localStorage.getItem("noble_affiliate_attribution_v1") || "null"); return a && a.expires_at && Date.parse(a.expires_at) > Date.now() && items.some(item => item.product_id === a.product_id) ? a.token : null; } catch (_) { return null; } })() }
       });
       if (error) {
         let message = error.message || "We couldn't create your order.";
@@ -298,6 +298,7 @@
 
       localStorage.removeItem("noble_marketplace_cart_v1");
       localStorage.removeItem(DELIVERY_STORAGE_KEY);
+      localStorage.removeItem("noble_affiliate_attribution_v1");
       window.NobleCart?.updateBadge?.();
       $("checkoutLayout").classList.add("hidden");
       $("checkoutEmpty").classList.remove("hidden");
