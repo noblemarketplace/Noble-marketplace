@@ -90,7 +90,7 @@ jobs:
               for function in functions:
                   parse_plpgsql(function.group(1))
               for function in all_functions:
-                  header = function.group(1).split("AS", 1)[0]
+                  header = re.split(r"\\bAS\\b", function.group(1), maxsplit=1, flags=re.IGNORECASE)[0]
                   if re.search(r"SECURITY\\s+DEFINER", header, re.IGNORECASE) and not re.search(r"SET\\s+search_path", header, re.IGNORECASE):
                       raise SystemExit(f"FAIL: SECURITY DEFINER function has no fixed search_path in {migration}")
               print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
@@ -249,8 +249,8 @@ jobs:
               ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
               ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
               ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
-              ("Order creation RPC restricted to service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
-              ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
+                            ("Order creation RPC grants only service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
+("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
 
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
