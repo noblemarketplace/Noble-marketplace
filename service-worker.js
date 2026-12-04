@@ -35,6 +35,8 @@ const SHELL_FILES = [
   "seller-settlement.css",
   "seller-settlement.js",
   "seller-settlement-terms.html",
+  "chat-reports.html",
+  "chat-reports.js",
   "messages.html",
   "chat.js",
   "pwa.js",
