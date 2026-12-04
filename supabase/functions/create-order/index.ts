@@ -146,10 +146,20 @@ Deno.serve(async (req: Request) => {
     if (incentiveError) {
       // Never let checkout collect payment for an order when its promised first-order
       // discount or referral attribution could not be calculated.
-      await admin.rpc("buyer_cancel_unpaid_order", {
-        p_order_id: data.order_id,
-        p_reason: "NobleRewards could not be applied before payment.",
-      });
+      const { error: cancelError } = await admin.from("orders")
+        .update({
+          status: "cancelled",
+          cancelled_at: new Date().toISOString(),
+          cancellation_reason: "NobleRewards could not be applied before payment.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", data.order_id)
+        .eq("buyer_id", authData.user.id)
+        .eq("payment_status", "pending")
+        .eq("status", "pending");
+      if (cancelError) {
+        console.error("Could not cancel order after NobleRewards failure:", cancelError);
+      }
       return respond({
         success: false,
         error: "NobleRewards could not be applied, so payment has not been started. Please try again or contact Noble support.",
