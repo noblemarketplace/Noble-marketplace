@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const url=window.NOBLE_SUPABASE_URL,key=window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
 const db=url&&key&&window.supabase?.createClient?window.supabase.createClient(url,key):null;
-let user=null,profile=null,authMode="login";
+let user=null,profile=null,authMode="login",payoutDetails=[];
 let settings={affiliate_commission_percent:0.5,minimum_payout_ngn:5000,enabled:true,creator_recruitment_enabled:true,milestone_buyer_count:200,milestone_reward_ngn:20000,milestone_reward_usd:25};
 const money=v=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
 const usd=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v||0));
@@ -13,6 +13,25 @@ function authView(){ $("affiliateAuth").classList.toggle("hidden",!!user);$("aff
 async function loadSettings(){const{data}=await db.from("affiliate_settings").select("enabled,affiliate_commission_percent,minimum_payout_ngn,creator_recruitment_enabled,milestone_buyer_count,milestone_reward_ngn,milestone_reward_usd").eq("id",true).maybeSingle();if(data)settings={...settings,...data};$("publicAffiliateRate").textContent=Number(settings.affiliate_commission_percent).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"%";$("publicMinimumPayout").textContent=money(settings.minimum_payout_ngn);}
 async function loadProfile(){if(!user)return;const{data,error}=await db.from("affiliate_profiles").select("user_id,referral_code,status,social_platform,website_url,profile_url,audience_size,follower_count,verified_follower_count,follower_tier,invited_by,country,admin_note,applied_at,approved_at").eq("user_id",user.id).maybeSingle();if(error){message("affiliateAuthMessage","We couldn't load your affiliate profile. Please refresh.",true);return;}profile=data||null;authView();if(profile?.status==="approved")await loadDashboard();}
 function renderProfile(){const status=profile.status;$("affiliateStatus").textContent=status.replaceAll("_"," ");$("affiliatePendingHelp").classList.toggle("hidden",status==="approved");$("affiliateApprovedTools").classList.toggle("hidden",status!=="approved");if(status!=="approved")$("affiliatePendingHelp").textContent=status==="rejected"?"Your application was not approved. Please review Noble's note or contact support.":status==="suspended"?"Your affiliate access is currently paused. Contact Noble support for details.":"Your application is awaiting Noble's review and audience verification.";if(profile.admin_note)message("affiliateApplyMessage","Noble update: "+profile.admin_note);if($("affiliateVerifiedTier"))$("affiliateVerifiedTier").textContent=profile.follower_tier?profile.follower_tier.toUpperCase()+" · "+Number(profile.verified_follower_count||0).toLocaleString("en-NG")+" verified followers":"Awaiting verification";}
+async function loadPayoutDetails(){
+  const {data,error}=await db.from("affiliate_payout_details")
+    .select("currency,country,bank_name,account_name,account_number,routing_code,swift_bic")
+    .eq("user_id",user.id);
+  if(error){message("affiliatePayoutDetailsMessage","Payout details could not be loaded. Refresh to try again.",true);return;}
+  payoutDetails=data||[];
+  renderPayoutDetails();
+}
+function renderPayoutDetails(){
+  const currency=$("affiliatePayoutCurrency").value;
+  const detail=payoutDetails.find(item=>item.currency===currency);
+  $("affiliatePayoutCountry").value=detail?.country||profile?.country||"Nigeria";
+  $("affiliatePayoutBank").value=detail?.bank_name||"";
+  $("affiliatePayoutAccountName").value=detail?.account_name||"";
+  $("affiliatePayoutAccountNumber").value=detail?.account_number||"";
+  $("affiliatePayoutRouting").value=detail?.routing_code||"";
+  $("affiliatePayoutSwift").value=detail?.swift_bic||"";
+  $("saveAffiliatePayoutDetails").textContent=detail?"Update "+currency+" payout details":"Save "+currency+" payout details";
+}
 async function loadDashboard(){
 $("affiliateCode").textContent=profile.referral_code;
 $("affiliatePayoutRule").textContent="NGN minimum payout: "+money(settings.minimum_payout_ngn)+". USD milestone payouts start at $25. Requests are reviewed manually by Noble.";
@@ -44,7 +63,35 @@ $("generateAffiliateLink").addEventListener("click",()=>{if(!profile||profile.st
 $("copyAffiliateCode").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(profile.referral_code);message("affiliatePayoutMessage","Referral code copied.");}catch(_){message("affiliatePayoutMessage","Select and copy your referral code.");}});
 $("copyAffiliateLink").addEventListener("click",async()=>{const value=$("affiliateLinkOutput").value;if(!value)return;try{await navigator.clipboard.writeText(value);message("affiliatePayoutMessage","Affiliate link copied. Share it with your audience.");}catch(_){$("affiliateLinkOutput").select();message("affiliatePayoutMessage","Select and copy your affiliate link.");}});
 $("copyCreatorInviteLink").addEventListener("click",async()=>{const value=$("creatorInviteLinkOutput").value;if(!value)return;try{await navigator.clipboard.writeText(value);message("affiliatePayoutMessage","Creator invitation link copied. Share it with other creators.");}catch(_){$("creatorInviteLinkOutput").select();message("affiliatePayoutMessage","Select and copy your creator invitation link.");}});
-async function requestPayout(currency){const button=currency==="USD"?$("requestAffiliateUsdPayout"):$("requestAffiliatePayout");button.disabled=true;try{const{data,error}=await db.rpc("request_affiliate_payout",{p_currency:currency});if(error)throw error;message("affiliatePayoutMessage",currency+" payout request submitted. Noble will review it and update your payout status.");await loadDashboard();}catch(e){message("affiliatePayoutMessage",e.message||"We couldn't submit your payout request.",true);}finally{button.disabled=false;}}
+async function requestPayout(currency){if(!payoutDetails.some(item=>item.currency===currency))return message("affiliatePayoutMessage","Save your "+currency+" bank payout details before requesting payment.",true);const button=currency==="USD"?$("requestAffiliateUsdPayout"):$("requestAffiliatePayout");button.disabled=true;try{const{data,error}=await db.rpc("request_affiliate_payout",{p_currency:currency});if(error)throw error;message("affiliatePayoutMessage",currency+" payout request submitted. Noble will review it and update your payout status.");await loadDashboard();}catch(e){message("affiliatePayoutMessage",e.message||"We couldn't submit your payout request.",true);}finally{button.disabled=false;}}
+$("affiliatePayoutCurrency").addEventListener("change",renderPayoutDetails);
+$("affiliatePayoutDetailsForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!user||profile?.status!=="approved")return;
+  const currency=$("affiliatePayoutCurrency").value;
+  const payload={
+    user_id:user.id,currency,
+    country:$("affiliatePayoutCountry").value.trim(),
+    bank_name:$("affiliatePayoutBank").value.trim(),
+    account_name:$("affiliatePayoutAccountName").value.trim(),
+    account_number:$("affiliatePayoutAccountNumber").value.trim(),
+    routing_code:$("affiliatePayoutRouting").value.trim()||null,
+    swift_bic:$("affiliatePayoutSwift").value.trim().toUpperCase()||null,
+    updated_at:new Date().toISOString()
+  };
+  if(payload.country.length<2||payload.bank_name.length<2||payload.account_name.length<2||payload.account_number.length<4)
+    return message("affiliatePayoutDetailsMessage","Complete the country, bank, account holder and account number fields.",true);
+  if(payload.swift_bic&&!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift_bic))
+    return message("affiliatePayoutDetailsMessage","Enter a valid 8- or 11-character SWIFT/BIC code, or leave it blank.",true);
+  const button=$("saveAffiliatePayoutDetails");button.disabled=true;
+  try{
+    const {error}=await db.from("affiliate_payout_details").upsert(payload,{onConflict:"user_id,currency"});
+    if(error)throw error;
+    message("affiliatePayoutDetailsMessage",currency+" payout details saved securely.");
+    await loadPayoutDetails();
+  }catch(error){message("affiliatePayoutDetailsMessage",error.message||"Payout details could not be saved.",true);}
+  finally{button.disabled=false;}
+});
 $("requestAffiliatePayout").addEventListener("click",()=>requestPayout("NGN"));$("requestAffiliateUsdPayout").addEventListener("click",()=>requestPayout("USD"));
 $("affiliateSignOut").addEventListener("click",async()=>{await db.auth.signOut();user=null;profile=null;authView();setAuthMode("login");});
 $("affiliateYear").textContent=new Date().getFullYear();
