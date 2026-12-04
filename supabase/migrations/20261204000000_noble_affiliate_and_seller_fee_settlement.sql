@@ -2,7 +2,7 @@
 -- This migration is prepared for review. It has NOT been applied to production.
 
 alter table public.payment_transactions
-  add column if not exists processing_fee_ngn bigint not null default 0
+  add column if not exists processing_fee_ngn numeric(14,2) not null default 0
     check (processing_fee_ngn >= 0);
 
 alter table public.orders
@@ -12,11 +12,17 @@ alter table public.orders
 alter table public.order_items
   add column if not exists buyer_discount_ngn bigint not null default 0
     check (buyer_discount_ngn >= 0),
-  add column if not exists seller_processing_fee_ngn bigint not null default 0
+  add column if not exists seller_processing_fee_ngn numeric(14,2) not null default 0
     check (seller_processing_fee_ngn >= 0),
   add column if not exists affiliate_id uuid,
   add column if not exists affiliate_commission_ngn bigint not null default 0
     check (affiliate_commission_ngn >= 0);
+
+-- Preserve Paystack's exact kobo fee and seller balances to two decimal places in NGN.
+alter table public.order_items
+  alter column seller_net_ngn type numeric(14,2) using seller_net_ngn::numeric;
+alter table public.seller_payouts
+  alter column amount_ngn type numeric(14,2) using amount_ngn::numeric;
 
 create table if not exists public.affiliate_settings (
   id boolean primary key default true check (id),
@@ -350,8 +356,8 @@ as $function$
 declare
   v_tx public.payment_transactions%rowtype;
   v_order public.orders%rowtype;
-  v_fee_ngn bigint;
-  v_fee_to_allocate bigint;
+  v_fee_ngn numeric(14,2);
+  v_fee_to_allocate numeric(14,2);
 begin
   select * into v_tx from public.payment_transactions
   where provider = 'paystack' and provider_reference = p_reference for update;
@@ -366,7 +372,7 @@ begin
     raise exception 'Order cannot be paid';
   end if;
 
-  v_fee_ngn := greatest(0, floor(greatest(0,p_processing_fee_kobo)::numeric / 100)::bigint);
+  v_fee_ngn := round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2);
   select least(v_fee_ngn, coalesce(sum(greatest(seller_net_ngn, 0)),0))
     into v_fee_to_allocate
   from public.order_items where order_id = v_order.id;
@@ -379,8 +385,8 @@ begin
     where order_id = v_order.id and seller_net_ngn > 0
   ), shares as (
     select id,
-      (floor(v_fee_to_allocate::numeric * cumulative_net / nullif(total_net,0))
-       - floor(v_fee_to_allocate::numeric * (cumulative_net - seller_net_ngn) / nullif(total_net,0)))::bigint as fee_share
+      (round(v_fee_to_allocate * cumulative_net / nullif(total_net,0), 2)
+       - round(v_fee_to_allocate * (cumulative_net - seller_net_ngn) / nullif(total_net,0), 2))::numeric(14,2) as fee_share
     from item_base
   )
   update public.order_items oi
@@ -810,7 +816,7 @@ begin
     raise exception 'Order cannot be paid';
   end if;
 
-  v_fee_ngn := greatest(0, floor(greatest(0,p_processing_fee_kobo)::numeric / 100)::bigint);
+  v_fee_ngn := round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2);
   select least(v_fee_ngn, coalesce(sum(greatest(seller_net_ngn, 0)),0))
     into v_fee_to_allocate
   from public.order_items where order_id = v_order.id;
@@ -823,8 +829,8 @@ begin
     where order_id = v_order.id and seller_net_ngn > 0
   ), shares as (
     select id,
-      (floor(v_fee_to_allocate::numeric * cumulative_net / nullif(total_net,0))
-       - floor(v_fee_to_allocate::numeric * (cumulative_net - seller_net_ngn) / nullif(total_net,0)))::bigint as fee_share
+      (round(v_fee_to_allocate * cumulative_net / nullif(total_net,0), 2)
+       - round(v_fee_to_allocate * (cumulative_net - seller_net_ngn) / nullif(total_net,0), 2))::numeric(14,2) as fee_share
     from item_base
   )
   update public.order_items oi
