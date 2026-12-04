@@ -1,4 +1,4 @@
-const CACHE_NAME = "noble-marketplace-shell-v5";
+const CACHE_NAME = "noble-marketplace-shell-v6";
 const SHELL_FILES = [
   "./",
   "index.html",
@@ -37,8 +37,6 @@ const SHELL_FILES = [
   "seller-settlement-terms.html",
   "chat-reports.html",
   "chat-reports.js",
-  "messages.html",
-  "chat.js",
   "messages.html",
   "chat.js",
   "pwa.js",
