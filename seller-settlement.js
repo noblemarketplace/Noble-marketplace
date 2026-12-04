@@ -43,7 +43,7 @@ async function load(){
  if(!rows.length)list.append("No seller order items are recorded yet.");
  rows.forEach(r=>{const line=document.createElement("div");line.className="settlement-row";const order=document.createElement("strong");order.textContent=r.order_id.slice(0,8)+"…";const sub=document.createElement("small");sub.textContent=(r.orders?.status||"pending")+" · "+(r.orders?.payment_status||"unpaid");order.append(sub);line.append(order);for(const v of [Number(r.unit_price_ngn)*Number(r.quantity),r.commission_amount_ngn,r.seller_processing_fee_ngn,r.seller_net_ngn]){const cell=document.createElement("span");cell.textContent=money(v);line.append(cell);}list.append(line);});
  const{data:payouts,error:payoutError}=await db.from("seller_payouts").select("id,order_id,amount_ngn,status,payout_reference,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}).limit(100);
- const root=$("settlementPayouts");root.replaceChildren();
+ const root=$("settlementPayoutsList");root.replaceChildren();
  if(payoutError){root.textContent="Payout history is currently unavailable.";return;}
  if(!payouts?.length){root.textContent="No payout records yet.";return;}
  payouts.forEach(p=>{const line=document.createElement("div");line.className="settlement-row";const a=document.createElement("strong");a.textContent=p.order_id.slice(0,8)+"… · "+p.status;const b=document.createElement("span");b.textContent=money(p.amount_ngn);const c=document.createElement("span");c.textContent=p.payout_reference||"Reference not recorded";line.append(a,b,c);root.append(line);});
