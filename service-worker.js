@@ -39,6 +39,8 @@ const SHELL_FILES = [
   "chat-reports.js",
   "messages.html",
   "chat.js",
+  "messages.html",
+  "chat.js",
   "pwa.js",
   "admin.html",
   "noble-icon.svg",
