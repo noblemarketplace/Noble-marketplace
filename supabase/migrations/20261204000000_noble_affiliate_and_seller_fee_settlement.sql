@@ -1264,7 +1264,7 @@ begin
     exists (
       select 1 from public.refund_requests rr
       where rr.order_id = p_order_id
-        and rr.status in ('submitted','pending','approved','processing')
+        and rr.status in ('submitted','under_review','approved')
     )
     or exists (
       select 1 from public.buyer_reports br
@@ -1496,6 +1496,22 @@ begin
     raise exception 'An unresolved buyer delivery report is blocking seller payouts';
   end if;
 
+  if exists (
+    select 1 from public.refund_requests rr
+    where rr.order_id = p_order_id
+      and rr.status in ('submitted','under_review','approved')
+  ) then
+    raise exception 'An open buyer refund request is blocking seller payouts';
+  end if;
+
+  if exists (
+    select 1 from public.buyer_reports br
+    where br.order_id = p_order_id
+      and br.status in ('submitted','under_review','awaiting_seller')
+  ) then
+    raise exception 'An unresolved buyer report is blocking seller payouts';
+  end if;
+
   insert into public.seller_payouts (order_id, seller_id, amount_ngn, status)
   select
     oi.order_id,
@@ -1514,3 +1530,118 @@ end;
 $function$;
 revoke all on function public.admin_create_order_payouts(uuid) from public, anon;
 grant execute on function public.admin_create_order_payouts(uuid) to authenticated;
+ 
+
+-- Prevent seller payout approval or completion while a refund or buyer dispute is open.
+create or replace function public.admin_update_seller_payout(
+  p_payout_id uuid,
+  p_status text,
+  p_payout_reference text default null,
+  p_admin_note text default null
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_current_status text;
+  v_order_id uuid;
+  v_reference text;
+  v_payment_status text;
+  v_order_status text;
+begin
+  if not public.is_noble_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  if p_status not in ('pending','approved','processing','paid','rejected') then
+    raise exception 'Invalid payout status';
+  end if;
+
+  select sp.status, sp.order_id, sp.payout_reference
+    into v_current_status, v_order_id, v_reference
+  from public.seller_payouts sp
+  where sp.id = p_payout_id
+  for update;
+
+  if not found then
+    raise exception 'Seller payout not found';
+  end if;
+
+  if p_status <> v_current_status and not (
+    (v_current_status = 'pending' and p_status in ('approved','rejected'))
+    or (v_current_status = 'approved' and p_status in ('processing','rejected'))
+    or (v_current_status = 'processing' and p_status in ('paid','rejected'))
+  ) then
+    raise exception 'Invalid payout status transition';
+  end if;
+
+  if p_status in ('approved','processing','paid') then
+    if exists (
+      select 1 from public.refund_requests rr
+      where rr.order_id = v_order_id
+        and rr.status in ('submitted','under_review','approved')
+    ) then
+      raise exception 'Seller payout blocked by an open buyer refund request';
+    end if;
+
+    if exists (
+      select 1 from public.buyer_reports br
+      where br.order_id = v_order_id
+        and br.status in ('submitted','under_review','awaiting_seller')
+    ) then
+      raise exception 'Seller payout blocked by an unresolved buyer report';
+    end if;
+  end if;
+
+  if p_status = 'paid' then
+    v_reference := coalesce(nullif(pg_catalog.btrim(p_payout_reference), ''), v_reference);
+    if v_reference is null then
+      raise exception 'A verified bank transfer reference is required before marking a payout as paid';
+    end if;
+
+    select o.payment_status, o.status
+      into v_payment_status, v_order_status
+    from public.orders o
+    where o.id = v_order_id;
+
+    if v_payment_status <> 'paid' or v_order_status <> 'delivered' then
+      raise exception 'The order must be paid and delivered before the seller payout can be completed';
+    end if;
+
+    if exists (
+      select 1
+      from public.shipment_feedback sf
+      join public.order_shipments s on s.id = sf.shipment_id
+      where s.order_id = v_order_id
+        and sf.feedback_type = 'delivery_issue'
+        and sf.status <> 'resolved'
+    ) then
+      raise exception 'An unresolved buyer delivery report blocks this payout';
+    end if;
+
+    if exists (
+      select 1
+      from public.order_items oi
+      where oi.order_id = v_order_id
+        and not exists (
+          select 1 from public.order_shipments s
+          where s.order_id = oi.order_id
+            and s.seller_id = oi.seller_id
+            and s.status = 'delivered'
+        )
+    ) then
+      raise exception 'Every seller shipment must be marked delivered before this payout can be completed';
+    end if;
+  end if;
+
+  update public.seller_payouts
+  set status = p_status,
+      payout_reference = coalesce(nullif(pg_catalog.btrim(p_payout_reference), ''), payout_reference),
+      admin_note = coalesce(p_admin_note, admin_note),
+      paid_at = case when p_status = 'paid' then coalesce(paid_at, pg_catalog.now()) else paid_at end
+  where id = p_payout_id;
+end;
+$function$;
+revoke all on function public.admin_update_seller_payout(uuid,text,text,text) from public, anon;
+grant execute on function public.admin_update_seller_payout(uuid,text,text,text) to authenticated;
