@@ -83,7 +83,7 @@ begin
     raise exception 'Choose a valid seller account.';
   end if;
 
-  if p_action not in ('suspend','reinstate') then
+  if p_action is null or p_action not in ('suspend','reinstate') then
     raise exception 'Invalid seller moderation action.';
   end if;
 
