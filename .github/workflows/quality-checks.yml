@@ -74,14 +74,25 @@ jobs:
               r"AS\s+(\$[A-Za-z0-9_]*\$).*?\2\s*;)",
               re.IGNORECASE | re.DOTALL,
           )
+          all_function_pattern = re.compile(
+              r"(CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b"
+              r"(?:(?!CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\b).)*?"
+              r"AS\\s+(\\$[A-Za-z0-9_]*\\$).*?\\2\\s*;)",
+              re.IGNORECASE | re.DOTALL,
+          )
           for migration in migrations:
               source = migration.read_text(encoding="utf-8")
               parse_sql(source)
               functions = list(function_pattern.finditer(source))
+              all_functions = list(all_function_pattern.finditer(source))
               if "LANGUAGE plpgsql" in source and not functions:
                   raise SystemExit(f"FAIL: No PL/pgSQL function bodies were parsed in {migration}")
               for function in functions:
                   parse_plpgsql(function.group(1))
+              for function in all_functions:
+                  header = function.group(1).split("AS", 1)[0]
+                  if re.search(r"SECURITY\\s+DEFINER", header, re.IGNORECASE) and not re.search(r"SET\\s+search_path", header, re.IGNORECASE):
+                      raise SystemExit(f"FAIL: SECURITY DEFINER function has no fixed search_path in {migration}")
               print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
           PY
 
@@ -238,6 +249,9 @@ jobs:
               ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
               ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
               ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
+              ("Order creation RPC restricted to service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
+              ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
+
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
