@@ -275,6 +275,8 @@ jobs:
 
               ("Affiliate payout FAQ explains receipt and bank transfer", Path("affiliate.html").read_text(encoding="utf-8"), "How do I get paid my Affiliate commission?"),
               ("Affiliate payout details table", creator_sql, "create table if not exists public.affiliate_payout_details"),
+              ("Affiliate payout details browser privileges restricted", Path("supabase/migrations/20261204040000_noble_affiliate_payout_details_privileges.sql").read_text(encoding="utf-8"), "revoke all on table public.affiliate_payout_details from public, anon, authenticated"),
+
               ("Affiliate payout details owner and admin RLS", creator_sql, "using (user_id = (select auth.uid()) or (select public.is_noble_admin()))"),
               ("Affiliate payout request saves account snapshot", creator_sql, "payout_details_snapshot"),
               ("Affiliate payout requires saved bank details", creator_sql, "Save your bank payout details for this currency before requesting a payout."),
