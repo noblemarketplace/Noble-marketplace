@@ -421,6 +421,15 @@ begin
     raise exception 'Order cannot be paid';
   end if;
 
+  -- Final transaction states are immutable under duplicate Paystack callbacks.
+  -- A refunded payment must never return to the manual-review queue.
+  if v_tx.status = 'refunded' then
+    return false;
+  end if;
+  if v_tx.status = 'awaiting_verification' then
+    return true;
+  end if;
+
   v_fee_ngn := round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2);
 
   -- A late successful Paystack charge must never resurrect a cancelled order
