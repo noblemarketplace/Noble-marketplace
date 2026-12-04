@@ -315,6 +315,10 @@ jobs:
               ("Payment recheck detects closed-order late success", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
               ("Prior Paystack recovery requires the actual verified processing fee", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "priorFeeKobo"),
               ("Paystack webhook bypasses JWT only for signed events", Path("supabase/config.toml").read_text(encoding="utf-8"), "verify_jwt = false"),
+              ("Create-order function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.create-order]\nverify_jwt = false"),
+              ("Initialize Paystack function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.initialize-paystack]\nverify_jwt = false"),
+              ("Verify Paystack function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.verify-paystack]\nverify_jwt = false"),
+              ("Affiliate click tracking is public but input-validated", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.track-affiliate-click]\nverify_jwt = false"),
 
 
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
