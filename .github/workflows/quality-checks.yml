@@ -6,6 +6,7 @@ on:
       - main
       - feature/noble-global-house-ad
       - feature/temu-inspired-buyer-experience
+      - feature/noble-affiliate-seller-settlement
   pull_request:
     branches:
       - main
@@ -33,6 +34,8 @@ jobs:
           node --check script.js
           node --check recommendations.js
           node --check visual-search.js
+          node --check affiliate.js
+          node --check affiliate-admin.js
 
       - name: Verify Noble homepage and advert
         run: |
