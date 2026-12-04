@@ -306,7 +306,7 @@ a{color:#e8d8a0}
    </div>
    <div class="panel">
     <div class="section-head"><h2>Seller accounts</h2><span class="sub" id="approvedSellerCount"></span></div>
-    <p class="sub">Buyer reports are shown on each seller record. Review the complaint before suspending a seller. Suspension hides active and pending listings but preserves accounts, orders and report history.</p>
+    <p class="sub">Buyer reports are shown on each seller record. You can suspend a reported seller or remove an approved seller even when no buyer report exists. Removal revokes seller access and hides listings, while keeping the person’s buyer login, orders, reports, payouts and transaction history.</p>
     <div id="approvedSellerList" class="seller-list"><div class="empty">Loading seller accounts...</div></div>
    </div>
   </section>
@@ -922,15 +922,18 @@ a{color:#e8d8a0}
  async function moderateSeller(seller,action,reportCount){
   const sellerName=seller.full_name||"this seller";
   const isSuspend=action==="suspend";
+  const isReinstate=action==="reinstate";
+  const isRemove=action==="remove";
   if(isSuspend&&(!buyerReportsAvailable||reportCount<1)){
-   message("A seller can only be suspended from this screen when a buyer report is available.",true);
+   message("A seller can only be suspended from this screen when a buyer report is available. Use Remove seller to revoke an incorrectly approved seller.",true);
    return;
   }
-  const reason=window.prompt(
-   isSuspend
-    ?"Enter the reason for suspending "+sellerName+". Include the buyer complaint or evidence reviewed (minimum 10 characters)."
-    :"Enter the reason for reinstating "+sellerName+" (minimum 10 characters)."
-  );
+  const promptText=isSuspend
+   ?"Enter the reason for suspending "+sellerName+". Include the buyer complaint or evidence reviewed (minimum 10 characters)."
+   :isReinstate
+    ?"Enter the reason for reinstating "+sellerName+" (minimum 10 characters)."
+    :"Enter why "+sellerName+" must be removed from the seller side of Noble Marketplace (minimum 10 characters).";
+  const reason=window.prompt(promptText);
   if(reason===null)return;
   if(reason.trim().length<10){
    message("Please enter a moderation reason of at least 10 characters.",true);
@@ -938,20 +941,24 @@ a{color:#e8d8a0}
   }
   const confirmation=isSuspend
    ?"Suspend "+sellerName+" now? This will remove seller access and hide active and pending listings. The seller account, buyer reports, orders and history will remain saved."
-   :"Reinstate "+sellerName+"? Seller access will return, but previously hidden listings will remain inactive until an administrator reviews and reactivates them.";
+   :isReinstate
+    ?"Reinstate "+sellerName+"? Seller access will return, but previously hidden listings will remain inactive until an administrator reviews and reactivates them."
+    :"Remove "+sellerName+" from the seller side of Noble Marketplace? Their seller privileges and seller-dashboard access will be revoked, their active and pending listings hidden, and their application marked rejected. Their login will remain active for buying. Orders, buyer reports, payouts and transaction history will be preserved. Noble Admin will need to handle any existing fulfilment matters.";
   if(!window.confirm(confirmation))return;
 
-  message(isSuspend?"Suspending seller and hiding listings...":"Reinstating seller account...");
+  message(isSuspend?"Suspending seller and hiding listings...":isReinstate?"Reinstating seller account...":"Removing seller access and hiding listings...");
   const {data,error}=await db.rpc("admin_set_seller_moderation",{
    p_seller_id:seller.id,
    p_action:action,
    p_reason:reason.trim()
   });
   if(error){
-   message("Could not "+(isSuspend?"suspend":"reinstate")+" seller: "+error.message,true);
+   message("Could not "+(isSuspend?"suspend":isReinstate?"reinstate":"remove")+ " seller: "+error.message,true);
    return;
   }
-  if(isSuspend){
+  if(isRemove){
+   message(sellerName+" has been removed from seller accounts. Seller access is revoked, listings are hidden, and the person's buyer login and transaction records are preserved.");
+  }else if(isSuspend){
    message(
     sellerName+" has been suspended. "+Number(data?.hidden_listing_count||0)+
     " active or pending listing(s) were hidden. "+Number(data?.buyer_report_count||reportCount)+
@@ -962,7 +969,6 @@ a{color:#e8d8a0}
   }
   await Promise.all([loadSellers(),loadProducts()]);
  }
-
  function renderApprovedSellers(){
   $("approvedSellerList").innerHTML="";
   const suspendedCount=approvedSellers.filter(s=>s.seller_status==="suspended").length;
@@ -1048,6 +1054,11 @@ a{color:#e8d8a0}
     suspend.addEventListener("click",()=>moderateSeller(s,"suspend",sellerReportList.length));
     actions.appendChild(suspend);
    }
+   const removeSeller=document.createElement("button");
+   removeSeller.className="btn btn-red";
+   removeSeller.textContent="Remove seller";
+   removeSeller.addEventListener("click",()=>moderateSeller(s,"remove",sellerReportList.length));
+   actions.appendChild(removeSeller);
    card.appendChild(actions);
    $("approvedSellerList").appendChild(card);
   });
