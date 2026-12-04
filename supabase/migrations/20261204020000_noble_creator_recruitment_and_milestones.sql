@@ -124,7 +124,7 @@ create policy "Approved affiliates update own payout details"
         and apr.status in ('pending','approved','processing')
     )
   );
-revoke all on table public.affiliate_payout_details from public, anon;
+revoke all on table public.affiliate_payout_details from public, anon, authenticated;
 grant select, insert, update on table public.affiliate_payout_details to authenticated;
 grant all on table public.affiliate_payout_details to service_role;
 
