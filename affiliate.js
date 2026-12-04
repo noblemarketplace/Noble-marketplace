@@ -123,6 +123,7 @@ $("creatorVideoForm")?.addEventListener("submit",async event=>{
   }catch(error){message("creatorVideoMessage",error.message||"Video submission failed. If the video system is not installed yet, the database migration is still pending.",true);}
   finally{if(button)button.disabled=false;}
 });
-\n$("affiliateYear").textContent=new Date().getFullYear();
+
+$("affiliateYear").textContent=new Date().getFullYear();
 if(!db){message("affiliateAuthMessage","Marketplace connection unavailable.",true);}else{setAuthMode("login");Promise.all([loadSettings(),db.auth.getSession()]).then(async([_,session])=>{user=session.data.session?.user||null;authView();if(user)await loadProfile();});db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;loadProfile();});}
 })();
