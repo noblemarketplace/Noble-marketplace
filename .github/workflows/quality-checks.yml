@@ -307,6 +307,10 @@ jobs:
               ("Paystack webhook signature verification", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "verifyPaystackSignature"),
               ("Paystack webhook verifies server-side transaction", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "/transaction/verify/"),
               ("Paystack webhook confirms order idempotently", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "confirm_paystack_payment_with_fee"),
+              ("Late Paystack success never reopens cancelled orders", affiliate_sql, "status = 'awaiting_verification'"),
+              ("Late Paystack success is flagged for manual review in webhook", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
+              ("Buyer verification does not report closed-order payment as paid", Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8"), "paid: false"),
+              ("Payment recheck detects closed-order late success", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
               ("Paystack webhook bypasses JWT only for signed events", Path("supabase/config.toml").read_text(encoding="utf-8"), "verify_jwt = false"),
 
 
