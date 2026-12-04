@@ -36,6 +36,38 @@ create index if not exists noble_conversation_reports_conversation_idx
 alter table public.noble_user_blocks enable row level security;
 alter table public.noble_conversation_reports enable row level security;
 
+-- Security-definer participant lookup avoids recursive RLS when report/block
+-- policies need to inspect the conversation they are protecting.
+create or replace function public.noble_chat_participants(
+  p_conversation_id uuid,
+  p_user_id uuid,
+  p_other_user_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p_user_id = (select auth.uid())
+    and p_other_user_id is not null
+    and p_user_id <> p_other_user_id
+    and exists (
+      select 1
+      from public.noble_conversations c
+      where c.conversation_type = 'buyer_seller'
+        and (p_conversation_id is null or c.id = p_conversation_id)
+        and (
+          (c.buyer_id = p_user_id and c.seller_id = p_other_user_id)
+          or (c.seller_id = p_user_id and c.buyer_id = p_other_user_id)
+        )
+    );
+$function$;
+
+revoke all on function public.noble_chat_participants(uuid,uuid,uuid) from public, anon, authenticated;
+grant execute on function public.noble_chat_participants(uuid,uuid,uuid) to authenticated;
+
+
 drop policy if exists "Participants can see blocks involving themselves" on public.noble_user_blocks;
 create policy "Participants can see blocks involving themselves"
   on public.noble_user_blocks for select to authenticated
@@ -47,13 +79,10 @@ create policy "Users can block participants they have chatted with"
   with check (
     blocker_id = (select auth.uid())
     and blocked_user_id <> (select auth.uid())
-    and exists (
-      select 1 from public.noble_conversations c
-      where c.conversation_type = 'buyer_seller'
-        and (
-          (c.buyer_id = (select auth.uid()) and c.seller_id = noble_user_blocks.blocked_user_id)
-          or (c.seller_id = (select auth.uid()) and c.buyer_id = noble_user_blocks.blocked_user_id)
-        )
+    and public.noble_chat_participants(
+      null,
+      blocker_id,
+      blocked_user_id
     )
   );
 
@@ -75,14 +104,10 @@ create policy "Participants can report the other chat participant"
   on public.noble_conversation_reports for insert to authenticated
   with check (
     reporter_id = (select auth.uid())
-    and exists (
-      select 1 from public.noble_conversations c
-      where c.id = noble_conversation_reports.conversation_id
-        and c.conversation_type = 'buyer_seller'
-        and (
-          (c.buyer_id = (select auth.uid()) and c.seller_id = noble_conversation_reports.reported_user_id)
-          or (c.seller_id = (select auth.uid()) and c.buyer_id = noble_conversation_reports.reported_user_id)
-        )
+    and public.noble_chat_participants(
+      conversation_id,
+      reporter_id,
+      reported_user_id
     )
   );
 
