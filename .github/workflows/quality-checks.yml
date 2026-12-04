@@ -41,6 +41,7 @@ jobs:
           node --check checkout.js
           node --check chat.js
           node --check chat-reports.js
+          node --check chat.js
 
       - name: Verify Noble homepage and advert
         run: |
