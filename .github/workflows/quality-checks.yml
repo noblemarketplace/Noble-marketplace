@@ -54,6 +54,7 @@ jobs:
           deno check --no-lock supabase/functions/initialize-paystack/index.ts
           deno check --no-lock supabase/functions/verify-paystack/index.ts
           deno check --no-lock supabase/functions/track-affiliate-click/index.ts
+          deno check --no-lock supabase/functions/paystack-webhook/index.ts
 
       - name: Validate SQL migration syntax
         run: |
@@ -259,6 +260,11 @@ jobs:
 
               ("Single pending Paystack transaction per order", affiliate_sql, "payment_transactions_one_pending_paystack_per_order_idx"),
               ("Paystack duplicate-attempt recovery", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "racedTx"),
+              ("Paystack webhook signature verification", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "verifyPaystackSignature"),
+              ("Paystack webhook verifies server-side transaction", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "/transaction/verify/"),
+              ("Paystack webhook confirms order idempotently", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "confirm_paystack_payment_with_fee"),
+              ("Paystack webhook bypasses JWT only for signed events", Path("supabase/config.toml").read_text(encoding="utf-8"), "verify_jwt = false"),
+
 
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
               ("Affiliate click tracking function", Path("supabase/functions/track-affiliate-click/index.ts").read_text(encoding="utf-8"), "affiliate_clicks"),
