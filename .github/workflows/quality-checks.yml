@@ -175,10 +175,10 @@ jobs:
           late_payment_sql = late_payment_migration.read_text(encoding="utf-8")
           verify_source = Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8")
           webhook_source = Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8")
-          if 'if v_tx.status = \'refunded\' then' not in affiliate_sql.lower():
-              raise SystemExit("FAIL: Refunded Paystack transactions must remain final in the database RPC.")
-          if 'if v_tx.status = \'awaiting_verification\' then' not in affiliate_sql.lower():
-              raise SystemExit("FAIL: Review-held Paystack transactions must be idempotent.")
+          if affiliate_sql.lower().count("if v_tx.status = 'refunded' then") != 2:
+              raise SystemExit("FAIL: Both payment-confirmation RPC definitions must keep refunded transactions final.")
+          if affiliate_sql.lower().count("if v_tx.status = 'awaiting_verification' then") != 2:
+              raise SystemExit("FAIL: Both payment-confirmation RPC definitions must keep review-held transactions idempotent.")
           if 'tx.status === "refunded"' not in verify_source or 'tx.status === "awaiting_verification"' not in verify_source:
               raise SystemExit("FAIL: Paystack verification endpoint must stop on refunded/review-held transactions.")
           if 'transaction.status === "refunded"' not in webhook_source or 'transaction.status === "awaiting_verification"' not in webhook_source:
