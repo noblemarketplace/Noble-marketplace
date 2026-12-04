@@ -1,4 +1,4 @@
-const CACHE_NAME = "noble-marketplace-shell-v6";
+const CACHE_NAME = "noble-marketplace-shell-v7";
 const SHELL_FILES = [
   "./",
   "index.html",
@@ -7,6 +7,7 @@ const SHELL_FILES = [
   "recommendations.js",
   "buyer-experience.css",
   "noble-3d.css",
+  "noble-brand-ad.css",
   "buyer-experience.js",
   "visual-search.js",
   "cookie-consent.css",
