@@ -14,9 +14,14 @@ function respond(body: unknown, status = 200) {
   });
 }
 
-Deno.serve(async (req: Request) => {
+const allowedOrigins = new Set([
+  "https://noblemarketplace.github.io",
+  "https://noble-marketplace-preview-git-feature-8f1b6f-noble-marketplace.vercel.app",
+  "https://noble-marketplace-preview.vercel.app",
+]);
+const handler = async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
-  if (origin && origin !== "https://noblemarketplace.github.io") {
+  if (origin && !allowedOrigins.has(origin)) {
     return respond({ error: "Origin not allowed." }, 403);
   }
   if (req.method === "OPTIONS") {
@@ -178,4 +183,15 @@ Deno.serve(async (req: Request) => {
   } catch (_error) {
     return respond({ error: "Something went wrong while creating your order." }, 500);
   }
+};
+Deno.serve(async (req: Request) => {
+  const response = await handler(req);
+  const origin = req.headers.get("Origin") ?? "";
+  const headers = new Headers(response.headers);
+  if (allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 });
