@@ -119,10 +119,9 @@ Deno.serve(async (req: Request) => {
   if (
     payment.reference !== reference ||
     payment.currency !== "NGN" ||
+    transaction.currency !== "NGN" ||
     !Number.isSafeInteger(expectedKobo) ||
-    Number(payment.amount) !== expectedKobo ||
-    !Number.isSafeInteger(Number(payment.fees || 0)) ||
-    Number(payment.fees || 0) < 0
+    Number(payment.amount) !== expectedKobo
   ) {
     console.error("Paystack webhook payment did not match Noble's expected transaction:", {
       reference,
@@ -134,12 +133,18 @@ Deno.serve(async (req: Request) => {
     return respond({ received: true, needs_review: true });
   }
 
+  const feeKobo = payment.fees === null || payment.fees === undefined ? Number.NaN : Number(payment.fees);
+  if (!Number.isSafeInteger(feeKobo) || feeKobo < 0) {
+    console.error("Paystack verified the payment but did not return a valid processing fee:", reference);
+    return respond({ error: "Paystack processing fee is not available yet. Paystack should retry." }, 503);
+  }
+
   const { data: confirmed, error: confirmError } = await admin.rpc(
     "confirm_paystack_payment_with_fee",
     {
       p_reference: reference,
       p_amount_kobo: Number(payment.amount),
-      p_processing_fee_kobo: Number(payment.fees || 0),
+      p_processing_fee_kobo: feeKobo,
     },
   );
 
