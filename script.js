@@ -44,6 +44,10 @@
     sellerModal.classList.add("hidden");
   }
 
+  // Compatibility entry points used by seller registration and seller shortcuts.
+  window.NobleOpenSellerLogin = () => openAuth("login");
+  window.NobleSellerShortcutTarget = null;
+
   function setAuthMode(nextMode) {
     authMode = nextMode;
     $("loginTab").classList.toggle("active", authMode === "login");
