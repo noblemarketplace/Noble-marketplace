@@ -192,13 +192,23 @@ jobs:
               "public.is_noble_admin()",
               "seller_moderation_events",
               "listings_require_review",
+          ):
+              if marker not in migration:
+                  raise SystemExit(f"FAIL: Seller suspension migration missing: {marker}")
+
+          removal_migration_path = Path("supabase/migrations/20261204235900_noble_admin_remove_seller.sql")
+          if not removal_migration_path.is_file():
+              raise SystemExit("FAIL: Admin seller removal migration is missing.")
+          removal_migration = removal_migration_path.read_text(encoding="utf-8")
+          for marker in (
               "role = 'buyer'",
               "seller_role_revoked",
               "'removed'",
               "seller_applications",
+              "seller_moderation_events_action_check",
           ):
-              if marker not in migration:
-                  raise SystemExit(f"FAIL: Seller moderation migration missing: {marker}")
+              if marker not in removal_migration:
+                  raise SystemExit(f"FAIL: Admin seller removal migration missing: {marker}")
           print("PASS: Admin buyer-report review, suspension, reinstatement and removal controls.")
           print("PASS: Database moderation permission, audit and listing safeguards.")
           PY
