@@ -298,14 +298,16 @@ a{color:#e8d8a0}
       <option value="all">All applications</option>
       <option value="pending">Pending</option>
       <option value="approved">Approved</option>
+      <option value="suspended">Suspended seller accounts</option>
       <option value="rejected">Rejected</option>
      </select>
     </div>
     <div id="applicationList" class="seller-list"><div class="empty">Loading seller applications...</div></div>
    </div>
    <div class="panel">
-    <div class="section-head"><h2>Approved seller accounts</h2><span class="sub" id="approvedSellerCount"></span></div>
-    <div id="approvedSellerList" class="seller-list"><div class="empty">Loading approved sellers...</div></div>
+    <div class="section-head"><h2>Seller accounts</h2><span class="sub" id="approvedSellerCount"></span></div>
+    <p class="sub">Buyer reports are shown on each seller record. Review the complaint before suspending a seller. Suspension hides active and pending listings but preserves accounts, orders and report history.</p>
+    <div id="approvedSellerList" class="seller-list"><div class="empty">Loading seller accounts...</div></div>
    </div>
   </section>
 
@@ -377,6 +379,8 @@ a{color:#e8d8a0}
  let products = [];
  let applications = [];
  let approvedSellers = [];
+ let buyerReports = [];
+ let buyerReportsAvailable = false;
  let orders = [];
  let payouts = [];
  let payoutEligibleOrders = [];
@@ -627,29 +631,39 @@ a{color:#e8d8a0}
  }
  async function loadSellers(){
   message("Refreshing seller information...");
-  const [appResult,profileResult]=await Promise.all([
+  const [appResult,profileResult,reportResult]=await Promise.all([
    db.from("seller_applications")
     .select("id,user_id,full_name,phone,business_name,business_description,status,created_at")
     .order("created_at",{ascending:false}),
    db.from("profiles")
     .select("id,full_name,phone,role,seller_status,created_at")
     .eq("role","seller")
+    .order("created_at",{ascending:false}),
+   db.from("buyer_reports")
+    .select("id,seller_id,reason,details,status,created_at")
     .order("created_at",{ascending:false})
+    .limit(500)
   ]);
   if(appResult.error){
    message("Could not load applications: "+appResult.error.message,true);
    return;
-  }  if(profileResult.error){
+  }
+  if(profileResult.error){
    message("Could not load seller profiles: "+profileResult.error.message,true);
    return;
   }
   applications=appResult.data||[];
   approvedSellers=profileResult.data||[];
+  buyerReportsAvailable=!reportResult.error;
+  buyerReports=reportResult.error?[]:(reportResult.data||[]);
   renderApplications();
   renderApprovedSellers();
-  message("Seller information updated.");
+  if(reportResult.error){
+   message("Seller accounts loaded, but buyer reports could not be read. Seller suspension is disabled until reports are available: "+reportResult.error.message,true);
+   return;
+  }
+  message("Seller accounts and buyer reports updated.");
  }
-
  function updateStats(){
   $("totalCount").textContent=products.length;
   $("pendingCount").textContent=products.filter(p=>p.status==="pending").length;
@@ -844,7 +858,8 @@ a{color:#e8d8a0}
   const query=$("sellerSearch").value.toLowerCase().trim();
   const filter=$("applicationFilter").value;
   const list=applications.filter(a=>{
-   const status=(a.status||"pending").toLowerCase();
+   const account=approvedSellers.find(s=>s.id===a.user_id);
+   const status=account?.seller_status==="suspended"?"suspended":(a.status||"pending").toLowerCase();
    const matchesStatus=filter==="all"||status===filter;
    const text=[a.full_name,a.phone,a.business_name,a.business_description,a.user_id].join(" ").toLowerCase();
    return matchesStatus&&text.includes(query);
@@ -856,6 +871,8 @@ a{color:#e8d8a0}
    return;
   }
   list.forEach(a=>{
+   const account=approvedSellers.find(s=>s.id===a.user_id);
+   const suspended=account?.seller_status==="suspended";
    const card=document.createElement("article");
    card.className="seller";
    const info=document.createElement("div");
@@ -873,14 +890,14 @@ a{color:#e8d8a0}
    user.textContent="Account ID: "+(a.user_id||"Unknown");
    info.appendChild(user);
    const status=document.createElement("span");
-   status.className="status "+safeStatus(a.status||"pending");
-   status.textContent=a.status||"pending";
+   status.className="status "+(suspended?"rejected":safeStatus(a.status||"pending"));
+   status.textContent=suspended?"Seller suspended":(a.status||"pending");
    info.appendChild(status);
    card.appendChild(info);
 
    const actions=document.createElement("div");
    actions.className="seller-actions";
-   if((a.status||"pending")==="pending"){
+   if(!suspended&&(a.status||"pending")==="pending"){
     const approve=document.createElement("button");
     approve.className="btn btn-green";
     approve.textContent="✓ Approve";
@@ -896,27 +913,80 @@ a{color:#e8d8a0}
    $("applicationList").appendChild(card);
   });
  }
+ function reportsForSeller(sellerId){
+  return buyerReports
+   .filter(report=>report.seller_id===sellerId)
+   .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ }
+
+ async function moderateSeller(seller,action,reportCount){
+  const sellerName=seller.full_name||"this seller";
+  const isSuspend=action==="suspend";
+  if(isSuspend&&(!buyerReportsAvailable||reportCount<1)){
+   message("A seller can only be suspended from this screen when a buyer report is available.",true);
+   return;
+  }
+  const reason=window.prompt(
+   isSuspend
+    ?"Enter the reason for suspending "+sellerName+". Include the buyer complaint or evidence reviewed (minimum 10 characters)."
+    :"Enter the reason for reinstating "+sellerName+" (minimum 10 characters)."
+  );
+  if(reason===null)return;
+  if(reason.trim().length<10){
+   message("Please enter a moderation reason of at least 10 characters.",true);
+   return;
+  }
+  const confirmation=isSuspend
+   ?"Suspend "+sellerName+" now? This will remove seller access and hide active and pending listings. The seller account, buyer reports, orders and history will remain saved."
+   :"Reinstate "+sellerName+"? Seller access will return, but previously hidden listings will remain inactive until an administrator reviews and reactivates them.";
+  if(!window.confirm(confirmation))return;
+
+  message(isSuspend?"Suspending seller and hiding listings...":"Reinstating seller account...");
+  const {data,error}=await db.rpc("admin_set_seller_moderation",{
+   p_seller_id:seller.id,
+   p_action:action,
+   p_reason:reason.trim()
+  });
+  if(error){
+   message("Could not "+(isSuspend?"suspend":"reinstate")+" seller: "+error.message,true);
+   return;
+  }
+  if(isSuspend){
+   message(
+    sellerName+" has been suspended. "+Number(data?.hidden_listing_count||0)+
+    " active or pending listing(s) were hidden. "+Number(data?.buyer_report_count||reportCount)+
+    " buyer report(s) remain on record."
+   );
+  }else{
+   message(sellerName+" has been reinstated. Their existing listings remain inactive and must be reviewed before going live.");
+  }
+  await Promise.all([loadSellers(),loadProducts()]);
+ }
 
  function renderApprovedSellers(){
   $("approvedSellerList").innerHTML="";
-  $("approvedSellerCount").textContent=approvedSellers.length+" sellers";
+  const suspendedCount=approvedSellers.filter(s=>s.seller_status==="suspended").length;
+  const reportedCount=approvedSellers.filter(s=>reportsForSeller(s.id).length>0).length;
+  $("approvedSellerCount").textContent=
+   approvedSellers.length+" seller accounts · "+suspendedCount+" suspended · "+reportedCount+" reported";
   if(!approvedSellers.length){
-   $("approvedSellerList").innerHTML='<div class="empty"><strong>No approved seller accounts found</strong>Approved seller profiles will appear here.</div>';
+   $("approvedSellerList").innerHTML='<div class="empty"><strong>No seller accounts found</strong>Approved and suspended seller accounts will appear here.</div>';
    return;
   }
   approvedSellers.forEach(s=>{
-   // Match the approved profile to its seller application using the account ID.
-   // Use the application phone number if the profile phone is empty.
    const application=applications.find(a=>a.user_id===s.id);
    const sellerName=s.full_name||application?.full_name||"Seller account";
+   const businessName=application?.business_name||"Business name not provided";
    const sellerPhone=s.phone||application?.phone||"Not provided";
+   const sellerReportList=reportsForSeller(s.id);
+   const suspended=s.seller_status==="suspended";
 
    const card=document.createElement("article");
    card.className="seller";
    const info=document.createElement("div");
    info.className="seller-details";
    const name=document.createElement("h3");
-   name.textContent=sellerName;
+   name.textContent=businessName+" · "+sellerName;
    info.appendChild(name);
    const phone=document.createElement("p");
    phone.textContent="Phone: "+sellerPhone;
@@ -925,14 +995,63 @@ a{color:#e8d8a0}
    id.textContent="Account ID: "+s.id;
    info.appendChild(id);
    const status=document.createElement("span");
-   status.className="status approved";
-   status.textContent="Approved seller";
+   status.className="status "+(suspended?"rejected":"approved");
+   status.textContent=suspended?"Seller suspended":"Approved seller";
    info.appendChild(status);
+
+   const reportSummary=document.createElement("p");
+   reportSummary.style.cssText="margin-top:10px;font-weight:750;color:"+(sellerReportList.length?"#a43e4a":"var(--muted)");
+   reportSummary.textContent="Buyer reports: "+sellerReportList.length;
+   info.appendChild(reportSummary);
+
+   sellerReportList.slice(0,3).forEach(report=>{
+    const panel=document.createElement("div");
+    panel.style.cssText="margin:6px 0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px;line-height:1.55";
+    const heading=document.createElement("strong");
+    heading.textContent=String(report.reason||"Other").replaceAll("_"," ")+" · "+String(report.status||"submitted").replaceAll("_"," ");
+    panel.appendChild(heading);
+    const details=document.createElement("p");
+    details.style.cssText="margin:4px 0 0;overflow-wrap:anywhere";
+    details.textContent=(report.details||"No additional report details provided.").slice(0,240)+(report.details?.length>240?"…":"");
+    panel.appendChild(details);
+    const date=document.createElement("small");
+    date.textContent="Reported "+new Date(report.created_at).toLocaleString("en-NG");
+    panel.appendChild(date);
+    info.appendChild(panel);
+   });
+   if(sellerReportList.length>3){
+    const more=document.createElement("p");
+    more.textContent=(sellerReportList.length-3)+" older buyer report(s) also on record.";
+    info.appendChild(more);
+   }
    card.appendChild(info);
+
+   const actions=document.createElement("div");
+   actions.className="seller-actions";
+   if(sellerReportList.length){
+    const review=document.createElement("button");
+    review.className="btn btn-dark";
+    review.textContent="Review "+sellerReportList.length+" report(s)";
+    review.addEventListener("click",()=>{window.location.href="disputes.html";});
+    actions.appendChild(review);
+   }
+   if(suspended){
+    const reinstate=document.createElement("button");
+    reinstate.className="btn btn-green";
+    reinstate.textContent="Reinstate seller";
+    reinstate.addEventListener("click",()=>moderateSeller(s,"reinstate",sellerReportList.length));
+    actions.appendChild(reinstate);
+   }else if(sellerReportList.length&&buyerReportsAvailable){
+    const suspend=document.createElement("button");
+    suspend.className="btn btn-red";
+    suspend.textContent="Suspend seller";
+    suspend.addEventListener("click",()=>moderateSeller(s,"suspend",sellerReportList.length));
+    actions.appendChild(suspend);
+   }
+   card.appendChild(actions);
    $("approvedSellerList").appendChild(card);
   });
  }
-
  function renderAdminCategories(){
   $("adminCategoryGrid").innerHTML="";
   marketplaceCategories.forEach(([name])=>{const item=document.createElement("div");item.className="category-admin-item";item.textContent=name;$("adminCategoryGrid").appendChild(item);});
