@@ -109,7 +109,7 @@ create policy "Participants can report the other chat participant"
   on public.noble_conversation_reports for insert to authenticated
   with check (
     reporter_id = (select auth.uid())
-    and public.noble_chat_participants(
+    and noble_internal.noble_chat_participants(
       conversation_id,
       reporter_id,
       reported_user_id
@@ -224,4 +224,4 @@ revoke all on function public.prevent_blocked_noble_conversation() from public, 
 revoke all on function public.prevent_blocked_noble_message() from public, anon, authenticated;
 
 -- Remove the previous exposed helper only after all policies use the internal replacement.
-drop function if exists public.noble_chat_participants(uuid,uuid,uuid);
+drop function if exists noble_internal.noble_chat_participants(uuid,uuid,uuid);
