@@ -450,7 +450,7 @@ begin
     exists (
       select 1 from public.refund_requests rr
       where rr.order_id = p_order_id
-        and rr.status in ('submitted','pending','approved','processing')
+        and rr.status in ('submitted','under_review','approved')
     )
     or exists (
       select 1 from public.buyer_reports br
@@ -894,7 +894,7 @@ begin
     exists (
       select 1 from public.refund_requests rr
       where rr.order_id = p_order_id
-        and rr.status in ('submitted','pending','approved','processing')
+        and rr.status in ('submitted','under_review','approved')
     )
     or exists (
       select 1 from public.buyer_reports br
