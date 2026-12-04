@@ -1098,7 +1098,36 @@
       "Your storefront is ready. Add your Supabase Project URL and Publishable key in config.js to connect accounts and products.";
   }
 
-  updateAccountButton();
+  // Restore the seller workspace whenever this page is opened with an
+  // existing authenticated session. The public registration page is only
+  // shown when no seller session exists.
+  updateAccountButton().then(async () => {
+    if (document.body.classList.contains("vendor-hub-page") && currentUser) {
+      await openSellerDashboard();
+      window.NobleLoadSellerSettlement?.();
+    }
+  });
+
+  // Both public sign-in entry points must open the same real sign-in form.
+  $("vendorExistingLogin")?.addEventListener("click", () => openAuth("login"));
+
+  // The seller workspace has its own sign-out action. Signing out returns
+  // the visitor to the public Vendor Hub landing/registration page.
+  window.NobleSignOutSeller = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      showToast(error.message || "Could not sign out. Please try again.");
+      return;
+    }
+    currentUser = null;
+    sellerModal.classList.add("hidden");
+    authModal.classList.add("hidden");
+    document.body.classList.remove("seller-menu-open");
+    await updateAccountButton(null);
+    showToast("You have signed out.");
+  };
+
   window.addEventListener("noble:currencychange", loadProducts);
   loadProducts();
 })();
