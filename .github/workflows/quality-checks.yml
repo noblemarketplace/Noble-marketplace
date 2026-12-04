@@ -109,6 +109,10 @@ jobs:
               ("Currency-aware reward dispute hold", creator_sql, "amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end"),
               ("Chat trigger permission hardening", chat_sql, "revoke all on function public.prevent_blocked_noble_message()"),
               ("No payment when rewards fail", Path("checkout.js").read_text(encoding="utf-8"), "data.incentives_applied === false"),
+              ("Seller agreement required before product upload", Path("script.js").read_text(encoding="utf-8"), "seller_fee_agreements"),
+              ("Database blocks listings without seller agreement", affiliate_sql, "noble_seller_fee_terms_before_product_listing"),
+              ("Checkout verifies seller settlement acceptance", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
+              ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "buyer_cancel_unpaid_order"),
               ("Affiliate click tracking function", Path("supabase/functions/track-affiliate-click/index.ts").read_text(encoding="utf-8"), "affiliate_clicks"),
           ]:
