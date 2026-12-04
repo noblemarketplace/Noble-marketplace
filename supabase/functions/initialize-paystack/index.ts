@@ -64,10 +64,16 @@ Deno.serve(async (req: Request) => {
       const expectedPriorKobo = Number(existingTx.amount_ngn) * 100;
       if (priorPayment.status === "success" && priorPayment.reference === existingTx.provider_reference &&
           priorPayment.currency === "NGN" && Number(priorPayment.amount) === expectedPriorKobo) {
+        const priorFeeKobo = priorPayment.fees === null || priorPayment.fees === undefined
+          ? Number.NaN
+          : Number(priorPayment.fees);
+        if (!Number.isSafeInteger(priorFeeKobo) || priorFeeKobo < 0) {
+          return respond({ error: "Paystack has not returned a valid processing fee yet. Please retry shortly." }, 503);
+        }
         const { error: confirmError } = await admin.rpc("confirm_paystack_payment_with_fee", {
           p_reference: existingTx.provider_reference,
           p_amount_kobo: expectedPriorKobo,
-          p_processing_fee_kobo: Number(priorPayment.fees || 0)
+          p_processing_fee_kobo: priorFeeKobo
         });
         if (confirmError) return respond({ error: "Payment was received but order confirmation needs a retry. Contact Noble support with reference " + existingTx.provider_reference + "." }, 500);
         const { data: finalOrder, error: finalOrderError } = await admin
