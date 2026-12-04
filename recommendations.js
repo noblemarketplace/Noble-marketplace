@@ -240,7 +240,7 @@
     // The next render will use the active currency formatter; no reload needed.
     root.querySelectorAll(".recommendation-products .price").forEach((node) => {
       const card = node.closest(".product-card");
-      const id = card?.href ? new URL(card.href).searchParams.get("id") : null;
+      const id = card?.dataset.productId || (card?.href ? new URL(card.href).searchParams.get("id") : null);
       const product = activeProducts.find((item) => item.id === id);
       if (product) node.textContent = money(product.price_ngn);
     });
