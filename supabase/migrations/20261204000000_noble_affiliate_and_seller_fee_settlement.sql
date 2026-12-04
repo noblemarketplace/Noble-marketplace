@@ -811,24 +811,20 @@ begin
   end if;
 
   v_fee_ngn := greatest(0, floor(greatest(0,p_processing_fee_kobo)::numeric / 100)::bigint);
-  select least(v_fee_ngn, coalesce(sum(seller_net_ngn),0))
+  select least(v_fee_ngn, coalesce(sum(greatest(seller_net_ngn, 0)),0))
     into v_fee_to_allocate
   from public.order_items where order_id = v_order.id;
 
   with item_base as (
     select id, seller_net_ngn,
            sum(seller_net_ngn) over () as total_net,
-           row_number() over (order by seller_net_ngn desc, id) as rn
+           sum(seller_net_ngn) over (order by id rows unbounded preceding) as cumulative_net
     from public.order_items
     where order_id = v_order.id and seller_net_ngn > 0
   ), shares as (
     select id,
-      least(seller_net_ngn,
-        floor(v_fee_to_allocate::numeric * seller_net_ngn / nullif(total_net,0))::bigint
-        + case when rn = 1 then
-          v_fee_to_allocate - sum(floor(v_fee_to_allocate::numeric * seller_net_ngn / nullif(total_net,0))::bigint) over ()
-          else 0 end
-      ) as fee_share
+      (floor(v_fee_to_allocate::numeric * cumulative_net / nullif(total_net,0))
+       - floor(v_fee_to_allocate::numeric * (cumulative_net - seller_net_ngn) / nullif(total_net,0)))::bigint as fee_share
     from item_base
   )
   update public.order_items oi
