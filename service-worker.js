@@ -26,6 +26,7 @@ const SHELL_FILES = [
   "partners.js",
   "partners.html",
   "affiliate.html",
+  "affiliate-terms.html",
   "affiliate.css",
   "affiliate.js",
   "affiliate-admin.html",
