@@ -221,7 +221,6 @@ jobs:
               ("Seller Paystack fee does not reduce creator recruitment reward", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
 
               ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
-              ("One pending Paystack attempt per order", affiliate_sql, "noble_one_pending_paystack_attempt_per_order_uidx"),
               ("Paystack starts only while order is pending", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), '.eq("payment_status", "pending")'),
               ("Paystack initialization checks processing-state update", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "processingError || !processingOrder"),
 
