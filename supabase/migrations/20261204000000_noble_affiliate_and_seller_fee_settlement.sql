@@ -131,6 +131,11 @@ create index if not exists noble_reviews_product_idx
 create unique index if not exists payment_transactions_one_pending_paystack_per_order_idx
   on public.payment_transactions (order_id)
   where provider = 'paystack' and status = 'pending';
+
+-- Expiry settings are backend-only. RLS has no client policies, so remove
+-- unnecessary Data API privileges from browser roles as defense in depth.
+revoke all on table public.order_expiry_settings from anon, authenticated;
+grant all on table public.order_expiry_settings to service_role;
 create index if not exists affiliate_payout_requests_affiliate_status_idx
   on public.affiliate_payout_requests (affiliate_id, status, created_at desc);
 
