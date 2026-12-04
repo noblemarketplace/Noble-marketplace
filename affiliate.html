@@ -44,6 +44,23 @@
 <div class="affiliate-stats"><article><small>Pending (NGN)</small><strong id="affiliatePending">₦0</strong></article><article><small>Available (NGN)</small><strong id="affiliateAvailable">₦0</strong></article><article><small>Paid (NGN)</small><strong id="affiliatePaid">₦0</strong></article><article><small>Available (USD)</small><strong id="affiliateAvailableUsd">$0</strong></article><article><small>Paid (USD)</small><strong id="affiliatePaidUsd">$0</strong></article></div>
 <h3>Referral Earnings</h3><div id="affiliateEarnings" class="affiliate-list">No qualifying sales recorded yet.</div>
 <h3>Payouts</h3><p id="affiliatePayoutRule" class="affiliate-muted">Payouts are requested from your available balance and processed by Noble after review.</p>
+<section class="affiliate-payout-details">
+<h4>Where should Noble send your earnings?</h4>
+<p>Save one bank account for each currency you want to receive. Noble reviews payout requests and sends approved payments manually. Only you and authorised Noble administrators can view these details. Never enter your card PIN, password or one-time code.</p>
+<form id="affiliatePayoutDetailsForm">
+<div class="affiliate-payout-grid">
+<label>Currency<select id="affiliatePayoutCurrency" required><option value="NGN">NGN · Nigerian naira</option><option value="USD">USD · US dollars</option></select></label>
+<label>Country<input id="affiliatePayoutCountry" maxlength="80" required value="Nigeria"></label>
+<label>Bank or payout provider<input id="affiliatePayoutBank" maxlength="120" required placeholder="e.g. Access Bank"></label>
+<label>Account holder name<input id="affiliatePayoutAccountName" maxlength="120" required autocomplete="name"></label>
+<label>Account number or IBAN<input id="affiliatePayoutAccountNumber" maxlength="64" required autocomplete="off"></label>
+<label>Routing / sort code (optional)<input id="affiliatePayoutRouting" maxlength="64"></label>
+<label>SWIFT / BIC (optional)<input id="affiliatePayoutSwift" maxlength="11" autocapitalize="characters"></label>
+</div>
+<button id="saveAffiliatePayoutDetails" class="affiliate-secondary" type="submit">Save payout details</button>
+<p id="affiliatePayoutDetailsMessage" class="affiliate-message" role="status"></p>
+</form>
+</section>
 <button id="requestAffiliatePayout" class="affiliate-cta" type="button">Request NGN payout</button> <button id="requestAffiliateUsdPayout" class="affiliate-secondary" type="button">Request USD payout (minimum $25)</button><p id="affiliatePayoutMessage" class="affiliate-message" role="status"></p>
 <div id="affiliatePayouts" class="affiliate-list"></div>
 </div>
