@@ -42,7 +42,7 @@
   function createCard(product, badgeText) {
     const card=document.createElement("article");card.className="product-card product-link";card.dataset.productId=product.id;
     const href="product.html?id="+encodeURIComponent(product.id),photos=Array.isArray(product.image_urls)&&product.image_urls.length?product.image_urls:(product.image_url?[product.image_url]:[]);
-    const photo=photos.find(url=>typeof url==="string"&&/^https?:\/\//i.test(url));
+    const photo=photos.find(url=>typeof url==="string"&&(url.startsWith("http://")||url.startsWith("https://")));
     const imageLink=document.createElement("a");imageLink.className="product-image product-image-link";imageLink.href=href;
     if(photo){const image=document.createElement("img");image.src=photo;image.alt=product.title||"Product photo";image.loading="lazy";imageLink.appendChild(image);}else imageLink.textContent="✧";
     const info=document.createElement("div");info.className="product-info";
