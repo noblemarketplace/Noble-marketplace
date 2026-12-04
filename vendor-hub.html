@@ -183,7 +183,9 @@
     .vendor-journey-notice p{font-size:13px;line-height:1.75;color:#5e536d;margin:0 0 16px}
     .vendor-journey-notice button{border:0;border-radius:7px;background:#452080;color:#fff;padding:10px 17px;font-weight:700;cursor:pointer}
     .vendor-how-card{cursor:pointer}
-
+    .vendor-benefit-action{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;font:inherit;cursor:pointer;color:#30243e;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+    .vendor-benefit-action:hover,.vendor-benefit-action:focus-visible{transform:translateY(-3px);border-color:#D4AF37;box-shadow:0 14px 30px rgba(35,19,57,.1);outline:2px solid rgba(212,175,55,.25)}
+    .vendor-benefit-action em{margin-top:14px;font-size:11px;font-style:normal;font-weight:800;color:#452080}
   </style>
 </head>
 <body class="vendor-hub-page">
@@ -280,9 +282,9 @@
     </section>
 
     <section class="vendor-benefits" aria-label="Vendor Hub features">
-      <div class="vendor-benefit"><strong>Manage products</strong><span>Submit product listings and track review status.</span></div>
-      <div class="vendor-benefit"><strong>Handle orders</strong><span>View customer orders for products in your seller account.</span></div>
-      <div class="vendor-benefit"><strong>Update delivery</strong><span>Record shipment details and keep buyers informed.</span></div>
+      <button class="vendor-benefit vendor-benefit-action" type="button" data-seller-shortcut="products"><strong>Manage products</strong><span>Submit product listings and track review status.</span><em>Open product manager →</em></button>
+      <button class="vendor-benefit vendor-benefit-action" type="button" data-seller-shortcut="orders"><strong>Handle orders</strong><span>View customer orders for products in your seller account.</span><em>Open customer orders →</em></button>
+      <button class="vendor-benefit vendor-benefit-action" type="button" data-seller-shortcut="delivery"><strong>Update delivery</strong><span>Record shipment details and keep buyers informed.</span><em>Open delivery management →</em></button>
     </section>
     <section class="vendor-how-section">
       <div><p class="eyebrow">HOW TO GET STARTED</p><h2>Your business journey, <span>step by step.</span></h2></div>
