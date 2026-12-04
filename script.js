@@ -194,7 +194,7 @@
 
     currentUser = session?.user || null;
 
-    $("accountBtn").textContent = currentUser ? "Sign out" : "Sign in";
+    $("accountBtn").textContent = currentUser ? "My account" : "Sign in";
     $("sellerBtn").textContent =
       currentUser ? "Seller dashboard" : "Sell on Noble";
 
