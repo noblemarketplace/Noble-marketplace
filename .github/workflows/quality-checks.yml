@@ -170,7 +170,7 @@ jobs:
           if not payment_lock_migration.is_file():
               raise SystemExit("FAIL: Single pending Paystack payment migration is missing.")
           payment_lock_sql = payment_lock_migration.read_text(encoding="utf-8")
-          payment_admin_fk_migration = Path("supabase/migrations/20261204060000_noble_payment_reconciliation_fk_index.sql")
+          payment_admin_fk_migration = Path("supabase/migrations/20261204070000_noble_payment_reconciliation_fk_index.sql")
           if not payment_admin_fk_migration.is_file():
               raise SystemExit("FAIL: Payment reconciliation foreign-key index migration is missing.")
           payment_admin_fk_sql = payment_admin_fk_migration.read_text(encoding="utf-8")
