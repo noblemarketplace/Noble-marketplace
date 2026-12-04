@@ -108,6 +108,25 @@ create index if not exists noble_buyer_reports_order_status_idx
   on public.buyer_reports (order_id, status);
 create index if not exists noble_order_items_order_idx
   on public.order_items (order_id);
+create index if not exists noble_buyer_report_evidence_uploaded_by_idx
+  on public.buyer_report_evidence (uploaded_by);
+create index if not exists noble_buyer_report_messages_sender_idx
+  on public.buyer_report_messages (sender_id);
+create index if not exists noble_buyer_reports_product_idx
+  on public.buyer_reports (product_id);
+create index if not exists noble_marketplace_partners_owner_idx
+  on public.marketplace_partners (owner_id);
+create index if not exists noble_push_subscriptions_user_idx
+  on public.noble_push_subscriptions (user_id);
+create index if not exists noble_order_items_product_idx
+  on public.order_items (product_id);
+create index if not exists noble_payment_transactions_buyer_idx
+  on public.payment_transactions (buyer_id);
+create index if not exists noble_products_seller_idx
+  on public.products (seller_id);
+create index if not exists noble_reviews_product_idx
+  on public.reviews (product_id);
+
 -- Preserve the existing unique pending-attempt invariant in fresh and upgraded schemas.
 create unique index if not exists payment_transactions_one_pending_paystack_per_order_idx
   on public.payment_transactions (order_id)
