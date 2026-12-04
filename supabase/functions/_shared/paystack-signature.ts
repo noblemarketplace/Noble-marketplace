@@ -1,16 +1,16 @@
 const encoder = new TextEncoder();
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function joinBytes(first: Uint8Array, second: Uint8Array): Uint8Array {
   const output = new Uint8Array(first.length + second.length);
   output.set(first, 0);
   output.set(second, first.length);
   return output;
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return buffer;
 }
 
 function toHex(bytes: ArrayBuffer): string {
@@ -42,31 +42,41 @@ async function hmacSha512(secret: string, message: Uint8Array): Promise<string> 
 export async function verifyPaystackSignature(
   headers: Headers,
   rawBody: Uint8Array,
+  webhookSecret: string | null,
+  secretKey: string | null,
+  nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
   const currentSignature = headers.get("Paystack-Signature");
-  const webhookSecret = Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
 
   if (currentSignature && webhookSecret) {
     const parts = currentSignature.split(",").map((part) => part.trim());
-    const timestamp = parts.find((part) => part.startsWith("t="))?.slice(2) ?? "";
-    const signatures = parts
+    const timestamps = parts.filter((part) => part.startsWith("t="));
+    const entries = parts
       .filter((part) => part.startsWith("v1="))
-      .map((part) => part.slice(3).split(":").at(-1) ?? "")
-      .filter((value) => /^[0-9a-f]{128}$/i.test(value));
+      .map((part) => {
+        const value = part.slice(3);
+        const separator = value.indexOf(":");
+        return separator > 0
+          ? { keyId: value.slice(0, separator), signature: value.slice(separator + 1) }
+          : null;
+      })
+      .filter((entry): entry is { keyId: string; signature: string } =>
+        entry !== null && entry.keyId.startsWith("whk_") && /^[0-9a-f]{128}$/i.test(entry.signature)
+      );
 
-    if (!/^\d{10}$/.test(timestamp) || signatures.length === 0) return false;
+    if (timestamps.length !== 1 || entries.length === 0) return false;
+    const timestamp = timestamps[0].slice(2);
+    if (!/^\d{10}$/.test(timestamp)) return false;
     const signedAt = Number(timestamp);
-    const now = Math.floor(Date.now() / 1000);
-    if (!Number.isSafeInteger(signedAt) || Math.abs(now - signedAt) > 300) return false;
+    if (!Number.isSafeInteger(signedAt) || Math.abs(nowSeconds - signedAt) > 300) return false;
 
     const signedBody = joinBytes(encoder.encode(timestamp + "."), rawBody);
     const expected = await hmacSha512(webhookSecret, signedBody);
-    return signatures.some((signature) => safeHexEqual(signature, expected));
+    return entries.some((entry) => safeHexEqual(entry.signature, expected));
   }
 
-  // Compatibility path for Paystack's legacy X-Paystack-Signature header.
+  // Compatibility path for Paystack's deprecated X-Paystack-Signature header.
   const legacySignature = headers.get("x-paystack-signature");
-  const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!legacySignature || !secretKey) return false;
   const expected = await hmacSha512(secretKey, rawBody);
   return safeHexEqual(legacySignature, expected);
