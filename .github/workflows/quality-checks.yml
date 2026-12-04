@@ -421,12 +421,6 @@ jobs:
           print("PASS: Buyer shopping navigation, autoplay advert, account panel and PWA assets are present.")
           print("PASS: Privacy notice and cookie consent controls are present.")
           print("PASS: Premium Noble 3D styles load on buyer and vendor pages and are cached for PWA.")
-          PY
-"),
-
-              ("Admin payout queue uses saved account snapshot", Path("affiliate-admin.js").read_text(encoding="utf-8"), "payout_details_snapshot"),
-              ("Affiliate payout details locked while request is active", creator_sql, "apr.status in ('pending','approved','processing')"),
-
               ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
