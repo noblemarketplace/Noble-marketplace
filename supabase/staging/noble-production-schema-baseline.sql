@@ -468,7 +468,7 @@ begin
   where id = new.conversation_id;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_cancel_unpaid_order(p_order_id uuid)
@@ -501,7 +501,7 @@ begin
       updated_at=now()
   where id=p_order_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_create_order_payouts(p_order_id uuid)
@@ -583,7 +583,7 @@ begin
   get diagnostics v_created = row_count;
   return v_created;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_review_partner_application(p_application_id uuid, p_status text, p_admin_note text DEFAULT NULL::text)
@@ -620,7 +620,7 @@ begin
       contact_phone=excluded.contact_phone,website_url=excluded.website_url,updated_at=now();
   end if;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_set_partner_status(p_partner_id uuid, p_status text)
@@ -635,7 +635,7 @@ begin
   update public.marketplace_partners set status=p_status,updated_at=now() where id=p_partner_id;
   if not found then raise exception 'Partner not found'; end if;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_update_commission(p_category text, p_commission_percent numeric)
@@ -662,7 +662,7 @@ BEGIN
         RAISE EXCEPTION 'Category not found';
     END IF;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_update_order_status(p_order_id uuid, p_status text)
@@ -701,7 +701,7 @@ begin
       updated_at=now()
   where id=p_order_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_update_refund_request(p_request_id uuid, p_status text, p_admin_note text DEFAULT NULL::text, p_refund_reference text DEFAULT NULL::text)
@@ -763,7 +763,7 @@ begin
       resolved_at=case when p_status in ('rejected','refunded') then now() else resolved_at end
   where id=p_request_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_update_seller_application(p_application_id uuid, p_status text)
@@ -798,7 +798,7 @@ BEGIN
     seller_status = p_status
   WHERE id = applicant_id;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.admin_update_seller_payout(p_payout_id uuid, p_status text, p_payout_reference text DEFAULT NULL::text, p_admin_note text DEFAULT NULL::text)
@@ -888,7 +888,7 @@ begin
       paid_at = case when p_status = 'paid' then coalesce(paid_at, pg_catalog.now()) else paid_at end
   where id = p_payout_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.buyer_cancel_unpaid_order(p_order_id uuid, p_reason text DEFAULT 'Cancelled by buyer'::text)
@@ -920,7 +920,7 @@ begin
       updated_at=now()
   where id=p_order_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.buyer_request_refund(p_order_id uuid, p_reason text, p_details text DEFAULT NULL::text)
@@ -963,7 +963,7 @@ exception
   when unique_violation then
     raise exception 'A refund request already exists for this order';
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.cancel_expired_unpaid_orders()
@@ -988,7 +988,7 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.confirm_paystack_payment(p_reference text, p_amount_kobo bigint)
@@ -1036,7 +1036,7 @@ begin
 
   return true;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_marketplace_order(p_buyer_id uuid, p_full_name text, p_phone text, p_address text, p_city text, p_state text, p_notes text, p_items jsonb)
@@ -1171,7 +1171,7 @@ begin
     'currency', 'NGN'
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -1189,7 +1189,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.noble_support_auto_welcome()
@@ -1236,7 +1236,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.set_order_auto_cancel_deadline()
@@ -1248,7 +1248,7 @@ BEGIN
   NEW.auto_cancel_at := COALESCE(NEW.created_at, now()) + interval '24 hours';
   RETURN NEW;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.is_noble_admin()
@@ -1262,7 +1262,7 @@ AS $function$
     FROM public.noble_admins
     WHERE user_id = (SELECT auth.uid())
   );
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.noble_get_vapid_private_key()
@@ -1275,7 +1275,7 @@ AS $function$
   from vault.decrypted_secrets
   where name = 'noble_vapid_private_key'
   limit 1;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.seller_can_view_order(p_order_id uuid)
@@ -1291,7 +1291,7 @@ AS $function$
     WHERE oi.order_id = p_order_id
       AND oi.seller_id = auth.uid()
   );
-$function$
+$function$;
 
 
 drop trigger if exists "on_auth_user_created" on auth."users";
