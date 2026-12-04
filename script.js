@@ -1056,6 +1056,7 @@
         await updateAccountButton(data.session);
         if (document.body.classList.contains("vendor-hub-page")) {
           await openSellerDashboard();
+          window.NobleLoadSellerSettlement?.();
         }
       }
 
