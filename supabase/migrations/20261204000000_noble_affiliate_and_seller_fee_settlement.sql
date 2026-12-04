@@ -1771,7 +1771,6 @@ begin
     from public.affiliate_earnings ae
     join public.affiliate_payout_requests apr on apr.id = ae.payout_request_id
     where ae.order_id = v_request.order_id
-      and ae.status in ('requested','paid')
       and apr.status in ('processing','paid')
   ) then
     raise exception 'Refund approval is paused because an affiliate payout for this order is processing or has already been paid. Reconcile that payout before continuing.';
