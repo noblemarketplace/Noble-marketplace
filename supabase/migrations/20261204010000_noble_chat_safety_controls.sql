@@ -170,3 +170,21 @@ create policy "Admins can review messages in reported conversations"
       where r.conversation_id = noble_messages.conversation_id
     )
   );
+
+-- Per-user read cursors support unread-message badges in the Messages inbox.
+create table if not exists public.noble_conversation_reads (
+  conversation_id uuid not null references public.noble_conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  last_read_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+create index if not exists noble_conversation_reads_user_idx
+  on public.noble_conversation_reads (user_id, last_read_at desc);
+alter table public.noble_conversation_reads enable row level security;
+drop policy if exists "Users manage their own conversation read cursors" on public.noble_conversation_reads;
+create policy "Users manage their own conversation read cursors"
+  on public.noble_conversation_reads for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+grant select, insert, update on public.noble_conversation_reads to authenticated;
+grant all on public.noble_conversation_reads to service_role;
