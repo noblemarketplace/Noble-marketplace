@@ -43,7 +43,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
           <input id="buyerSearchInput" type="search" placeholder="Search products, brands and more" autocomplete="off">
         </label>
-        <button id="buyerSearchButton" class="buyer-search-button" type="button" aria-label="Search">⌕</button>
+        <button id="buyerSearchButton" class="buyer-search-button" type="button" aria-label="Search">⌕</button><button id="buyerImageSearchButton" class="buyer-image-search-button" type="button" aria-label="Search by photo">📷</button><input id="buyerImageSearchInput" class="visually-hidden" type="file" accept="image/*" capture="environment">
       </div>
       <div class="buyer-category-rail" aria-label="Popular categories">
         <button class="buyer-category-chip" type="button" data-category="Phones & Electronics"><span>📱</span>Phones</button>
@@ -113,7 +113,7 @@
       <div class="section-heading">
         <div><p class="eyebrow">DISCOVER MORE</p><h2>Find something you’ll love</h2><p class="muted">Product suggestions based on marketplace listings and your recent browsing on this device.</p></div>
       </div>
-      <div id="recommendationSections" class="recommendation-sections" aria-live="polite">
+      <div id="visualSearchPanel" class="visual-search-panel" hidden><div class="visual-search-heading"><strong>Search by photo</strong><button id="visualSearchClose" type="button" aria-label="Close photo search">×</button></div><p id="visualSearchStatus" role="status">Choose a photo to find visually similar Noble listings.</p><img id="visualSearchPreview" alt="Your selected search photo" hidden><div id="visualSearchResults" class="visual-search-results"></div></div><div id="recommendationSections" class="recommendation-sections" aria-live="polite">
         <p class="notice">Loading product recommendations…</p>
       </div>
     </section>
@@ -323,7 +323,7 @@
   <script src="cart.js"></script>
   <script src="script.js"></script>
   <script src="recommendations.js"></script>
-  <script src="buyer-experience.js"></script>
+  <script src="buyer-experience.js"></script>\n  <script src="visual-search.js"></script>
 <script src="chat-widget.js"></script>
 <script src="pwa.js"></script>
   <script src="cookie-consent.js"></script>
