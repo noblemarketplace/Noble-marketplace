@@ -871,3 +871,66 @@ $function$;
 
 revoke all on function public.complete_affiliate_payout(uuid,text,text,text) from public, anon;
 grant execute on function public.complete_affiliate_payout(uuid,text,text,text) to authenticated;
+
+-- Seller acknowledgement of the processing-fee and settlement policy.
+create table if not exists public.seller_fee_agreements (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  terms_version text not null,
+  accepted_at timestamptz not null default now(),
+  primary key (user_id, terms_version)
+);
+alter table public.seller_fee_agreements enable row level security;
+drop policy if exists "Sellers read their fee agreements" on public.seller_fee_agreements;
+create policy "Sellers read their fee agreements"
+  on public.seller_fee_agreements for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_noble_admin()));
+drop policy if exists "Sellers can accept fee terms" on public.seller_fee_agreements;
+create policy "Sellers can accept fee terms"
+  on public.seller_fee_agreements for insert to authenticated
+  with check (user_id = (select auth.uid()));
+grant select, insert on public.seller_fee_agreements to authenticated;
+grant all on public.seller_fee_agreements to service_role;
+
+create or replace function public.accept_seller_fee_terms(p_terms_version text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then raise exception 'Please sign in first.'; end if;
+  if p_terms_version <> '2026-12-04-v1' then raise exception 'The seller terms version is not valid.'; end if;
+  if not exists (select 1 from public.profiles where id = v_user) then
+    raise exception 'A Noble seller account is required.';
+  end if;
+  insert into public.seller_fee_agreements(user_id, terms_version)
+    values (v_user, p_terms_version)
+    on conflict (user_id, terms_version) do nothing;
+  return true;
+end;
+$function$;
+revoke all on function public.accept_seller_fee_terms(text) from public, anon;
+grant execute on function public.accept_seller_fee_terms(text) to authenticated;
+
+create or replace function public.require_seller_fee_terms_before_payout()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if not exists (
+    select 1 from public.seller_fee_agreements
+    where user_id = new.seller_id and terms_version = '2026-12-04-v1'
+  ) then
+    raise exception 'Seller must accept the current Noble settlement terms before a payout can be recorded.';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists noble_seller_fee_terms_before_payout on public.seller_payouts;
+create trigger noble_seller_fee_terms_before_payout
+before insert on public.seller_payouts
+for each row execute function public.require_seller_fee_terms_before_payout();
