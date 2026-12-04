@@ -167,6 +167,8 @@ jobs:
               ("Seller settlement displays kobo precision", Path("seller-settlement.js").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
               ("Admin payout displays kobo precision", Path("admin.html").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
               ("Seller Paystack fee does not reduce Noble affiliate commission", affiliate_sql, "oi.commission_amount_ngn - oi.buyer_discount_ngn - ae.amount_ngn"),
+              ("Seller Paystack fee does not reduce creator recruitment reward", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
+
               ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
               ("Affiliate click tracking function", Path("supabase/functions/track-affiliate-click/index.ts").read_text(encoding="utf-8"), "affiliate_clicks"),
