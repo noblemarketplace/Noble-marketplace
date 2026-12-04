@@ -173,7 +173,7 @@ const handler = async (req: Request) => {
     const { data: acceptedAgreements, error: agreementError } = await admin.from("seller_fee_agreements")
       .select("user_id")
       .in("user_id", sellerIds)
-      .eq("terms_version", "2026-12-04-v1");
+      .eq("terms_version", "2026-12-04-v2");
     if (agreementError) {
       return respond({ error: "We couldn't verify seller settlement acceptance. Please try again." }, 500);
     }
