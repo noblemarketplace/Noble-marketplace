@@ -40,53 +40,26 @@
   }
 
   function createCard(product, badgeText) {
-    const card = document.createElement("a");
-    card.className = "product-card product-link";
-    card.href = "product.html?id=" + encodeURIComponent(product.id);
-    card.setAttribute("aria-label", "View " + (product.title || "product") + " details");
-
-    const imageBox = document.createElement("div");
-    imageBox.className = "product-image";
-    const photos = Array.isArray(product.image_urls) && product.image_urls.length
-      ? product.image_urls : (product.image_url ? [product.image_url] : []);
-    const photo = photos.find((url) => typeof url === "string" && /^https?:\/\//i.test(url));
-    if (photo) {
-      const image = document.createElement("img");
-      image.src = photo;
-      image.alt = product.title || "Product photo";
-      image.loading = "lazy";
-      imageBox.appendChild(image);
-    } else {
-      imageBox.textContent = "✧";
-    }
-
-    const info = document.createElement("div");
-    info.className = "product-info";
-    if (badgeText) {
-      const badge = document.createElement("span");
-      badge.className = "recommendation-badge";
-      badge.textContent = badgeText;
-      info.appendChild(badge);
-    }
-    const category = document.createElement("span");
-    category.className = "product-category";
-    category.textContent = product.category || "Marketplace";
-    const title = document.createElement("h3");
-    title.textContent = product.title || "Untitled product";
-    const detail = document.createElement("p");
-    detail.textContent = product.condition === "new" ? "Brand new" : "Fairly used";
-    const footer = document.createElement("div");
-    footer.className = "product-card-footer";
-    const price = document.createElement("strong");
-    price.className = "price";
-    price.textContent = money(product.price_ngn);
-    const view = document.createElement("span");
-    view.className = "view-product";
-    view.textContent = "View details →";
-    footer.append(price, view);
-    info.append(category, title, detail, footer);
-    card.append(imageBox, info);
-    return card;
+    const card=document.createElement("article");card.className="product-card product-link";card.dataset.productId=product.id;
+    const href="product.html?id="+encodeURIComponent(product.id),photos=Array.isArray(product.image_urls)&&product.image_urls.length?product.image_urls:(product.image_url?[product.image_url]:[]);
+    const photo=photos.find(url=>typeof url==="string"&&/^https?:\/\//i.test(url));
+    const imageLink=document.createElement("a");imageLink.className="product-image product-image-link";imageLink.href=href;
+    if(photo){const image=document.createElement("img");image.src=photo;image.alt=product.title||"Product photo";image.loading="lazy";imageLink.appendChild(image);}else imageLink.textContent="✧";
+    const info=document.createElement("div");info.className="product-info";
+    if(badgeText){const badge=document.createElement("span");badge.className="recommendation-badge";badge.textContent=badgeText;info.appendChild(badge);}
+    const category=document.createElement("span");category.className="product-category";category.textContent=product.category||"Marketplace";
+    const titleLink=document.createElement("a");titleLink.className="product-title-link";titleLink.href=href;const title=document.createElement("h3");title.textContent=product.title||"Untitled product";titleLink.appendChild(title);
+    const detail=document.createElement("p");detail.textContent=product.condition==="new"?"Brand new":"Fairly used";
+    const stats=ratingsByProduct.get(product.id),rating=document.createElement("div");rating.className="product-rating";
+    if(stats&&stats.count){const stars=document.createElement("span");stars.className="rating-stars";const avg=stats.total/stats.count;stars.textContent="★".repeat(Math.round(avg))+"☆".repeat(5-Math.round(avg));const score=document.createElement("strong");score.textContent=avg.toFixed(1);const count=document.createElement("span");count.textContent="("+stats.count+")";rating.append(stars,score,count);}else{rating.textContent="No reviews yet";rating.classList.add("no-rating");}
+    const footer=document.createElement("div");footer.className="product-card-footer";const priceWrap=document.createElement("div");priceWrap.className="product-price-wrap";const price=document.createElement("strong");price.className="price";price.textContent=money(product.price_ngn);priceWrap.appendChild(price);
+    const deal=product.listing_details||{},compare=Number(deal.compare_at_price_ngn),end=deal.deal_ends_at?Date.parse(deal.deal_ends_at):NaN;
+    if(compare>Number(product.price_ngn)&&Number.isFinite(end)&&end>Date.now()){const old=document.createElement("del");old.className="compare-price";old.textContent=money(compare);const pct=document.createElement("span");pct.className="deal-percent";pct.textContent="-"+Math.round((compare-Number(product.price_ngn))/compare*100)+"%";priceWrap.append(old,pct);}
+    const view=document.createElement("a");view.className="view-product";view.href=href;view.textContent="Details →";footer.append(priceWrap,view);
+    const actions=document.createElement("div");actions.className="product-card-actions";
+    if(product.category==="Cars & Trucks"||product.category==="Real Estate"){const link=document.createElement("a");link.className="quick-add-button";link.href=href;link.textContent="View listing";actions.appendChild(link);}
+    else if(Number(product.stock)>0){const add=document.createElement("button");add.type="button";add.className="quick-add-button";add.dataset.quickAdd=product.id;add.textContent="＋ Add to cart";actions.appendChild(add);}
+    info.append(category,titleLink,detail,rating,footer,actions);card.append(imageLink,info);return card;
   }
 
   function renderRow(title, description, products, badgeText) {
@@ -174,7 +147,8 @@
 
     // Keep the approved buyer-homepage order. Data-dependent sections remain
     // absent until their corresponding verified database source is available.
-    renderRow("Today's Deals", "Current marketplace promotions and verified sale prices.", []);
+    const deals=activeProducts.filter(product=>{const d=product.listing_details||{},compare=Number(d.compare_at_price_ngn),end=d.deal_ends_at?Date.parse(d.deal_ends_at):NaN;return Number(product.stock)>0&&compare>Number(product.price_ngn)&&Number.isFinite(end)&&end>Date.now();}).sort((a,b)=>((Number(b.listing_details.compare_at_price_ngn)-Number(b.price_ngn))/Number(b.listing_details.compare_at_price_ngn))-((Number(a.listing_details.compare_at_price_ngn)-Number(a.price_ngn))/Number(a.listing_details.compare_at_price_ngn)));
+    renderRow("Clearance & Lightning Deals", "Time-limited seller offers with a listed original price and expiry.", deals, "Limited-time deal");
     renderRow("Recommended for You", preferredCategory
       ? "More products from categories you recently explored."
       : "A starting selection from the latest available marketplace listings.", fallbackRecommended, "Suggested");
