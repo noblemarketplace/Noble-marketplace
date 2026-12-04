@@ -62,6 +62,56 @@ alter table public.affiliate_payout_requests
     check ((currency = 'NGN' and amount_ngn > 0 and amount_usd = 0)
         or (currency = 'USD' and amount_usd > 0 and amount_ngn = 0));
 
+-- Affiliates securely save the bank account to receive each payout currency.
+create table if not exists public.affiliate_payout_details (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.affiliate_profiles(user_id) on delete cascade,
+  currency text not null check (currency in ('NGN','USD')),
+  country text not null check (length(pg_catalog.btrim(country)) between 2 and 80),
+  bank_name text not null check (length(pg_catalog.btrim(bank_name)) between 2 and 120),
+  account_name text not null check (length(pg_catalog.btrim(account_name)) between 2 and 120),
+  account_number text not null check (length(pg_catalog.btrim(account_number)) between 4 and 64),
+  routing_code text,
+  swift_bic text,
+  updated_at timestamptz not null default now(),
+  unique (user_id, currency)
+);
+alter table public.affiliate_payout_details enable row level security;
+drop policy if exists "Affiliates view own payout details" on public.affiliate_payout_details;
+create policy "Affiliates view own payout details"
+  on public.affiliate_payout_details for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_noble_admin()));
+drop policy if exists "Approved affiliates add own payout details" on public.affiliate_payout_details;
+create policy "Approved affiliates add own payout details"
+  on public.affiliate_payout_details for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.affiliate_profiles ap
+      where ap.user_id = (select auth.uid()) and ap.status = 'approved'
+    )
+  );
+drop policy if exists "Approved affiliates update own payout details" on public.affiliate_payout_details;
+create policy "Approved affiliates update own payout details"
+  on public.affiliate_payout_details for update to authenticated
+  using (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.affiliate_profiles ap
+      where ap.user_id = (select auth.uid()) and ap.status = 'approved'
+    )
+  )
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.affiliate_profiles ap
+      where ap.user_id = (select auth.uid()) and ap.status = 'approved'
+    )
+  );
+revoke all on table public.affiliate_payout_details from public, anon;
+grant select, insert, update on table public.affiliate_payout_details to authenticated;
+grant all on table public.affiliate_payout_details to service_role;
+
 create or replace function public.noble_affiliate_tier(p_platform text, p_followers bigint)
 returns text
 language sql
@@ -424,6 +474,12 @@ begin
   if not found or v_profile.status <> 'approved' then
     raise exception 'Your affiliate application must be approved before requesting a payout.';
   end if;
+  if not exists (
+    select 1 from public.affiliate_payout_details apd
+    where apd.user_id = v_user and apd.currency = upper(coalesce(p_currency,'NGN'))
+  ) then
+    raise exception 'Save your bank payout details for this currency before requesting a payout.';
+  end if;
 
   select * into v_settings from public.affiliate_settings where id = true;
   if not found or not v_settings.enabled then
@@ -488,6 +544,12 @@ begin
   select * into v_request from public.affiliate_payout_requests where id = p_request_id for update;
   if not found then raise exception 'Payout request not found.'; end if;
   if v_request.status in ('paid','rejected') then raise exception 'This payout request has already been closed.'; end if;
+  if p_status in ('approved','processing','paid') and not exists (
+    select 1 from public.affiliate_payout_details apd
+    where apd.user_id = v_request.affiliate_id and apd.currency = v_request.currency
+  ) then
+    raise exception 'The affiliate has not saved payout details for this currency.';
+  end if;
 
   if p_status in ('approved','processing','paid') then
     select coalesce(sum(amount_ngn),0), coalesce(sum(amount_usd),0)
