@@ -232,6 +232,11 @@ jobs:
               ("Seller settlement dashboard excludes unpaid orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.eq("orders.payment_status","paid")'),
               ("Seller settlement excludes cancelled orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","cancelled")'),
               ("Seller settlement excludes refunded orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","refunded")'),
+              ("Buyer report order index", affiliate_sql, "noble_buyer_reports_order_status_idx"),
+              ("Order items product index", affiliate_sql, "noble_order_items_product_idx"),
+              ("Products seller index", affiliate_sql, "noble_products_seller_idx"),
+              ("Payment transaction buyer index", affiliate_sql, "noble_payment_transactions_buyer_idx"),
+
               ("Paystack fee allocation ignores negative seller balances", affiliate_sql, "sum(greatest(seller_net_ngn, 0))"),
               ("Paystack fee stored to kobo precision", affiliate_sql, "processing_fee_ngn numeric(14,2)"),
               ("Seller processing fee stored to kobo precision", affiliate_sql, "seller_processing_fee_ngn numeric(14,2)"),
