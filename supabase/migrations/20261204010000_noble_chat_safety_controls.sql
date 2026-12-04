@@ -188,3 +188,7 @@ create policy "Users manage their own conversation read cursors"
   with check (user_id = (select auth.uid()));
 grant select, insert, update on public.noble_conversation_reads to authenticated;
 grant all on public.noble_conversation_reads to service_role;
+
+
+revoke all on function public.prevent_blocked_noble_conversation() from public, anon, authenticated;
+revoke all on function public.prevent_blocked_noble_message() from public, anon, authenticated;
