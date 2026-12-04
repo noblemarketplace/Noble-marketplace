@@ -57,7 +57,6 @@ jobs:
           deno check --no-lock supabase/functions/paystack-webhook/index.ts
           deno check --no-lock supabase/functions/_shared/paystack-signature.ts
           deno test supabase/functions/paystack-webhook/signature_test.ts
-          deno test --no-lock --allow-env supabase/functions/_shared/paystack-signature.test.ts
 
       - name: Validate SQL migration syntax
         run: |
