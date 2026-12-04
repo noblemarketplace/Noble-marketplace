@@ -270,6 +270,7 @@ begin
           and ap.invited_by is not null
           and ap.approved_at is not null
           and exists (select 1 from public.affiliate_profiles parent where parent.user_id = ap.invited_by and parent.status = 'approved')
+          and v_order.paid_at >= ap.approved_at
           and v_order.paid_at <= ap.approved_at + make_interval(days => v_settings.creator_recruitment_window_days)
         for update of ap;
       if not found then continue; end if;
