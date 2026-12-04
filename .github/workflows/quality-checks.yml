@@ -316,6 +316,7 @@ jobs:
               ("Database blocks listings without seller agreement", affiliate_sql, "noble_seller_fee_terms_before_product_listing"),
               ("Checkout verifies seller settlement acceptance", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("Seller settlement dashboard excludes unpaid orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.eq("orders.payment_status","paid")'),
+              ("Seller settlement page accepts current v2 policy", Path("seller-settlement.js").read_text(encoding="utf-8"), 'p_terms_version:"2026-12-04-v2"'),
               ("Seller settlement excludes cancelled orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","cancelled")'),
               ("Seller settlement excludes refunded orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","refunded")'),
               ("Buyer report order index", affiliate_sql, "noble_buyer_reports_order_status_idx"),
