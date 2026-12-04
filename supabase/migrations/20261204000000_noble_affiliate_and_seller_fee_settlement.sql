@@ -153,7 +153,8 @@ create policy "Noble admins manage affiliate payout requests"
   with check ((select public.is_noble_admin()));
 
 grant select on public.affiliate_settings to anon, authenticated;
-grant select, insert on public.affiliate_profiles to authenticated;
+grant update on public.affiliate_settings to authenticated;
+grant select, insert, update on public.affiliate_profiles to authenticated;
 grant select on public.affiliate_clicks, public.affiliate_earnings to authenticated;
 grant select, insert, update on public.affiliate_payout_requests to authenticated;
 grant all on public.affiliate_settings, public.affiliate_profiles, public.affiliate_clicks,
