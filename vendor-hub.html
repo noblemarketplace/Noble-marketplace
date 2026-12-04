@@ -257,6 +257,10 @@
     .vendor-commission-accept{display:flex;gap:10px;align-items:flex-start;margin:16px 0 10px;padding:13px;background:#fff;border:1px solid #d8cbe8;border-radius:9px;font-size:12px;line-height:1.6;color:#352747}
     .vendor-commission-accept input{width:18px;height:18px;flex:0 0 18px;margin-top:2px;accent-color:#452080}
     .vendor-commission-decline{display:inline-block;color:#8a3340;font-size:12px;font-weight:700;text-decoration:underline;margin-top:8px}
+    /* The seller workspace close control only dismisses the workspace; it never signs out. */
+    .vendor-hub-page #sellerModal>.seller-modal-card>.close-btn{display:grid;place-items:center;position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:1005;width:40px;height:40px;border:1px solid #ded6ea;border-radius:50%;background:#fff;color:#452080;font-size:26px;line-height:1;box-shadow:0 8px 24px rgba(32,15,55,.18);cursor:pointer}
+    .vendor-hub-page #sellerModal>.seller-modal-card>.close-btn:focus-visible{outline:3px solid #D4AF37;outline-offset:3px}
+
 
   </style>
 </head>
