@@ -2013,6 +2013,7 @@ declare
 begin
   update public.orders as o
   set status = 'cancelled',
+      payment_status = case when o.payment_status = 'processing' then 'failed' else o.payment_status end,
       cancelled_at = now(),
       cancellation_reason = case
         when o.payment_status = 'processing'
