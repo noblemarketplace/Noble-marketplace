@@ -46,7 +46,7 @@ create unique index if not exists affiliate_earnings_creator_video_submission_ui
   on public.affiliate_earnings(creator_video_submission_id)
   where creator_video_submission_id is not null;
 
-create or replace function public.admin_review_creator_video_submission(
+create or replace function noble_internal.admin_review_creator_video_submission(
   p_submission_id uuid,
   p_status text,
   p_verified_views bigint default null,
@@ -173,6 +173,24 @@ begin
     'verified_views',p_verified_views
   );
 end;
+$function$;
+
+revoke all on function noble_internal.admin_review_creator_video_submission(uuid,text,bigint,text) from public, anon, authenticated;
+grant execute on function noble_internal.admin_review_creator_video_submission(uuid,text,bigint,text) to authenticated;
+
+create or replace function public.admin_review_creator_video_submission(
+  p_submission_id uuid,
+  p_status text,
+  p_verified_views bigint default null,
+  p_admin_note text default null
+) returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select noble_internal.admin_review_creator_video_submission(
+    p_submission_id, p_status, p_verified_views, p_admin_note
+  );
 $function$;
 
 revoke all on function public.admin_review_creator_video_submission(uuid,text,bigint,text) from public, anon;
