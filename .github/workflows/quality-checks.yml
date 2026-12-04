@@ -42,10 +42,11 @@ jobs:
           cookie_css_path = Path("cookie-consent.css")
           cookie_js_path = Path("cookie-consent.js")
           privacy_path = Path("privacy.html")
+          noble_3d_path = Path("noble-3d.css")
 
           if not html_path.is_file() or not css_path.is_file():
               raise SystemExit("FAIL: Homepage or stylesheet is missing.")
-          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file() or not cookie_css_path.is_file() or not cookie_js_path.is_file() or not privacy_path.is_file():
+          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file() or not cookie_css_path.is_file() or not cookie_js_path.is_file() or not privacy_path.is_file() or not noble_3d_path.is_file():
               raise SystemExit("FAIL: Buyer experience assets or service worker are missing.")
 
           html = html_path.read_text(encoding="utf-8")
@@ -56,6 +57,7 @@ jobs:
           cookie_css = cookie_css_path.read_text(encoding="utf-8")
           cookie_js = cookie_js_path.read_text(encoding="utf-8")
           privacy_html = privacy_path.read_text(encoding="utf-8")
+          noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
@@ -84,6 +86,12 @@ jobs:
               source = service_worker if label == "PWA buyer asset cache" else (privacy_html if label == "Privacy policy page" else (cookie_js if label in ["Essential storage is always on", "Cookie consent panel", "Reject optional cookies control"] else html))
               if marker not in source:
                   raise SystemExit("FAIL: " + label + " is missing.")
+          if noble_3d_css.count("{") != noble_3d_css.count("}"):
+              raise SystemExit("FAIL: Noble 3D stylesheet braces are unbalanced.")
+          if "noble-3d.css" not in html or "noble-3d.css" not in vendor_html:
+              raise SystemExit("FAIL: Buyer homepage and Vendor Hub must load Noble 3D styling.")
+          if "noble-3d.css" not in service_worker:
+              raise SystemExit("FAIL: Noble 3D stylesheet is missing from PWA cache.")
           if cookie_css.count("{") != cookie_css.count("}"):
               raise SystemExit("FAIL: Cookie preference CSS braces are unbalanced.")
           if "cookie-consent.css" not in html or "cookie-consent.js" not in html:
@@ -132,4 +140,5 @@ jobs:
           print("PASS: CSS braces are balanced and responsive styles are present.")
           print("PASS: Buyer shopping navigation, autoplay advert, account panel and PWA assets are present.")
           print("PASS: Privacy notice and cookie consent controls are present.")
+          print("PASS: Premium Noble 3D styles load on buyer and vendor pages and are cached for PWA.")
           PY
