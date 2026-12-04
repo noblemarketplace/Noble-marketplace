@@ -194,6 +194,9 @@ jobs:
 
               ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
               ("One pending Paystack attempt per order", affiliate_sql, "noble_one_pending_paystack_attempt_per_order_uidx"),
+              ("Paystack starts only while order is pending", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), '.eq("payment_status", "pending")'),
+              ("Paystack initialization checks processing-state update", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "processingError || !processingOrder"),
+
               ("Inventory reservation flag", affiliate_sql, "add column if not exists inventory_reserved boolean not null default false"),
               ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
               ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
