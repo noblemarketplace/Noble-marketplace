@@ -196,6 +196,9 @@ jobs:
               ("One pending Paystack attempt per order", affiliate_sql, "noble_one_pending_paystack_attempt_per_order_uidx"),
               ("Inventory reservation flag", affiliate_sql, "add column if not exists inventory_reserved boolean not null default false"),
               ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
+              ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
+              ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
+
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
               ("Payment confirmation converts reservation to sold stock", affiliate_sql, "inventory_reserved = false"),
