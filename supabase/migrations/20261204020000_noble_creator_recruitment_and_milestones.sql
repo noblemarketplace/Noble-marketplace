@@ -525,3 +525,126 @@ revoke all on function public.noble_prepare_affiliate_earning() from public, ano
 revoke all on function public.noble_limit_affiliate_to_first_buyer_order() from public, anon, authenticated;
 revoke all on function public.noble_handle_creator_reward_order() from public, anon, authenticated;
 revoke all on function public.noble_handle_creator_reward_report() from public, anon, authenticated;
+
+create or replace function public.refresh_affiliate_earnings_for_order(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_order public.orders%rowtype;
+  v_blocked boolean;
+  v_void boolean;
+  v_batch_ids uuid[];
+begin
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then return; end if;
+
+  v_void := v_order.status in ('cancelled','refunded')
+            or v_order.payment_status = 'refunded';
+
+  select (
+    exists (
+      select 1 from public.refund_requests rr
+      where rr.order_id = p_order_id
+        and rr.status in ('submitted','pending','approved','processing')
+    )
+    or exists (
+      select 1 from public.buyer_reports br
+      where br.order_id = p_order_id
+        and br.status in ('submitted','under_review','awaiting_seller')
+    )
+  ) into v_blocked;
+
+  if v_void or v_blocked then
+    select array_agg(distinct payout_request_id)
+      into v_batch_ids
+    from public.affiliate_earnings
+    where order_id = p_order_id and payout_request_id is not null;
+
+    if v_batch_ids is not null then
+      update public.affiliate_payout_requests
+        set status = 'rejected',
+            admin_note = coalesce(
+              admin_note,
+              'Payout batch held because an associated order was cancelled, refunded or has an unresolved buyer report.'
+            ),
+            updated_at = now()
+      where id = any(v_batch_ids)
+        and status in ('pending','approved');
+
+      update public.affiliate_earnings
+        set status = case
+              when order_id = p_order_id and v_void then 'void'
+              when order_id = p_order_id then 'pending'
+              else 'available'
+            end,
+            amount_ngn = case when order_id = p_order_id and v_void then 0 else amount_ngn end,
+            amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end,
+            available_at = case when order_id = p_order_id then null else available_at end,
+            payout_request_id = null
+      where payout_request_id = any(v_batch_ids)
+        and status = 'requested';
+    end if;
+
+    update public.affiliate_earnings
+      set status = case when v_void then 'void' else 'pending' end,
+          amount_ngn = case when v_void then 0 else amount_ngn end,
+          amount_usd = case when v_void then 0 else amount_usd end,
+          available_at = null,
+          payout_request_id = null
+    where order_id = p_order_id
+      and status in ('available','pending','requested')
+      and (payout_request_id is null or v_batch_ids is null);
+  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
+    update public.affiliate_earnings
+      set status = 'available',
+          available_at = coalesce(available_at, now())
+    where order_id = p_order_id and status = 'pending';
+  end if;
+end;
+$function$;
+create or replace function public.noble_enforce_first_paid_order_affiliate()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if new.payment_status = 'paid'
+     and old.payment_status is distinct from 'paid' then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.buyer_id::text, 0)
+    );
+    if exists (
+      select 1 from public.orders prior
+      where prior.buyer_id = new.buyer_id
+        and prior.id <> new.id
+        and prior.payment_status = 'paid'
+    ) then
+      update public.affiliate_earnings
+        set status = 'void', amount_ngn = 0, amount_usd = 0
+      where order_id = new.id
+        and earning_type = 'sales'
+        and status <> 'paid';
+
+      update public.order_items
+        set affiliate_id = null, affiliate_commission_ngn = 0
+      where order_id = new.id;
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists noble_enforce_first_paid_order_affiliate on public.orders;
+create trigger noble_enforce_first_paid_order_affiliate
+before update of payment_status on public.orders
+for each row execute function public.noble_enforce_first_paid_order_affiliate();
+
+revoke all on function public.noble_enforce_first_paid_order_affiliate() from public, anon, authenticated;
+grant execute on function public.noble_enforce_first_paid_order_affiliate() to service_role;
+
+
+revoke all on function public.refresh_affiliate_earnings_for_order(uuid) from public, anon, authenticated;
+grant execute on function public.refresh_affiliate_earnings_for_order(uuid) to service_role;
