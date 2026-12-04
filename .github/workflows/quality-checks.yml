@@ -257,6 +257,9 @@ jobs:
               ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
                             ("Order creation RPC grants only service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
               ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
+              ("Order expiry settings restricted to backend", affiliate_sql, "revoke all on table public.order_expiry_settings from anon, authenticated"),
+              ("Order expiry settings service role access", affiliate_sql, "grant all on table public.order_expiry_settings to service_role"),
+
 
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
