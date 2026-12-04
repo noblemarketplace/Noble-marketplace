@@ -42,8 +42,8 @@ async function hmacSha512(secret: string, message: Uint8Array): Promise<string> 
 export async function verifyPaystackSignature(
   headers: Headers,
   rawBody: Uint8Array,
-  webhookSecret: string | null,
-  secretKey: string | null,
+  webhookSecret: string | null | undefined,
+  secretKey: string | null | undefined,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
   const currentSignature = headers.get("Paystack-Signature");
