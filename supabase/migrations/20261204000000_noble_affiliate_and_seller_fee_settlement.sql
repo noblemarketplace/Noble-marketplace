@@ -2030,3 +2030,5 @@ begin
 end;
 $function$;
 
+revoke all on function public.cancel_expired_unpaid_orders() from public, anon, authenticated;
+grant execute on function public.cancel_expired_unpaid_orders() to service_role;
