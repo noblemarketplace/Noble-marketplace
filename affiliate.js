@@ -34,7 +34,7 @@ function renderPayoutDetails(){
 }
 async function loadDashboard(){
 $("affiliateCode").textContent=profile.referral_code;
-$("affiliatePayoutRule").textContent="NGN minimum payout: "+money(settings.minimum_payout_ngn)+". USD milestone payouts start at $25. Requests are reviewed manually by Noble.";
+$("affiliatePayoutRule").textContent="NGN minimum payout: "+money(settings.minimum_payout_ngn)+". USD payouts start at $25. Save bank details for the currency you want, then request payment. Noble reviews and transfers approved payouts manually.";\nawait loadPayoutDetails();
 const creatorLink=new URL("affiliate.html",window.location.href);creatorLink.searchParams.set("creator",profile.referral_code);creatorLink.hash="affiliateAccount";$("creatorInviteLinkOutput").value=creatorLink.toString();
 const[{data:products},{data:rates}]=await Promise.all([db.from("products").select("id,title,category,price_ngn").eq("status","active").gt("stock",0).order("title").limit(250),db.from("commission_rates").select("category,commission_percent")]);
 const eligible=new Map((rates||[]).filter(r=>Number(r.commission_percent)>=4).map(r=>[r.category,true]));
@@ -81,7 +81,7 @@ $("affiliatePayoutDetailsForm").addEventListener("submit",async event=>{
   };
   if(payload.country.length<2||payload.bank_name.length<2||payload.account_name.length<2||payload.account_number.length<4)
     return message("affiliatePayoutDetailsMessage","Complete the country, bank, account holder and account number fields.",true);
-  if(payload.swift_bic&&!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift_bic))
+  if(currency==="USD"&&!payload.routing_code&&!payload.swift_bic)\n    return message("affiliatePayoutDetailsMessage","For USD payouts, enter a routing/sort code or a SWIFT/BIC code.",true);\n  if(payload.swift_bic&&!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift_bic))
     return message("affiliatePayoutDetailsMessage","Enter a valid 8- or 11-character SWIFT/BIC code, or leave it blank.",true);
   const button=$("saveAffiliatePayoutDetails");button.disabled=true;
   try{
