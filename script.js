@@ -44,6 +44,10 @@
     sellerModal.classList.add("hidden");
   }
 
+  // Explicit entry points used by the seller registration page.
+  window.NobleOpenSellerLogin = () => openAuth("login");
+  window.NobleSellerShortcutTarget = null;
+
   function setAuthMode(nextMode) {
     authMode = nextMode;
     $("loginTab").classList.toggle("active", authMode === "login");
@@ -221,6 +225,14 @@
     $("accountBtn").textContent = currentUser ? "Sign out" : "Sign in";
     $("sellerBtn").textContent =
       currentUser ? "Seller dashboard" : "Sell on Noble";
+
+    const workspaceHint = document.querySelector(".vendor-workspace-heading p:not(.eyebrow)");
+    const workspaceButton = $("sellerBannerBtn");
+    if (workspaceHint) workspaceHint.textContent = currentUser
+      ? "You are signed in. Open your seller workspace to manage products, orders and deliveries."
+      : "Sign in to access products, orders and delivery management.";
+    if (workspaceButton) workspaceButton.textContent = currentUser
+      ? "Open seller workspace →" : "Sign in to Vendor Hub →";
   }
 
   function showSellerView(viewName) {
@@ -603,7 +615,15 @@
       loadSellerProducts(user.id),
       loadSellerOrders(user.id)
     ]);
+
+    const shortcut = window.NobleSellerShortcutTarget;
+    window.NobleSellerShortcutTarget = null;
+    const targetId = shortcut === "products" ? "productForm"
+      : shortcut === "orders" || shortcut === "delivery" ? "sellerOrdersHeading" : null;
+    if (targetId) window.setTimeout(() => $(targetId)?.scrollIntoView({behavior:"smooth",block:"start"}), 100);
   }
+
+  window.NobleOpenSellerWorkspace = openSellerDashboard;
 
   async function submitProduct(event) {
     event.preventDefault();
@@ -857,6 +877,13 @@
   // General navigation and storefront.
   $("year").textContent = new Date().getFullYear();
 
+  document.querySelectorAll("[data-seller-shortcut]").forEach((card) => {
+    card.addEventListener("click", async () => {
+      window.NobleSellerShortcutTarget = card.dataset.sellerShortcut;
+      await openSellerDashboard();
+    });
+  });
+
   $("menuBtn").addEventListener("click", () => {
     $("nav").classList.toggle("open");
   });
@@ -1013,6 +1040,9 @@
         authModal.classList.add("hidden");
         showToast("Welcome to Noble Marketplace.");
         await updateAccountButton(data.session);
+        if (document.body.classList.contains("vendor-hub-page")) {
+          await openSellerDashboard();
+        }
       }
 
     } catch (error) {
