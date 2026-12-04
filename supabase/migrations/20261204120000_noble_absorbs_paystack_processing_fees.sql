@@ -85,7 +85,7 @@ begin
 end;
 $function$;
 
-create or replace function public.accept_seller_fee_terms(p_terms_version text)
+create or replace function noble_internal.accept_seller_fee_terms(p_terms_version text)
 returns boolean
 language plpgsql
 security definer
@@ -107,6 +107,21 @@ begin
   return true;
 end;
 $function$;
+
+revoke all on function noble_internal.accept_seller_fee_terms(text) from public, anon, authenticated;
+grant execute on function noble_internal.accept_seller_fee_terms(text) to authenticated;
+
+create or replace function public.accept_seller_fee_terms(p_terms_version text)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select noble_internal.accept_seller_fee_terms(p_terms_version);
+$function$;
+
+revoke all on function public.accept_seller_fee_terms(text) from public, anon;
+grant execute on function public.accept_seller_fee_terms(text) to authenticated;
 
 create or replace function public.require_seller_fee_terms_before_product_listing()
 returns trigger
