@@ -163,6 +163,41 @@ jobs:
           print("PASS: Admin role gate and seller terms acceptance are present.")
           PY
 
+      - name: Verify buyer-reported seller moderation controls
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          admin = Path("admin.html").read_text(encoding="utf-8")
+          required_admin = [
+              'from("buyer_reports")',
+              'admin_set_seller_moderation',
+              'Suspend seller',
+              'Reinstate seller',
+              'Review ',
+              'buyerReportsAvailable',
+          ]
+          for marker in required_admin:
+              if marker not in admin:
+                  raise SystemExit(f"FAIL: Admin seller moderation marker missing: {marker}")
+
+          migration_path = Path("supabase/migrations/20261204235500_noble_admin_seller_suspension.sql")
+          if not migration_path.is_file():
+              raise SystemExit("FAIL: Seller moderation migration is missing.")
+          migration = migration_path.read_text(encoding="utf-8")
+          for marker in (
+              "seller_status = 'suspended'",
+              "status = 'inactive'",
+              "public.is_noble_admin()",
+              "seller_moderation_events",
+              "listings_require_review",
+          ):
+              if marker not in migration:
+                  raise SystemExit(f"FAIL: Seller moderation migration missing: {marker}")
+          print("PASS: Admin buyer-report review, suspension and reinstatement controls.")
+          print("PASS: Database moderation permission, audit and listing safeguards.")
+          PY
+
       - name: Verify live and preview Supabase routing
         run: |
           node <<'JS'
