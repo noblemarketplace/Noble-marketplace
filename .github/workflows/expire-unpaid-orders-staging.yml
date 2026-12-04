@@ -1,0 +1,41 @@
+name: Noble staging unpaid-order expiry
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noble-staging-unpaid-order-expiry
+  cancel-in-progress: false
+
+jobs:
+  expire-unpaid-orders:
+    name: Cancel expired unpaid staging orders
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate staging credentials are configured
+        env:
+          STAGING_SUPABASE_SECRET_KEY: ${{ secrets.STAGING_SUPABASE_SECRET_KEY }}
+        run: |
+          if [ -z "$STAGING_SUPABASE_SECRET_KEY" ]; then
+            echo "::error::Add the STAGING_SUPABASE_SECRET_KEY repository secret before running this workflow."
+            exit 1
+          fi
+
+      - name: Invoke the staging-only expiry RPC
+        env:
+          STAGING_SUPABASE_SECRET_KEY: ${{ secrets.STAGING_SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail-with-body \
+            --request POST \
+            --url "https://srsbuwgumvvdxpvnwhbx.supabase.co/rest/v1/rpc/cancel_expired_unpaid_orders" \
+            --header "apikey: ${STAGING_SUPABASE_SECRET_KEY}" \
+            --header "Content-Type: application/json" \
+            --data '{}')"
+          echo "Staging expiry RPC completed. Cancelled order count: ${response}"
