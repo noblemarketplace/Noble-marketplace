@@ -16,7 +16,7 @@ if (isNoblePreview) {
 } else {
   // LIVE Supabase — existing production marketplace.
   window.NOBLE_SUPABASE_URL = "https://fqojhufgxeeezsbkjyvb.supabase.co";
-  window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RAAGqOfw1TnQcLZEPmuGmAQ_E2nugBJJ";
+  window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RAAGqOfw1TnQcLZEPGMuAQ_E2nugBJJ";
 }
 
 // Public VAPID key used by browsers to subscribe to Noble Marketplace push alerts.
