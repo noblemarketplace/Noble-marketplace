@@ -40,11 +40,10 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json();
     const orderId = String(payload?.order_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) return respond({ error: "Invalid order reference." }, 400);
-    const { data: order, error: orderError } = await admin.from("orders").select("id,buyer_id,total_ngn,payment_status,status").eq("id", orderId).eq("buyer_id", user.id).maybeSingle();
-    if (orderError || !order) return respond({ error: "We couldn't find this order in your account." }, 404);
+    const { data: initialOrder, error: orderError } = await admin.from("orders").select("id,buyer_id,total_ngn,payment_status,status").eq("id", orderId).eq("buyer_id", user.id).maybeSingle();
+    if (orderError || !initialOrder) return respond({ error: "We couldn't find this order in your account." }, 404);
+    let order = initialOrder;
     if (order.status === "cancelled" || order.status === "refunded" || order.payment_status === "paid") return respond({ error: "This order cannot be paid again." }, 409);
-    const amountNgn = Number(order.total_ngn);
-    if (!Number.isSafeInteger(amountNgn) || amountNgn <= 0) return respond({ error: "This order has an invalid payment amount." }, 400);
     if (!user.email) return respond({ error: "Add and verify an email address to continue with Paystack." }, 400);
 
     const { data: existingTx, error: existingError } = await admin.from("payment_transactions")
@@ -104,6 +103,55 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Refresh the order state after recovering any failed prior attempt.
+    const { data: currentOrder, error: currentOrderError } = await admin.from("orders")
+      .select("id,buyer_id,total_ngn,payment_status,status")
+      .eq("id", order.id).eq("buyer_id", user.id).maybeSingle();
+    if (currentOrderError || !currentOrder) {
+      return respond({ error: "We couldn't refresh this order before payment. Please try again." }, 500);
+    }
+    order = currentOrder;
+    if (order.status !== "pending" || order.payment_status !== "pending") {
+      return respond({ error: "This order is already being processed or has changed. Refresh My Orders before trying again." }, 409);
+    }
+
+    // A buyer may only have one live Paystack attempt across all orders.
+    const { data: otherPendingTx, error: otherPendingError } = await admin.from("payment_transactions")
+      .select("id,order_id")
+      .eq("buyer_id", user.id).eq("provider", "paystack").eq("status", "pending")
+      .neq("order_id", order.id).limit(1).maybeSingle();
+    if (otherPendingError) {
+      return respond({ error: "We couldn't check another payment in progress. Please try again." }, 500);
+    }
+    if (otherPendingTx) {
+      return respond({ error: "Another Paystack payment is already in progress for your account. Complete or cancel it before paying for another order." }, 409);
+    }
+
+    // Recalculate the first-purchase discount immediately before payment. If another
+    // order has already been paid, any discount reserved on this order is removed.
+    const { error: incentiveError } = await admin.rpc("apply_order_incentives", {
+      p_order_id: order.id,
+      p_buyer_id: user.id,
+      p_affiliate_click_token: null
+    });
+    if (incentiveError) {
+      return respond({ error: "We couldn't recheck your first-purchase discount. No payment has been started; please try again." }, 409);
+    }
+    const { data: refreshedOrder, error: refreshedOrderError } = await admin.from("orders")
+      .select("id,buyer_id,total_ngn,payment_status,status")
+      .eq("id", order.id).eq("buyer_id", user.id).maybeSingle();
+    if (refreshedOrderError || !refreshedOrder) {
+      return respond({ error: "We couldn't refresh your order total before payment. Please try again." }, 500);
+    }
+    order = refreshedOrder;
+    if (order.status !== "pending" || order.payment_status !== "pending") {
+      return respond({ error: "This order changed before payment could start. No payment was started." }, 409);
+    }
+    const amountNgn = Number(order.total_ngn);
+    if (!Number.isSafeInteger(amountNgn) || amountNgn <= 0) {
+      return respond({ error: "This order has an invalid payment amount." }, 400);
+    }
+
     // Re-check seller acceptance immediately before opening a new Paystack session.
     // Existing successful/in-flight attempts above are handled first so a buyer who
     // has already paid is never left without an order-confirmation attempt.
@@ -143,6 +191,13 @@ Deno.serve(async (req: Request) => {
         .eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (racedTx?.authorization_url) {
         return respond({ success: true, authorization_url: racedTx.authorization_url, reference: racedTx.provider_reference });
+      }
+      const { data: buyerRacedTx } = await admin.from("payment_transactions")
+        .select("id,order_id")
+        .eq("buyer_id", user.id).eq("provider", "paystack").eq("status", "pending")
+        .neq("order_id", order.id).limit(1).maybeSingle();
+      if (buyerRacedTx) {
+        return respond({ error: "Another Paystack payment is already in progress for your account. Complete or cancel it before paying for another order." }, 409);
       }
       return respond({ error: "A payment attempt is already being prepared. Please wait a moment and try again." }, 409);
     }
