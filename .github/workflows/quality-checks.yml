@@ -300,6 +300,8 @@ jobs:
           ]:
               if marker not in source:
                   raise SystemExit("FAIL: " + label + " is missing.")
+          if "- v_item.seller_processing_fee_ngn" in creator_sql:
+              raise SystemExit("FAIL: Seller processing fees must not be deducted from Noble's creator recruitment commission.")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
