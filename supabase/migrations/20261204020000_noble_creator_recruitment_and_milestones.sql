@@ -562,6 +562,12 @@ begin
   select * into v_request from public.affiliate_payout_requests where id = p_request_id for update;
   if not found then raise exception 'Payout request not found.'; end if;
   if v_request.status in ('paid','rejected') then raise exception 'This payout request has already been closed.'; end if;
+  if p_status in ('approved','processing','paid') and (
+    v_request.payout_details_snapshot is null
+    or v_request.payout_details_snapshot->>'currency' is distinct from v_request.currency
+  ) then
+    raise exception 'This payout request has no valid saved payout account snapshot.';
+  end if;
   if p_status in ('approved','processing','paid') and not exists (
     select 1 from public.affiliate_payout_details apd
     where apd.user_id = v_request.affiliate_id and apd.currency = v_request.currency
