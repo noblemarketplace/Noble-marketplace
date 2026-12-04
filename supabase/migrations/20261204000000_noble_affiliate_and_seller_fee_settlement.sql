@@ -179,45 +179,73 @@ declare
   v_affiliate_id uuid := null;
   v_earnings_count integer := 0;
 begin
-  select * into v_order from public.orders
-  where id = p_order_id and buyer_id = p_buyer_id for update;
+  if p_order_id is null or p_buyer_id is null then
+    raise exception 'A valid buyer and order are required.';
+  end if;
+
+  -- Serialize incentive claims per buyer to prevent duplicate first-order discounts.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_buyer_id::text, 0)
+  );
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and buyer_id = p_buyer_id
+  for update;
+
   if not found or v_order.payment_status <> 'pending' then
     raise exception 'Order is not eligible for incentive processing.';
   end if;
 
-  select * into v_settings from public.affiliate_settings where id = true;
+  select * into v_settings
+  from public.affiliate_settings
+  where id = true;
+
   if not found or not v_settings.enabled then
-    return jsonb_build_object('discount_ngn', 0, 'affiliate_earnings', 0);
+    return pg_catalog.jsonb_build_object('discount_ngn', 0, 'affiliate_earnings', 0);
   end if;
 
-  if v_order.first_purchase_discount_ngn > 0 then
-    return jsonb_build_object('discount_ngn', v_order.first_purchase_discount_ngn, 'affiliate_earnings', 0);
-  end if;
+  v_discount := coalesce(v_order.first_purchase_discount_ngn, 0);
 
   select coalesce(sum(oi.unit_price_ngn * oi.quantity), 0)
-  into v_eligible_subtotal
+    into v_eligible_subtotal
   from public.order_items oi
   join public.products p on p.id = oi.product_id
   where oi.order_id = p_order_id
     and oi.commission_percent >= 4
     and p.category not in ('Cars & Trucks', 'Real Estate');
 
-  if v_eligible_subtotal > 0 and not exists (
-    select 1 from public.orders prior
-    where prior.buyer_id = p_buyer_id
-      and prior.id <> p_order_id
-      and prior.payment_status = 'paid'
-  ) then
-    v_discount := round(v_eligible_subtotal * v_settings.first_purchase_discount_percent / 100)::bigint;
+  if v_discount = 0 and v_eligible_subtotal > 0
+     and not exists (
+       select 1 from public.orders prior
+       where prior.buyer_id = p_buyer_id
+         and prior.id <> p_order_id
+         and prior.payment_status = 'paid'
+     )
+     and not exists (
+       select 1 from public.orders pending_claim
+       where pending_claim.buyer_id = p_buyer_id
+         and pending_claim.id <> p_order_id
+         and pending_claim.first_purchase_discount_ngn > 0
+         and pending_claim.payment_status in ('pending','processing')
+         and pending_claim.status not in ('cancelled','refunded')
+     ) then
+    v_discount := pg_catalog.round(
+      v_eligible_subtotal * v_settings.first_purchase_discount_percent / 100
+    )::bigint;
+
     update public.orders
       set first_purchase_discount_ngn = v_discount,
           total_ngn = greatest(0, subtotal_ngn - v_discount),
           updated_at = now()
     where id = p_order_id;
+
     with eligible as (
-      select oi.id, oi.unit_price_ngn * oi.quantity as line_total,
-        sum(oi.unit_price_ngn * oi.quantity) over (order by oi.id rows unbounded preceding) as cumulative_total,
-        sum(oi.unit_price_ngn * oi.quantity) over () as total
+      select oi.id,
+             oi.unit_price_ngn * oi.quantity as line_total,
+             sum(oi.unit_price_ngn * oi.quantity)
+               over (order by oi.id rows unbounded preceding) as cumulative_total,
+             sum(oi.unit_price_ngn * oi.quantity) over () as total
       from public.order_items oi
       join public.products p on p.id = oi.product_id
       where oi.order_id = p_order_id
@@ -231,28 +259,43 @@ begin
     )
     update public.order_items oi
       set buyer_discount_ngn = shares.share
-    from shares where oi.id = shares.id;
+    from shares
+    where oi.id = shares.id;
   end if;
 
   if p_affiliate_click_token is not null then
-    select * into v_click from public.affiliate_clicks
+    select * into v_click
+    from public.affiliate_clicks
     where token = p_affiliate_click_token
       and expires_at > now()
       and converted_order_id is null
     for update;
+
     if found then
       select ap.user_id into v_affiliate_id
       from public.affiliate_profiles ap
-      where ap.user_id = v_click.affiliate_id and ap.status = 'approved';
-      if v_affiliate_id is not null and v_affiliate_id <> p_buyer_id then
+      where ap.user_id = v_click.affiliate_id
+        and ap.status = 'approved';
+
+      if v_affiliate_id is not null
+         and v_affiliate_id <> p_buyer_id
+         and not exists (
+           select 1 from public.orders prior
+           where prior.buyer_id = p_buyer_id
+             and prior.id <> p_order_id
+             and prior.payment_status = 'paid'
+         ) then
         v_affiliate_rate := v_settings.affiliate_commission_percent;
+
         insert into public.affiliate_earnings (
           affiliate_id, order_id, order_item_id, product_id,
           sale_amount_ngn, commission_percent, amount_ngn, status
         )
         select v_affiliate_id, p_order_id, oi.id, oi.product_id,
                oi.unit_price_ngn * oi.quantity, v_affiliate_rate,
-               round((oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100)::bigint,
+               pg_catalog.round(
+                 (oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100
+               )::bigint,
                'pending'
         from public.order_items oi
         join public.products p on p.id = oi.product_id
@@ -261,24 +304,31 @@ begin
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
         on conflict (order_item_id, earning_type) do nothing;
+
         get diagnostics v_earnings_count = row_count;
-        update public.order_items oi
-          set affiliate_id = v_affiliate_id,
-              affiliate_commission_ngn = round((oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100)::bigint
-        from public.products p
-        where oi.product_id = p.id
-          and oi.order_id = p_order_id
-          and oi.product_id = v_click.product_id
-          and oi.commission_percent >= 4
-          and p.category not in ('Cars & Trucks', 'Real Estate');
-        update public.affiliate_clicks
-          set converted_order_id = p_order_id
-        where token = p_affiliate_click_token;
+
+        if v_earnings_count > 0 then
+          update public.order_items oi
+            set affiliate_id = v_affiliate_id,
+                affiliate_commission_ngn = pg_catalog.round(
+                  (oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100
+                )::bigint
+          from public.products p
+          where oi.product_id = p.id
+            and oi.order_id = p_order_id
+            and oi.product_id = v_click.product_id
+            and oi.commission_percent >= 4
+            and p.category not in ('Cars & Trucks', 'Real Estate');
+
+          update public.affiliate_clicks
+            set converted_order_id = p_order_id
+          where token = p_affiliate_click_token;
+        end if;
       end if;
     end if;
   end if;
 
-  return jsonb_build_object(
+  return pg_catalog.jsonb_build_object(
     'discount_ngn', v_discount,
     'affiliate_earnings', v_earnings_count
   );
@@ -378,9 +428,15 @@ as $function$
 declare
   v_order public.orders%rowtype;
   v_blocked boolean;
+  v_void boolean;
+  v_batch_ids uuid[];
 begin
   select * into v_order from public.orders where id = p_order_id;
   if not found then return; end if;
+
+  v_void := v_order.status in ('cancelled','refunded')
+            or v_order.payment_status = 'refunded';
+
   select (
     exists (
       select 1 from public.refund_requests rr
@@ -394,11 +450,50 @@ begin
     )
   ) into v_blocked;
 
-  if v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then
-    update public.affiliate_earnings set status = 'void', amount_ngn = 0
-    where order_id = p_order_id and status <> 'paid';
-  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' and not v_blocked then
-    update public.affiliate_earnings set status = 'available', available_at = coalesce(available_at, now())
+  if v_void or v_blocked then
+    select array_agg(distinct payout_request_id)
+      into v_batch_ids
+    from public.affiliate_earnings
+    where order_id = p_order_id and payout_request_id is not null;
+
+    if v_batch_ids is not null then
+      update public.affiliate_payout_requests
+        set status = 'rejected',
+            admin_note = coalesce(
+              admin_note,
+              'Payout batch held because an associated order was cancelled, refunded or has an unresolved buyer report.'
+            ),
+            updated_at = now()
+      where id = any(v_batch_ids)
+        and status in ('pending','approved');
+
+      update public.affiliate_earnings
+        set status = case
+              when order_id = p_order_id and v_void then 'void'
+              when order_id = p_order_id then 'pending'
+              else 'available'
+            end,
+            amount_ngn = case when order_id = p_order_id and v_void then 0 else amount_ngn end,
+            amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end,
+            available_at = case when order_id = p_order_id then null else available_at end,
+            payout_request_id = null
+      where payout_request_id = any(v_batch_ids)
+        and status = 'requested';
+    end if;
+
+    update public.affiliate_earnings
+      set status = case when v_void then 'void' else 'pending' end,
+          amount_ngn = case when v_void then 0 else amount_ngn end,
+          amount_usd = case when v_void then 0 else amount_usd end,
+          available_at = null,
+          payout_request_id = null
+    where order_id = p_order_id
+      and status in ('available','pending','requested')
+      and (payout_request_id is null or v_batch_ids is null);
+  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
+    update public.affiliate_earnings
+      set status = 'available',
+          available_at = coalesce(available_at, now())
     where order_id = p_order_id and status = 'pending';
   end if;
 end;
@@ -531,100 +626,156 @@ declare
   v_affiliate_id uuid := null;
   v_earnings_count integer := 0;
 begin
-  select * into v_order from public.orders
-  where id = p_order_id and buyer_id = p_buyer_id for update;
+  if p_order_id is null or p_buyer_id is null then
+    raise exception 'A valid buyer and order are required.';
+  end if;
+
+  -- Serialize incentive claims per buyer to prevent duplicate first-order discounts.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_buyer_id::text, 0)
+  );
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and buyer_id = p_buyer_id
+  for update;
+
   if not found or v_order.payment_status <> 'pending' then
     raise exception 'Order is not eligible for incentive processing.';
   end if;
 
-  select * into v_settings from public.affiliate_settings where id = true;
+  select * into v_settings
+  from public.affiliate_settings
+  where id = true;
+
   if not found or not v_settings.enabled then
-    return jsonb_build_object('discount_ngn', 0, 'affiliate_earnings', 0);
+    return pg_catalog.jsonb_build_object('discount_ngn', 0, 'affiliate_earnings', 0);
   end if;
 
-  if v_order.first_purchase_discount_ngn > 0 then
-    return jsonb_build_object('discount_ngn', v_order.first_purchase_discount_ngn, 'affiliate_earnings', 0);
-  end if;
+  v_discount := coalesce(v_order.first_purchase_discount_ngn, 0);
 
   select coalesce(sum(oi.unit_price_ngn * oi.quantity), 0)
-  into v_eligible_subtotal
+    into v_eligible_subtotal
   from public.order_items oi
   join public.products p on p.id = oi.product_id
   where oi.order_id = p_order_id
     and oi.commission_percent >= 4
     and p.category not in ('Cars & Trucks', 'Real Estate');
 
-  if v_eligible_subtotal > 0 and not exists (
-    select 1 from public.orders prior
-    where prior.buyer_id = p_buyer_id
-      and prior.id <> p_order_id
-      and prior.payment_status = 'paid'
-  ) then
-    v_discount := round(v_eligible_subtotal * v_settings.first_purchase_discount_percent / 100)::bigint;
+  if v_discount = 0 and v_eligible_subtotal > 0
+     and not exists (
+       select 1 from public.orders prior
+       where prior.buyer_id = p_buyer_id
+         and prior.id <> p_order_id
+         and prior.payment_status = 'paid'
+     )
+     and not exists (
+       select 1 from public.orders pending_claim
+       where pending_claim.buyer_id = p_buyer_id
+         and pending_claim.id <> p_order_id
+         and pending_claim.first_purchase_discount_ngn > 0
+         and pending_claim.payment_status in ('pending','processing')
+         and pending_claim.status not in ('cancelled','refunded')
+     ) then
+    v_discount := pg_catalog.round(
+      v_eligible_subtotal * v_settings.first_purchase_discount_percent / 100
+    )::bigint;
+
     update public.orders
       set first_purchase_discount_ngn = v_discount,
           total_ngn = greatest(0, subtotal_ngn - v_discount),
           updated_at = now()
     where id = p_order_id;
+
     with eligible as (
-      select oi.id, oi.unit_price_ngn * oi.quantity as line_total
+      select oi.id,
+             oi.unit_price_ngn * oi.quantity as line_total,
+             sum(oi.unit_price_ngn * oi.quantity)
+               over (order by oi.id rows unbounded preceding) as cumulative_total,
+             sum(oi.unit_price_ngn * oi.quantity) over () as total
       from public.order_items oi
       join public.products p on p.id = oi.product_id
       where oi.order_id = p_order_id
         and oi.commission_percent >= 4
         and p.category not in ('Cars & Trucks', 'Real Estate')
     ), shares as (
-      select id, round((line_total::numeric / nullif(v_eligible_subtotal,0)) * v_discount)::bigint as share
+      select id,
+        (floor(v_discount::numeric * cumulative_total / nullif(total,0))
+         - floor(v_discount::numeric * (cumulative_total - line_total) / nullif(total,0)))::bigint as share
       from eligible
     )
     update public.order_items oi
       set buyer_discount_ngn = shares.share
-    from shares where oi.id = shares.id;
+    from shares
+    where oi.id = shares.id;
   end if;
 
   if p_affiliate_click_token is not null then
-    select * into v_click from public.affiliate_clicks
+    select * into v_click
+    from public.affiliate_clicks
     where token = p_affiliate_click_token
       and expires_at > now()
       and converted_order_id is null
     for update;
+
     if found then
       select ap.user_id into v_affiliate_id
       from public.affiliate_profiles ap
-      where ap.user_id = v_click.affiliate_id and ap.status = 'approved';
-      if v_affiliate_id is not null and v_affiliate_id <> p_buyer_id then
+      where ap.user_id = v_click.affiliate_id
+        and ap.status = 'approved';
+
+      if v_affiliate_id is not null
+         and v_affiliate_id <> p_buyer_id
+         and not exists (
+           select 1 from public.orders prior
+           where prior.buyer_id = p_buyer_id
+             and prior.id <> p_order_id
+             and prior.payment_status = 'paid'
+         ) then
         v_affiliate_rate := v_settings.affiliate_commission_percent;
+
         insert into public.affiliate_earnings (
           affiliate_id, order_id, order_item_id, product_id,
           sale_amount_ngn, commission_percent, amount_ngn, status
         )
         select v_affiliate_id, p_order_id, oi.id, oi.product_id,
                oi.unit_price_ngn * oi.quantity, v_affiliate_rate,
-               round((oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100)::bigint,
+               pg_catalog.round(
+                 (oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100
+               )::bigint,
                'pending'
         from public.order_items oi
         join public.products p on p.id = oi.product_id
         where oi.order_id = p_order_id
+          and oi.product_id = v_click.product_id
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
         on conflict (order_item_id, earning_type) do nothing;
+
         get diagnostics v_earnings_count = row_count;
-        update public.order_items oi
-          set affiliate_id = v_affiliate_id,
-              affiliate_commission_ngn = round((oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100)::bigint
-        from public.products p
-        where oi.product_id = p.id
-          and oi.order_id = p_order_id
-          and oi.commission_percent >= 4
-          and p.category not in ('Cars & Trucks', 'Real Estate');
-        update public.affiliate_clicks
-          set converted_order_id = p_order_id
-        where token = p_affiliate_click_token;
+
+        if v_earnings_count > 0 then
+          update public.order_items oi
+            set affiliate_id = v_affiliate_id,
+                affiliate_commission_ngn = pg_catalog.round(
+                  (oi.unit_price_ngn * oi.quantity) * v_affiliate_rate / 100
+                )::bigint
+          from public.products p
+          where oi.product_id = p.id
+            and oi.order_id = p_order_id
+            and oi.product_id = v_click.product_id
+            and oi.commission_percent >= 4
+            and p.category not in ('Cars & Trucks', 'Real Estate');
+
+          update public.affiliate_clicks
+            set converted_order_id = p_order_id
+          where token = p_affiliate_click_token;
+        end if;
       end if;
     end if;
   end if;
 
-  return jsonb_build_object(
+  return pg_catalog.jsonb_build_object(
     'discount_ngn', v_discount,
     'affiliate_earnings', v_earnings_count
   );
@@ -728,20 +879,72 @@ as $function$
 declare
   v_order public.orders%rowtype;
   v_blocked boolean;
+  v_void boolean;
+  v_batch_ids uuid[];
 begin
   select * into v_order from public.orders where id = p_order_id;
   if not found then return; end if;
-  select exists (
-    select 1 from public.refund_requests rr
-    where rr.order_id = p_order_id
-      and rr.status in ('submitted','pending','approved','processing')
+
+  v_void := v_order.status in ('cancelled','refunded')
+            or v_order.payment_status = 'refunded';
+
+  select (
+    exists (
+      select 1 from public.refund_requests rr
+      where rr.order_id = p_order_id
+        and rr.status in ('submitted','pending','approved','processing')
+    )
+    or exists (
+      select 1 from public.buyer_reports br
+      where br.order_id = p_order_id
+        and br.status in ('submitted','under_review','awaiting_seller')
+    )
   ) into v_blocked;
 
-  if v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then
-    update public.affiliate_earnings set status = 'void', amount_ngn = 0
-    where order_id = p_order_id and status <> 'paid';
-  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' and not v_blocked then
-    update public.affiliate_earnings set status = 'available', available_at = coalesce(available_at, now())
+  if v_void or v_blocked then
+    select array_agg(distinct payout_request_id)
+      into v_batch_ids
+    from public.affiliate_earnings
+    where order_id = p_order_id and payout_request_id is not null;
+
+    if v_batch_ids is not null then
+      update public.affiliate_payout_requests
+        set status = 'rejected',
+            admin_note = coalesce(
+              admin_note,
+              'Payout batch held because an associated order was cancelled, refunded or has an unresolved buyer report.'
+            ),
+            updated_at = now()
+      where id = any(v_batch_ids)
+        and status in ('pending','approved');
+
+      update public.affiliate_earnings
+        set status = case
+              when order_id = p_order_id and v_void then 'void'
+              when order_id = p_order_id then 'pending'
+              else 'available'
+            end,
+            amount_ngn = case when order_id = p_order_id and v_void then 0 else amount_ngn end,
+            amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end,
+            available_at = case when order_id = p_order_id then null else available_at end,
+            payout_request_id = null
+      where payout_request_id = any(v_batch_ids)
+        and status = 'requested';
+    end if;
+
+    update public.affiliate_earnings
+      set status = case when v_void then 'void' else 'pending' end,
+          amount_ngn = case when v_void then 0 else amount_ngn end,
+          amount_usd = case when v_void then 0 else amount_usd end,
+          available_at = null,
+          payout_request_id = null
+    where order_id = p_order_id
+      and status in ('available','pending','requested')
+      and (payout_request_id is null or v_batch_ids is null);
+  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
+    update public.affiliate_earnings
+      set status = 'available',
+          available_at = coalesce(available_at, now())
     where order_id = p_order_id and status = 'pending';
   end if;
 end;
@@ -1052,56 +1255,73 @@ as $function$
 declare
   v_order public.orders%rowtype;
   v_blocked boolean;
+  v_void boolean;
   v_batch_ids uuid[];
 begin
   select * into v_order from public.orders where id = p_order_id;
   if not found then return; end if;
-  select exists (
-    select 1 from public.refund_requests rr
-    where rr.order_id = p_order_id
-      and rr.status in ('submitted','pending','approved','processing')
+
+  v_void := v_order.status in ('cancelled','refunded')
+            or v_order.payment_status = 'refunded';
+
+  select (
+    exists (
+      select 1 from public.refund_requests rr
+      where rr.order_id = p_order_id
+        and rr.status in ('submitted','pending','approved','processing')
+    )
+    or exists (
+      select 1 from public.buyer_reports br
+      where br.order_id = p_order_id
+        and br.status in ('submitted','under_review','awaiting_seller')
+    )
   ) into v_blocked;
 
-  if v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' or v_blocked then
-    select array_agg(distinct payout_request_id) into v_batch_ids
-      from public.affiliate_earnings
-      where order_id = p_order_id and payout_request_id is not null;
+  if v_void or v_blocked then
+    select array_agg(distinct payout_request_id)
+      into v_batch_ids
+    from public.affiliate_earnings
+    where order_id = p_order_id and payout_request_id is not null;
+
     if v_batch_ids is not null then
       update public.affiliate_payout_requests
         set status = 'rejected',
-            admin_note = coalesce(admin_note, 'Payout batch held because an associated order was cancelled, refunded or has an unresolved refund request.'),
+            admin_note = coalesce(
+              admin_note,
+              'Payout batch held because an associated order was cancelled, refunded or has an unresolved buyer report.'
+            ),
             updated_at = now()
-        where id = any(v_batch_ids) and status in ('pending','approved');
+      where id = any(v_batch_ids)
+        and status in ('pending','approved');
+
       update public.affiliate_earnings
         set status = case
-              when order_id = p_order_id and (v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded') then 'void'
+              when order_id = p_order_id and v_void then 'void'
               when order_id = p_order_id then 'pending'
               else 'available'
             end,
-            amount_ngn = case
-              when order_id = p_order_id and (v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded') then 0
-              else amount_ngn
-            end,
+            amount_ngn = case when order_id = p_order_id and v_void then 0 else amount_ngn end,
+            amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end,
             available_at = case when order_id = p_order_id then null else available_at end,
             payout_request_id = null
-        where payout_request_id = any(v_batch_ids) and status = 'requested';
-    else
-      update public.affiliate_earnings
-        set status = case
-              when v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then 'void'
-              else 'pending'
-            end,
-            amount_ngn = case
-              when v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then 0
-              else amount_ngn
-            end,
-            available_at = null
-        where order_id = p_order_id and status in ('available','pending');
+      where payout_request_id = any(v_batch_ids)
+        and status = 'requested';
     end if;
+
+    update public.affiliate_earnings
+      set status = case when v_void then 'void' else 'pending' end,
+          amount_ngn = case when v_void then 0 else amount_ngn end,
+          amount_usd = case when v_void then 0 else amount_usd end,
+          available_at = null,
+          payout_request_id = null
+    where order_id = p_order_id
+      and status in ('available','pending','requested')
+      and (payout_request_id is null or v_batch_ids is null);
   elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
     update public.affiliate_earnings
-      set status = 'available', available_at = coalesce(available_at, now())
-      where order_id = p_order_id and status = 'pending';
+      set status = 'available',
+          available_at = coalesce(available_at, now())
+    where order_id = p_order_id and status = 'pending';
   end if;
 end;
 $function$;
@@ -1172,3 +1392,47 @@ end;
 $function$;
 revoke all on function public.complete_affiliate_payout(uuid,text,text,text) from public, anon;
 grant execute on function public.complete_affiliate_payout(uuid,text,text,text) to authenticated;
+
+
+create or replace function public.noble_enforce_first_paid_order_affiliate()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if new.payment_status = 'paid'
+     and old.payment_status is distinct from 'paid' then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.buyer_id::text, 0)
+    );
+    if exists (
+      select 1 from public.orders prior
+      where prior.buyer_id = new.buyer_id
+        and prior.id <> new.id
+        and prior.payment_status = 'paid'
+    ) then
+      update public.affiliate_earnings
+        set status = 'void', amount_ngn = 0, amount_usd = 0
+      where order_id = new.id
+        and earning_type = 'sales'
+        and status <> 'paid';
+
+      update public.order_items
+        set affiliate_id = null, affiliate_commission_ngn = 0
+      where order_id = new.id;
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists noble_enforce_first_paid_order_affiliate on public.orders;
+create trigger noble_enforce_first_paid_order_affiliate
+before update of payment_status on public.orders
+for each row execute function public.noble_enforce_first_paid_order_affiliate();
+
+revoke all on function public.noble_enforce_first_paid_order_affiliate() from public, anon, authenticated;
+grant execute on function public.noble_enforce_first_paid_order_affiliate() to service_role;
+
+revoke all on function public.refresh_affiliate_earnings_for_order(uuid) from public, anon, authenticated;
+grant execute on function public.refresh_affiliate_earnings_for_order(uuid) to service_role;
