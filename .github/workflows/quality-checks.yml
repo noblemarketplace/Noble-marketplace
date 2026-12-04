@@ -149,6 +149,10 @@ jobs:
               raise SystemExit("FAIL: Affiliate or chat safety migration is missing.")
           affiliate_sql = affiliate_migration.read_text(encoding="utf-8")
           chat_sql = chat_migration.read_text(encoding="utf-8")
+          fk_migration = Path("supabase/migrations/20261204030000_noble_fk_performance_indexes.sql")
+          if not fk_migration.is_file():
+              raise SystemExit("FAIL: Noble foreign-key performance index migration is missing.")
+          fk_sql = fk_migration.read_text(encoding="utf-8")
           for label, sql in [("Affiliate", affiliate_sql), ("Chat safety", chat_sql), ("Creator rewards", creator_sql)]:
               if sql.count("$function$") % 2:
                   raise SystemExit("FAIL: " + label + " migration has an unmatched function delimiter.")
@@ -278,6 +282,14 @@ jobs:
               ("SWIFT field length is validated", creator_sql, "length(pg_catalog.btrim(swift_bic)) in (8,11)"),
               ("Admin payout queue uses saved account snapshot", Path("affiliate-admin.js").read_text(encoding="utf-8"), "payout_details_snapshot"),
               ("Affiliate payout details locked while request is active", creator_sql, "apr.status in ('pending','approved','processing')"),
+              ("Affiliate click conversion FK index", fk_sql, "affiliate_clicks_converted_order_id_idx"),
+              ("Affiliate click product FK index", fk_sql, "affiliate_clicks_product_id_idx"),
+              ("Affiliate earnings buyer FK index", fk_sql, "affiliate_earnings_buyer_id_idx"),
+              ("Affiliate earnings product FK index", fk_sql, "affiliate_earnings_product_id_idx"),
+              ("Affiliate payout details FK index", fk_sql, "affiliate_payout_details_user_id_idx"),
+              ("Affiliate inviter FK index", fk_sql, "affiliate_profiles_invited_by_idx"),
+              ("Conversation report target FK index", fk_sql, "noble_conversation_reports_reported_user_id_idx"),
+              ("Conversation report author FK index", fk_sql, "noble_conversation_reports_reporter_id_idx"),
 
               ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
 
