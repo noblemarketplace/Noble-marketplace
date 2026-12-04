@@ -168,8 +168,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const expectedKobo = Number(transaction.amount_ngn) * 100;
+  if (payment.status !== "success") {
+    console.error("Paystack reported a non-success status for a charge.success event:", payment.status);
+    return respond({ error: "Paystack has not confirmed final success yet." }, 503);
+  }
   if (
-    payment.status !== "success" ||
     payment.reference !== reference ||
     payment.currency !== "NGN" ||
     !Number.isSafeInteger(expectedKobo) ||
