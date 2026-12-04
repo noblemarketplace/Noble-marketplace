@@ -934,3 +934,91 @@ drop trigger if exists noble_seller_fee_terms_before_payout on public.seller_pay
 create trigger noble_seller_fee_terms_before_payout
 before insert on public.seller_payouts
 for each row execute function public.require_seller_fee_terms_before_payout();
+
+-- Tie each requested earnings batch to its exact payout request to prevent cross-paying later earnings.
+alter table public.affiliate_earnings
+  add column if not exists payout_request_id uuid
+  references public.affiliate_payout_requests(id) on delete set null;
+create index if not exists affiliate_earnings_payout_request_idx
+  on public.affiliate_earnings (payout_request_id);
+
+create or replace function public.request_affiliate_payout()
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_profile public.affiliate_profiles%rowtype;
+  v_settings public.affiliate_settings%rowtype;
+  v_available bigint;
+  v_reserved bigint;
+  v_request_amount bigint;
+  v_request_id uuid;
+begin
+  if v_user is null then raise exception 'Please sign in first.'; end if;
+  select * into v_profile from public.affiliate_profiles
+    where user_id = v_user for update;
+  if not found or v_profile.status <> 'approved' then
+    raise exception 'Your affiliate application must be approved before requesting a payout.';
+  end if;
+  select * into v_settings from public.affiliate_settings where id = true;
+  if not found or not v_settings.enabled then raise exception 'Affiliate payouts are currently unavailable.'; end if;
+  select coalesce(sum(amount_ngn),0) into v_available
+    from public.affiliate_earnings where affiliate_id = v_user and status = 'available';
+  select coalesce(sum(amount_ngn),0) into v_reserved
+    from public.affiliate_payout_requests
+    where affiliate_id = v_user and status in ('pending','approved','processing');
+  v_request_amount := v_available - v_reserved;
+  if v_request_amount < v_settings.minimum_payout_ngn then
+    raise exception 'Your available balance has not reached the minimum payout amount.';
+  end if;
+  insert into public.affiliate_payout_requests(affiliate_id,amount_ngn)
+    values (v_user,v_request_amount) returning id into v_request_id;
+  update public.affiliate_earnings
+    set status = 'requested', payout_request_id = v_request_id
+    where affiliate_id = v_user and status = 'available';
+  return v_request_id;
+end;
+$function$;
+
+create or replace function public.complete_affiliate_payout(
+  p_request_id uuid,
+  p_status text,
+  p_reference text default null,
+  p_note text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_request public.affiliate_payout_requests%rowtype;
+begin
+  if not (select public.is_noble_admin()) then raise exception 'Administrator access required.'; end if;
+  if p_status not in ('approved','processing','paid','rejected') then raise exception 'Invalid payout status.'; end if;
+  if p_status = 'paid' and nullif(pg_catalog.btrim(coalesce(p_reference,'')), '') is null then
+    raise exception 'A payment reference is required before marking a payout paid.';
+  end if;
+  select * into v_request from public.affiliate_payout_requests
+    where id = p_request_id for update;
+  if not found then raise exception 'Payout request not found.'; end if;
+  if v_request.status in ('paid','rejected') then raise exception 'This payout request has already been closed.'; end if;
+  update public.affiliate_payout_requests
+    set status = p_status,
+        payout_reference = coalesce(nullif(pg_catalog.btrim(p_reference),''), payout_reference),
+        admin_note = coalesce(nullif(pg_catalog.btrim(p_note),''), admin_note),
+        updated_at = now(),
+        paid_at = case when p_status = 'paid' then now() else paid_at end
+    where id = p_request_id;
+  if p_status = 'paid' then
+    update public.affiliate_earnings set status = 'paid', paid_at = now()
+      where payout_request_id = p_request_id and status = 'requested';
+  elsif p_status = 'rejected' then
+    update public.affiliate_earnings set status = 'available', payout_request_id = null
+      where payout_request_id = p_request_id and status = 'requested';
+  end if;
+  return true;
+end;
+$function$;
