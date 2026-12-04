@@ -173,6 +173,16 @@ jobs:
           if not late_payment_migration.is_file():
               raise SystemExit("FAIL: Late Paystack payment reconciliation migration is missing.")
           late_payment_sql = late_payment_migration.read_text(encoding="utf-8")
+          verify_source = Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8")
+          webhook_source = Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8")
+          if 'if v_tx.status = \'refunded\' then' not in affiliate_sql.lower():
+              raise SystemExit("FAIL: Refunded Paystack transactions must remain final in the database RPC.")
+          if 'if v_tx.status = \'awaiting_verification\' then' not in affiliate_sql.lower():
+              raise SystemExit("FAIL: Review-held Paystack transactions must be idempotent.")
+          if 'tx.status === "refunded"' not in verify_source or 'tx.status === "awaiting_verification"' not in verify_source:
+              raise SystemExit("FAIL: Paystack verification endpoint must stop on refunded/review-held transactions.")
+          if 'transaction.status === "refunded"' not in webhook_source or 'transaction.status === "awaiting_verification"' not in webhook_source:
+              raise SystemExit("FAIL: Paystack webhook must stop on refunded/review-held transactions.")
           if "noble_internal.admin_reconcile_late_paystack_payment_internal" not in late_payment_sql:
               raise SystemExit("FAIL: Late-payment reconciliation internals must remain outside the exposed public schema.")
           if "set status = 'failed', updated_at = now()" in affiliate_sql.lower():
