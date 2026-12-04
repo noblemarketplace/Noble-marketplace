@@ -87,6 +87,33 @@ jobs:
           if not creator_migration.is_file():
               raise SystemExit("FAIL: Creator recruitment migration is missing.")
           creator_sql = creator_migration.read_text(encoding="utf-8")
+          affiliate_migration = Path("supabase/migrations/20261204000000_noble_affiliate_and_seller_fee_settlement.sql")
+          chat_migration = Path("supabase/migrations/20261204010000_noble_chat_safety_controls.sql")
+          if not affiliate_migration.is_file() or not chat_migration.is_file():
+              raise SystemExit("FAIL: Affiliate or chat safety migration is missing.")
+          affiliate_sql = affiliate_migration.read_text(encoding="utf-8")
+          chat_sql = chat_migration.read_text(encoding="utf-8")
+          for label, sql in [("Affiliate", affiliate_sql), ("Chat safety", chat_sql), ("Creator rewards", creator_sql)]:
+              if sql.count("$function$") % 2:
+                  raise SystemExit("FAIL: " + label + " migration has an unmatched function delimiter.")
+              if sql.count("(") != sql.count(")"):
+                  raise SystemExit("FAIL: " + label + " migration has unbalanced parentheses.")
+          for label, source_text, marker in [
+              ("Buyer incentive serialization", affiliate_sql, "pg_catalog.pg_advisory_xact_lock"),
+              ("Pending first-order discount guard", affiliate_sql, "pending_claim.first_purchase_discount_ngn > 0"),
+              ("Same-product affiliate attribution", affiliate_sql, "oi.product_id = v_click.product_id"),
+              ("Buyer report affiliate hold", affiliate_sql, "br.status in ('submitted','under_review','awaiting_seller')"),
+              ("First successful order enforcement", creator_sql, "noble_enforce_first_paid_order_affiliate"),
+              ("Correct NGN payout reservation", creator_sql, "where affiliate_id = v_user and currency = 'NGN' and status = 'available'"),
+              ("Correct USD payout reservation", creator_sql, "where affiliate_id = v_user and currency = 'USD' and status = 'available'"),
+              ("Currency-aware reward dispute hold", creator_sql, "amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end"),
+              ("Chat trigger permission hardening", chat_sql, "revoke all on function public.prevent_blocked_noble_message()"),
+              ("No payment when rewards fail", Path("checkout.js").read_text(encoding="utf-8"), "data.incentives_applied === false"),
+              ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "buyer_cancel_unpaid_order"),
+              ("Affiliate click tracking function", Path("supabase/functions/track-affiliate-click/index.ts").read_text(encoding="utf-8"), "affiliate_clicks"),
+          ]:
+              if marker not in source_text:
+                  raise SystemExit("FAIL: " + label + " is missing.")
           for marker in ["creator_recruitment_share_percent", "milestone_buyer_count", "noble_affiliate_tier", "noble_refresh_creator_rewards", "creator_recruitment", "milestone_reward_usd"]:
               if marker not in creator_sql:
                   raise SystemExit("FAIL: Creator rewards migration is missing " + marker)
