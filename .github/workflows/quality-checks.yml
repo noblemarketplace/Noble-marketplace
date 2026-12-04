@@ -116,6 +116,22 @@ jobs:
           if "sum(coalesce(oi.seller_net_ngn, 0))" not in payout_definition or "::bigint" in payout_definition:
               raise SystemExit("FAIL: Seller payout preparation must preserve decimal seller net amounts.")
 
+          if "rr.status in ('submitted','under_review','approved')" not in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must block open refund requests.")
+          if "br.status in ('submitted','under_review','awaiting_seller')" not in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must block unresolved buyer reports.")
+          seller_payout_update_marker = "create or replace function public.admin_update_seller_payout("
+          seller_payout_update_definitions = affiliate_sql.split(seller_payout_update_marker)[1:]
+          if len(seller_payout_update_definitions) != 1:
+              raise SystemExit("FAIL: Protected seller payout update function is missing or duplicated.")
+          seller_payout_update = seller_payout_update_definitions[0].split("$function$;", 1)[0]
+          if "rr.status in ('submitted','under_review','approved')" not in seller_payout_update:
+              raise SystemExit("FAIL: Seller payout updates must block open refund requests.")
+          if "br.status in ('submitted','under_review','awaiting_seller')" not in seller_payout_update:
+              raise SystemExit("FAIL: Seller payout updates must block unresolved buyer reports.")
+          if "rr.status in ('submitted','under_review','approved')" not in affiliate_sql[affiliate_sql.rfind("create or replace function public.refresh_affiliate_earnings_for_order("):]:
+              raise SystemExit("FAIL: Affiliate earnings must be held for every active refund state.")
+
           for label, source_text, marker in [
               ("Buyer incentive serialization", affiliate_sql, "pg_catalog.pg_advisory_xact_lock"),
               ("Pending first-order discount guard", affiliate_sql, "pending_claim.first_purchase_discount_ngn > 0"),
