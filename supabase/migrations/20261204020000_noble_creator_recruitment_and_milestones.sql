@@ -349,7 +349,7 @@ begin
             v_creator.affiliate_id, p_order_id, v_anchor.id, v_anchor.product_id, 0,
             0, 0, v_settings.milestone_reward_usd, 'USD', 'available', now(),
             'milestone', v_order.buyer_id
-          ) on conflict (order_item_id, earning_type) do nothing;
+          ) on conflict do nothing;
         end if;
       end if;
     end if;
@@ -405,46 +405,59 @@ set search_path = ''
 as $function$
 declare
   v_user uuid := auth.uid();
+  v_profile public.affiliate_profiles%rowtype;
   v_settings public.affiliate_settings%rowtype;
   v_available_ngn bigint := 0;
   v_available_usd numeric(12,2) := 0;
-  v_reserved_ngn bigint := 0;
-  v_reserved_usd numeric(12,2) := 0;
   v_request_id uuid;
 begin
   if v_user is null then raise exception 'Please sign in first.'; end if;
-  if upper(coalesce(p_currency,'NGN')) not in ('NGN','USD') then raise exception 'Unsupported payout currency.'; end if;
-  select * into v_settings from public.affiliate_settings where id = true;
-  if not found or not v_settings.enabled then raise exception 'Affiliate payouts are currently unavailable.'; end if;
-  if not exists (select 1 from public.affiliate_profiles where user_id = v_user and status = 'approved') then
+  if upper(coalesce(p_currency,'NGN')) not in ('NGN','USD') then
+    raise exception 'Unsupported payout currency.';
+  end if;
+
+  select * into v_profile
+    from public.affiliate_profiles
+    where user_id = v_user
+    for update;
+  if not found or v_profile.status <> 'approved' then
     raise exception 'Your affiliate application must be approved before requesting a payout.';
   end if;
 
+  select * into v_settings from public.affiliate_settings where id = true;
+  if not found or not v_settings.enabled then
+    raise exception 'Affiliate payouts are currently unavailable.';
+  end if;
+
+  -- Reserved earnings already have status=requested, so only available rows are summed.
   if upper(p_currency) = 'USD' then
     select coalesce(sum(amount_usd),0) into v_available_usd
-      from public.affiliate_earnings where affiliate_id = v_user and currency = 'USD' and status = 'available';
-    select coalesce(sum(amount_usd),0) into v_reserved_usd
-      from public.affiliate_payout_requests where affiliate_id = v_user and currency = 'USD'
-        and status in ('pending','approved','processing');
-    if v_available_usd - v_reserved_usd < 25 then raise exception 'USD available balance has not reached $25.'; end if;
+      from public.affiliate_earnings
+      where affiliate_id = v_user and currency = 'USD' and status = 'available';
+    if v_available_usd < 25 then
+      raise exception 'USD available balance has not reached $25.';
+    end if;
     insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency)
-      values (v_user,0,v_available_usd-v_reserved_usd,'USD') returning id into v_request_id;
+      values (v_user,0,v_available_usd,'USD')
+      returning id into v_request_id;
   else
     select coalesce(sum(amount_ngn),0) into v_available_ngn
-      from public.affiliate_earnings where affiliate_id = v_user and currency = 'NGN' and status = 'available';
-    select coalesce(sum(amount_ngn),0) into v_reserved_ngn
-      from public.affiliate_payout_requests where affiliate_id = v_user and currency = 'NGN'
-        and status in ('pending','approved','processing');
-    if v_available_ngn - v_reserved_ngn < v_settings.minimum_payout_ngn then
+      from public.affiliate_earnings
+      where affiliate_id = v_user and currency = 'NGN' and status = 'available';
+    if v_available_ngn < v_settings.minimum_payout_ngn then
       raise exception 'Your available balance has not reached the minimum payout amount.';
     end if;
     insert into public.affiliate_payout_requests(affiliate_id,amount_ngn,amount_usd,currency)
-      values (v_user,v_available_ngn-v_reserved_ngn,0,'NGN') returning id into v_request_id;
+      values (v_user,v_available_ngn,0,'NGN')
+      returning id into v_request_id;
   end if;
 
   update public.affiliate_earnings
     set status = 'requested', payout_request_id = v_request_id
-    where affiliate_id = v_user and currency = upper(p_currency) and status = 'available';
+    where affiliate_id = v_user
+      and currency = upper(p_currency)
+      and status = 'available';
+
   return v_request_id;
 end;
 $function$;
@@ -505,3 +518,10 @@ end;
 $function$;
 revoke all on function public.complete_affiliate_payout(uuid,text,text,text) from public, anon;
 grant execute on function public.complete_affiliate_payout(uuid,text,text,text) to authenticated;
+
+
+revoke all on function public.noble_set_affiliate_inviter() from public, anon, authenticated;
+revoke all on function public.noble_prepare_affiliate_earning() from public, anon, authenticated;
+revoke all on function public.noble_limit_affiliate_to_first_buyer_order() from public, anon, authenticated;
+revoke all on function public.noble_handle_creator_reward_order() from public, anon, authenticated;
+revoke all on function public.noble_handle_creator_reward_report() from public, anon, authenticated;
