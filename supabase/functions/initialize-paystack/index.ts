@@ -70,6 +70,19 @@ Deno.serve(async (req: Request) => {
           p_processing_fee_kobo: Number(priorPayment.fees || 0)
         });
         if (confirmError) return respond({ error: "Payment was received but order confirmation needs a retry. Contact Noble support with reference " + existingTx.provider_reference + "." }, 500);
+        const { data: finalOrder, error: finalOrderError } = await admin
+          .from("orders").select("status,payment_status").eq("id", order.id).maybeSingle();
+        if (finalOrderError || !finalOrder) {
+          return respond({ error: "Payment was received but Noble could not confirm the final order state. Contact support with reference " + existingTx.provider_reference + "." }, 500);
+        }
+        if (finalOrder.status === "cancelled" || finalOrder.status === "refunded") {
+          return respond({
+            success: false,
+            paid: false,
+            needs_review: true,
+            error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + existingTx.provider_reference + "."
+          }, 409);
+        }
         return respond({ success: true, paid: true, order_id: order.id });
       }
       if (priorPayment.status === "pending" && existingTx.authorization_url) {
