@@ -147,3 +147,26 @@ drop trigger if exists noble_prevent_blocked_message on public.noble_messages;
 create trigger noble_prevent_blocked_message
 before insert on public.noble_messages
 for each row execute function public.prevent_blocked_noble_message();
+
+-- Admins may inspect message history only when a participant has submitted a report.
+drop policy if exists "Admins can review reported conversations" on public.noble_conversations;
+create policy "Admins can review reported conversations"
+  on public.noble_conversations for select to authenticated
+  using (
+    (select public.is_noble_admin())
+    and exists (
+      select 1 from public.noble_conversation_reports r
+      where r.conversation_id = noble_conversations.id
+    )
+  );
+
+drop policy if exists "Admins can review messages in reported conversations" on public.noble_messages;
+create policy "Admins can review messages in reported conversations"
+  on public.noble_messages for select to authenticated
+  using (
+    (select public.is_noble_admin())
+    and exists (
+      select 1 from public.noble_conversation_reports r
+      where r.conversation_id = noble_messages.conversation_id
+    )
+  );
