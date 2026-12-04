@@ -57,6 +57,7 @@ jobs:
           cookie_css = cookie_css_path.read_text(encoding="utf-8")
           cookie_js = cookie_js_path.read_text(encoding="utf-8")
           privacy_html = privacy_path.read_text(encoding="utf-8")
+          vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
           noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
