@@ -1,9 +1,10 @@
 -- Schema-only snapshot of Noble Marketplace production for the existing isolated staging project.
 -- No production rows, user data, or secrets are included.
--- Rebuild this snapshot before applying new PR migrations.
+-- This snapshot represents the live schema after the 16 historical migrations.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated, service_role;
 
+-- Tables
 create table public.buyer_report_evidence (
   id uuid default gen_random_uuid() not null,
   report_id uuid not null,
@@ -287,142 +288,43 @@ create table public.shipment_feedback (
   updated_at timestamp with time zone default now() not null
 );
 
+-- Primary keys and unique constraints
 alter table public.buyer_report_evidence add constraint buyer_report_evidence_file_path_key UNIQUE (file_path);
-alter table public.buyer_report_evidence add constraint buyer_report_evidence_mime_type_check CHECK ((mime_type = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text])));
 alter table public.buyer_report_evidence add constraint buyer_report_evidence_pkey PRIMARY KEY (id);
-alter table public.buyer_report_evidence add constraint buyer_report_evidence_report_id_fkey FOREIGN KEY (report_id) REFERENCES buyer_reports(id) ON DELETE CASCADE;
-alter table public.buyer_report_evidence add constraint buyer_report_evidence_size_bytes_check CHECK (((size_bytes > 0) AND (size_bytes <= 5242880)));
-alter table public.buyer_report_evidence add constraint buyer_report_evidence_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES auth.users(id) ON DELETE RESTRICT;
-alter table public.buyer_report_messages add constraint buyer_report_messages_body_check CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 3000)));
 alter table public.buyer_report_messages add constraint buyer_report_messages_pkey PRIMARY KEY (id);
-alter table public.buyer_report_messages add constraint buyer_report_messages_report_id_fkey FOREIGN KEY (report_id) REFERENCES buyer_reports(id) ON DELETE CASCADE;
-alter table public.buyer_report_messages add constraint buyer_report_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
-alter table public.buyer_reports add constraint buyer_reports_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE RESTRICT;
-alter table public.buyer_reports add constraint buyer_reports_details_check CHECK (((char_length(btrim(details)) >= 10) AND (char_length(btrim(details)) <= 3000)));
-alter table public.buyer_reports add constraint buyer_reports_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
 alter table public.buyer_reports add constraint buyer_reports_order_item_id_buyer_id_key UNIQUE (order_item_id, buyer_id);
-alter table public.buyer_reports add constraint buyer_reports_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE RESTRICT;
 alter table public.buyer_reports add constraint buyer_reports_pkey PRIMARY KEY (id);
-alter table public.buyer_reports add constraint buyer_reports_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT;
-alter table public.buyer_reports add constraint buyer_reports_reason_check CHECK ((reason = ANY (ARRAY['fake_counterfeit'::text, 'wrong_item'::text, 'not_as_described'::text, 'damaged_defective'::text, 'missing_item'::text, 'other'::text])));
-alter table public.buyer_reports add constraint buyer_reports_resolution_check CHECK (((resolution IS NULL) OR (resolution = ANY (ARRAY['refund_approved'::text, 'replacement'::text, 'seller_warned'::text, 'seller_restricted'::text, 'no_violation'::text, 'other'::text]))));
-alter table public.buyer_reports add constraint buyer_reports_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE RESTRICT;
-alter table public.buyer_reports add constraint buyer_reports_status_check CHECK ((status = ANY (ARRAY['submitted'::text, 'under_review'::text, 'awaiting_seller'::text, 'resolved'::text, 'rejected'::text])));
 alter table public.commission_rates add constraint commission_rates_category_key UNIQUE (category);
-alter table public.commission_rates add constraint commission_rates_commission_percent_check CHECK (((commission_percent >= (0)::numeric) AND (commission_percent <= (100)::numeric)));
 alter table public.commission_rates add constraint commission_rates_pkey PRIMARY KEY (id);
-alter table public.marketplace_partners add constraint marketplace_partners_application_id_fkey FOREIGN KEY (application_id) REFERENCES partner_applications(id) ON DELETE RESTRICT;
 alter table public.marketplace_partners add constraint marketplace_partners_application_id_key UNIQUE (application_id);
-alter table public.marketplace_partners add constraint marketplace_partners_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;
-alter table public.marketplace_partners add constraint marketplace_partners_partner_type_check CHECK ((partner_type = ANY (ARRAY['supplier'::text, 'logistics'::text, 'service_provider'::text])));
 alter table public.marketplace_partners add constraint marketplace_partners_pkey PRIMARY KEY (id);
-alter table public.marketplace_partners add constraint marketplace_partners_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
 alter table public.noble_admins add constraint noble_admins_pkey PRIMARY KEY (user_id);
-alter table public.noble_admins add constraint noble_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.noble_conversations add constraint noble_conversations_assigned_admin_id_fkey FOREIGN KEY (assigned_admin_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-alter table public.noble_conversations add constraint noble_conversations_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.noble_conversations add constraint noble_conversations_conversation_type_check CHECK ((conversation_type = ANY (ARRAY['buyer_seller'::text, 'support'::text])));
-alter table public.noble_conversations add constraint noble_conversations_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL;
 alter table public.noble_conversations add constraint noble_conversations_pkey PRIMARY KEY (id);
-alter table public.noble_conversations add constraint noble_conversations_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text])));
-alter table public.noble_conversations add constraint noble_conversations_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL;
-alter table public.noble_conversations add constraint noble_conversations_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.noble_conversations add constraint noble_conversations_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'resolved'::text, 'closed'::text])));
-alter table public.noble_conversations add constraint noble_conversations_type_participants_check CHECK ((((conversation_type = 'buyer_seller'::text) AND (seller_id IS NOT NULL) AND (seller_id <> buyer_id)) OR ((conversation_type = 'support'::text) AND (seller_id IS NULL))));
-alter table public.noble_messages add constraint noble_messages_body_length CHECK ((char_length(body) <= 4000));
-alter table public.noble_messages add constraint noble_messages_body_or_attachment CHECK (((char_length(btrim(body)) > 0) OR (attachment_path IS NOT NULL)));
-alter table public.noble_messages add constraint noble_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES noble_conversations(id) ON DELETE CASCADE;
 alter table public.noble_messages add constraint noble_messages_pkey PRIMARY KEY (id);
-alter table public.noble_messages add constraint noble_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.noble_messages add constraint noble_messages_sender_type_check CHECK ((sender_type = ANY (ARRAY['user'::text, 'admin'::text, 'noble_bot'::text])));
 alter table public.noble_push_subscriptions add constraint noble_push_subscriptions_endpoint_key UNIQUE (endpoint);
 alter table public.noble_push_subscriptions add constraint noble_push_subscriptions_pkey PRIMARY KEY (id);
-alter table public.noble_push_subscriptions add constraint noble_push_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.order_expiry_settings add constraint order_expiry_settings_id_check CHECK ((id = true));
 alter table public.order_expiry_settings add constraint order_expiry_settings_pkey PRIMARY KEY (id);
-alter table public.order_items add constraint order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
 alter table public.order_items add constraint order_items_pkey PRIMARY KEY (id);
-alter table public.order_items add constraint order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id);
-alter table public.order_items add constraint order_items_quantity_check CHECK ((quantity > 0));
-alter table public.order_items add constraint order_items_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
-alter table public.order_items add constraint order_items_unit_price_ngn_check CHECK ((unit_price_ngn > 0));
-alter table public.order_shipments add constraint order_shipments_delivery_method_check CHECK ((delivery_method = ANY (ARRAY['seller_arranged'::text, 'noble_arranged'::text])));
-alter table public.order_shipments add constraint order_shipments_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
 alter table public.order_shipments add constraint order_shipments_order_id_seller_id_key UNIQUE (order_id, seller_id);
 alter table public.order_shipments add constraint order_shipments_pkey PRIMARY KEY (id);
-alter table public.order_shipments add constraint order_shipments_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
-alter table public.order_shipments add constraint order_shipments_status_check CHECK ((status = ANY (ARRAY['processing'::text, 'shipped'::text, 'out_for_delivery'::text, 'delivered'::text, 'delivery_issue'::text])));
-alter table public.order_shipments add constraint order_shipments_tracking_url_check CHECK (((tracking_url IS NULL) OR (tracking_url ~ '^https?://'::text)));
-alter table public.orders add constraint orders_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
-alter table public.orders add constraint orders_payment_method_check CHECK (((payment_method IS NULL) OR (payment_method = ANY (ARRAY['paystack'::text, 'flutterwave'::text, 'bank_transfer'::text, 'cash_on_delivery'::text]))));
-alter table public.orders add constraint orders_payment_status_check CHECK ((payment_status = ANY (ARRAY['pending'::text, 'processing'::text, 'paid'::text, 'failed'::text, 'awaiting_transfer'::text, 'refunded'::text])));
 alter table public.orders add constraint orders_pkey PRIMARY KEY (id);
-alter table public.orders add constraint orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'processing'::text, 'shipped'::text, 'delivered'::text, 'cancelled'::text, 'refunded'::text])));
-alter table public.orders add constraint orders_total_ngn_check CHECK ((total_ngn >= 0));
-alter table public.partner_applications add constraint partner_applications_business_name_check CHECK (((char_length(btrim(business_name)) >= 2) AND (char_length(btrim(business_name)) <= 140)));
-alter table public.partner_applications add constraint partner_applications_contact_email_check CHECK ((char_length(btrim(contact_email)) <= 254));
-alter table public.partner_applications add constraint partner_applications_contact_name_check CHECK (((char_length(btrim(contact_name)) >= 2) AND (char_length(btrim(contact_name)) <= 100)));
-alter table public.partner_applications add constraint partner_applications_contact_phone_check CHECK (((char_length(btrim(contact_phone)) >= 7) AND (char_length(btrim(contact_phone)) <= 30)));
-alter table public.partner_applications add constraint partner_applications_country_check CHECK (((char_length(btrim(country)) >= 2) AND (char_length(btrim(country)) <= 80)));
-alter table public.partner_applications add constraint partner_applications_description_check CHECK (((char_length(btrim(description)) >= 20) AND (char_length(btrim(description)) <= 2000)));
-alter table public.partner_applications add constraint partner_applications_partner_type_check CHECK ((partner_type = ANY (ARRAY['supplier'::text, 'logistics'::text, 'service_provider'::text])));
 alter table public.partner_applications add constraint partner_applications_pkey PRIMARY KEY (id);
-alter table public.partner_applications add constraint partner_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
-alter table public.partner_applications add constraint partner_applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-alter table public.partner_applications add constraint partner_applications_website_url_check CHECK (((website_url IS NULL) OR (website_url ~ '^https?://'::text)));
-alter table public.payment_transactions add constraint payment_transactions_amount_ngn_check CHECK ((amount_ngn > 0));
-alter table public.payment_transactions add constraint payment_transactions_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
-alter table public.payment_transactions add constraint payment_transactions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
 alter table public.payment_transactions add constraint payment_transactions_pkey PRIMARY KEY (id);
-alter table public.payment_transactions add constraint payment_transactions_provider_check CHECK ((provider = ANY (ARRAY['paystack'::text, 'flutterwave'::text, 'bank_transfer'::text, 'cash_on_delivery'::text])));
 alter table public.payment_transactions add constraint payment_transactions_provider_provider_reference_key UNIQUE (provider, provider_reference);
-alter table public.payment_transactions add constraint payment_transactions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text, 'refunded'::text, 'awaiting_verification'::text])));
-alter table public.products add constraint products_condition_check CHECK ((condition = ANY (ARRAY['new'::text, 'fairly_used'::text])));
 alter table public.products add constraint products_pkey PRIMARY KEY (id);
-alter table public.products add constraint products_price_ngn_check CHECK ((price_ngn > 0));
-alter table public.products add constraint products_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
-alter table public.products add constraint products_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'inactive'::text, 'rejected'::text, 'sold_out'::text])));
-alter table public.products add constraint products_stock_check CHECK ((stock >= 0));
-alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id);
-alter table public.profiles add constraint profiles_role_check CHECK ((role = ANY (ARRAY['buyer'::text, 'seller'::text, 'admin'::text])));
-alter table public.profiles add constraint profiles_seller_status_check CHECK ((seller_status = ANY (ARRAY['not_applied'::text, 'pending'::text, 'approved'::text, 'rejected'::text])));
-alter table public.refund_requests add constraint refund_requests_amount_ngn_check CHECK ((amount_ngn > 0));
-alter table public.refund_requests add constraint refund_requests_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE RESTRICT;
-alter table public.refund_requests add constraint refund_requests_details_check CHECK (((details IS NULL) OR (char_length(btrim(details)) <= 2000)));
-alter table public.refund_requests add constraint refund_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
 alter table public.refund_requests add constraint refund_requests_order_id_key UNIQUE (order_id);
 alter table public.refund_requests add constraint refund_requests_pkey PRIMARY KEY (id);
-alter table public.refund_requests add constraint refund_requests_reason_check CHECK (((char_length(btrim(reason)) >= 3) AND (char_length(btrim(reason)) <= 120)));
-alter table public.refund_requests add constraint refund_requests_status_check CHECK ((status = ANY (ARRAY['submitted'::text, 'under_review'::text, 'approved'::text, 'rejected'::text, 'refunded'::text])));
-alter table public.reviews add constraint reviews_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
 alter table public.reviews add constraint reviews_buyer_id_product_id_key UNIQUE (buyer_id, product_id);
 alter table public.reviews add constraint reviews_pkey PRIMARY KEY (id);
-alter table public.reviews add constraint reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id);
-alter table public.reviews add constraint reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)));
 alter table public.seller_applications add constraint seller_applications_pkey PRIMARY KEY (id);
-alter table public.seller_applications add constraint seller_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
-alter table public.seller_applications add constraint seller_applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table public.seller_applications add constraint seller_applications_user_id_key UNIQUE (user_id);
-alter table public.seller_payout_items add constraint seller_payout_items_amount_ngn_check CHECK ((amount_ngn > 0));
-alter table public.seller_payout_items add constraint seller_payout_items_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES order_items(id);
 alter table public.seller_payout_items add constraint seller_payout_items_order_item_id_key UNIQUE (order_item_id);
-alter table public.seller_payout_items add constraint seller_payout_items_payout_id_fkey FOREIGN KEY (payout_id) REFERENCES seller_payouts(id) ON DELETE CASCADE;
 alter table public.seller_payout_items add constraint seller_payout_items_pkey PRIMARY KEY (payout_id, order_item_id);
-alter table public.seller_payouts add constraint seller_payouts_amount_ngn_check CHECK ((amount_ngn > 0));
-alter table public.seller_payouts add constraint seller_payouts_amount_positive CHECK ((amount_ngn > 0));
-alter table public.seller_payouts add constraint seller_payouts_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
 alter table public.seller_payouts add constraint seller_payouts_pkey PRIMARY KEY (id);
-alter table public.seller_payouts add constraint seller_payouts_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
-alter table public.seller_payouts add constraint seller_payouts_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'processing'::text, 'paid'::text, 'rejected'::text])));
-alter table public.seller_payouts add constraint seller_payouts_status_valid CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'processing'::text, 'paid'::text, 'rejected'::text])));
-alter table public.shipment_feedback add constraint shipment_feedback_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-alter table public.shipment_feedback add constraint shipment_feedback_feedback_type_check CHECK ((feedback_type = ANY (ARRAY['delivery_confirmation'::text, 'delivery_issue'::text])));
-alter table public.shipment_feedback add constraint shipment_feedback_message_check CHECK ((((feedback_type = 'delivery_confirmation'::text) AND (message IS NULL)) OR ((feedback_type = 'delivery_issue'::text) AND (message IS NOT NULL) AND ((char_length(btrim(message)) >= 10) AND (char_length(btrim(message)) <= 2000)))));
 alter table public.shipment_feedback add constraint shipment_feedback_pkey PRIMARY KEY (id);
-alter table public.shipment_feedback add constraint shipment_feedback_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES order_shipments(id) ON DELETE CASCADE;
-alter table public.shipment_feedback add constraint shipment_feedback_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'resolved'::text])));
 
+-- Standalone indexes
 CREATE INDEX buyer_report_evidence_report_idx ON public.buyer_report_evidence USING btree (report_id, created_at);
 CREATE INDEX buyer_report_messages_report_created_idx ON public.buyer_report_messages USING btree (report_id, created_at);
 CREATE INDEX buyer_reports_buyer_created_idx ON public.buyer_reports USING btree (buyer_id, created_at DESC);
@@ -456,6 +358,110 @@ CREATE INDEX shipment_feedback_buyer_created_idx ON public.shipment_feedback USI
 CREATE UNIQUE INDEX shipment_feedback_one_confirmation_per_shipment ON public.shipment_feedback USING btree (shipment_id) WHERE (feedback_type = 'delivery_confirmation'::text);
 CREATE INDEX shipment_feedback_shipment_created_idx ON public.shipment_feedback USING btree (shipment_id, created_at DESC);
 
+-- Check, exclusion, and foreign-key constraints
+alter table public.buyer_report_evidence add constraint buyer_report_evidence_mime_type_check CHECK ((mime_type = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text])));
+alter table public.buyer_report_evidence add constraint buyer_report_evidence_size_bytes_check CHECK (((size_bytes > 0) AND (size_bytes <= 5242880)));
+alter table public.buyer_report_messages add constraint buyer_report_messages_body_check CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 3000)));
+alter table public.buyer_reports add constraint buyer_reports_details_check CHECK (((char_length(btrim(details)) >= 10) AND (char_length(btrim(details)) <= 3000)));
+alter table public.buyer_reports add constraint buyer_reports_reason_check CHECK ((reason = ANY (ARRAY['fake_counterfeit'::text, 'wrong_item'::text, 'not_as_described'::text, 'damaged_defective'::text, 'missing_item'::text, 'other'::text])));
+alter table public.buyer_reports add constraint buyer_reports_resolution_check CHECK (((resolution IS NULL) OR (resolution = ANY (ARRAY['refund_approved'::text, 'replacement'::text, 'seller_warned'::text, 'seller_restricted'::text, 'no_violation'::text, 'other'::text]))));
+alter table public.buyer_reports add constraint buyer_reports_status_check CHECK ((status = ANY (ARRAY['submitted'::text, 'under_review'::text, 'awaiting_seller'::text, 'resolved'::text, 'rejected'::text])));
+alter table public.commission_rates add constraint commission_rates_commission_percent_check CHECK (((commission_percent >= (0)::numeric) AND (commission_percent <= (100)::numeric)));
+alter table public.marketplace_partners add constraint marketplace_partners_partner_type_check CHECK ((partner_type = ANY (ARRAY['supplier'::text, 'logistics'::text, 'service_provider'::text])));
+alter table public.marketplace_partners add constraint marketplace_partners_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
+alter table public.noble_conversations add constraint noble_conversations_conversation_type_check CHECK ((conversation_type = ANY (ARRAY['buyer_seller'::text, 'support'::text])));
+alter table public.noble_conversations add constraint noble_conversations_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text])));
+alter table public.noble_conversations add constraint noble_conversations_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'resolved'::text, 'closed'::text])));
+alter table public.noble_conversations add constraint noble_conversations_type_participants_check CHECK ((((conversation_type = 'buyer_seller'::text) AND (seller_id IS NOT NULL) AND (seller_id <> buyer_id)) OR ((conversation_type = 'support'::text) AND (seller_id IS NULL))));
+alter table public.noble_messages add constraint noble_messages_body_length CHECK ((char_length(body) <= 4000));
+alter table public.noble_messages add constraint noble_messages_body_or_attachment CHECK (((char_length(btrim(body)) > 0) OR (attachment_path IS NOT NULL)));
+alter table public.noble_messages add constraint noble_messages_sender_type_check CHECK ((sender_type = ANY (ARRAY['user'::text, 'admin'::text, 'noble_bot'::text])));
+alter table public.order_expiry_settings add constraint order_expiry_settings_id_check CHECK ((id = true));
+alter table public.order_items add constraint order_items_quantity_check CHECK ((quantity > 0));
+alter table public.order_items add constraint order_items_unit_price_ngn_check CHECK ((unit_price_ngn > 0));
+alter table public.order_shipments add constraint order_shipments_delivery_method_check CHECK ((delivery_method = ANY (ARRAY['seller_arranged'::text, 'noble_arranged'::text])));
+alter table public.order_shipments add constraint order_shipments_status_check CHECK ((status = ANY (ARRAY['processing'::text, 'shipped'::text, 'out_for_delivery'::text, 'delivered'::text, 'delivery_issue'::text])));
+alter table public.order_shipments add constraint order_shipments_tracking_url_check CHECK (((tracking_url IS NULL) OR (tracking_url ~ '^https?://'::text)));
+alter table public.orders add constraint orders_payment_method_check CHECK (((payment_method IS NULL) OR (payment_method = ANY (ARRAY['paystack'::text, 'flutterwave'::text, 'bank_transfer'::text, 'cash_on_delivery'::text]))));
+alter table public.orders add constraint orders_payment_status_check CHECK ((payment_status = ANY (ARRAY['pending'::text, 'processing'::text, 'paid'::text, 'failed'::text, 'awaiting_transfer'::text, 'refunded'::text])));
+alter table public.orders add constraint orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'processing'::text, 'shipped'::text, 'delivered'::text, 'cancelled'::text, 'refunded'::text])));
+alter table public.orders add constraint orders_total_ngn_check CHECK ((total_ngn >= 0));
+alter table public.partner_applications add constraint partner_applications_business_name_check CHECK (((char_length(btrim(business_name)) >= 2) AND (char_length(btrim(business_name)) <= 140)));
+alter table public.partner_applications add constraint partner_applications_contact_email_check CHECK ((char_length(btrim(contact_email)) <= 254));
+alter table public.partner_applications add constraint partner_applications_contact_name_check CHECK (((char_length(btrim(contact_name)) >= 2) AND (char_length(btrim(contact_name)) <= 100)));
+alter table public.partner_applications add constraint partner_applications_contact_phone_check CHECK (((char_length(btrim(contact_phone)) >= 7) AND (char_length(btrim(contact_phone)) <= 30)));
+alter table public.partner_applications add constraint partner_applications_country_check CHECK (((char_length(btrim(country)) >= 2) AND (char_length(btrim(country)) <= 80)));
+alter table public.partner_applications add constraint partner_applications_description_check CHECK (((char_length(btrim(description)) >= 20) AND (char_length(btrim(description)) <= 2000)));
+alter table public.partner_applications add constraint partner_applications_partner_type_check CHECK ((partner_type = ANY (ARRAY['supplier'::text, 'logistics'::text, 'service_provider'::text])));
+alter table public.partner_applications add constraint partner_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
+alter table public.partner_applications add constraint partner_applications_website_url_check CHECK (((website_url IS NULL) OR (website_url ~ '^https?://'::text)));
+alter table public.payment_transactions add constraint payment_transactions_amount_ngn_check CHECK ((amount_ngn > 0));
+alter table public.payment_transactions add constraint payment_transactions_provider_check CHECK ((provider = ANY (ARRAY['paystack'::text, 'flutterwave'::text, 'bank_transfer'::text, 'cash_on_delivery'::text])));
+alter table public.payment_transactions add constraint payment_transactions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text, 'refunded'::text, 'awaiting_verification'::text])));
+alter table public.products add constraint products_condition_check CHECK ((condition = ANY (ARRAY['new'::text, 'fairly_used'::text])));
+alter table public.products add constraint products_price_ngn_check CHECK ((price_ngn > 0));
+alter table public.products add constraint products_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'inactive'::text, 'rejected'::text, 'sold_out'::text])));
+alter table public.products add constraint products_stock_check CHECK ((stock >= 0));
+alter table public.profiles add constraint profiles_role_check CHECK ((role = ANY (ARRAY['buyer'::text, 'seller'::text, 'admin'::text])));
+alter table public.profiles add constraint profiles_seller_status_check CHECK ((seller_status = ANY (ARRAY['not_applied'::text, 'pending'::text, 'approved'::text, 'rejected'::text])));
+alter table public.refund_requests add constraint refund_requests_amount_ngn_check CHECK ((amount_ngn > 0));
+alter table public.refund_requests add constraint refund_requests_details_check CHECK (((details IS NULL) OR (char_length(btrim(details)) <= 2000)));
+alter table public.refund_requests add constraint refund_requests_reason_check CHECK (((char_length(btrim(reason)) >= 3) AND (char_length(btrim(reason)) <= 120)));
+alter table public.refund_requests add constraint refund_requests_status_check CHECK ((status = ANY (ARRAY['submitted'::text, 'under_review'::text, 'approved'::text, 'rejected'::text, 'refunded'::text])));
+alter table public.reviews add constraint reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)));
+alter table public.seller_applications add constraint seller_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
+alter table public.seller_payout_items add constraint seller_payout_items_amount_ngn_check CHECK ((amount_ngn > 0));
+alter table public.seller_payouts add constraint seller_payouts_amount_ngn_check CHECK ((amount_ngn > 0));
+alter table public.seller_payouts add constraint seller_payouts_amount_positive CHECK ((amount_ngn > 0));
+alter table public.seller_payouts add constraint seller_payouts_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'processing'::text, 'paid'::text, 'rejected'::text])));
+alter table public.seller_payouts add constraint seller_payouts_status_valid CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'processing'::text, 'paid'::text, 'rejected'::text])));
+alter table public.shipment_feedback add constraint shipment_feedback_feedback_type_check CHECK ((feedback_type = ANY (ARRAY['delivery_confirmation'::text, 'delivery_issue'::text])));
+alter table public.shipment_feedback add constraint shipment_feedback_message_check CHECK ((((feedback_type = 'delivery_confirmation'::text) AND (message IS NULL)) OR ((feedback_type = 'delivery_issue'::text) AND (message IS NOT NULL) AND ((char_length(btrim(message)) >= 10) AND (char_length(btrim(message)) <= 2000)))));
+alter table public.shipment_feedback add constraint shipment_feedback_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'resolved'::text])));
+alter table public.buyer_report_evidence add constraint buyer_report_evidence_report_id_fkey FOREIGN KEY (report_id) REFERENCES buyer_reports(id) ON DELETE CASCADE;
+alter table public.buyer_report_evidence add constraint buyer_report_evidence_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES auth.users(id) ON DELETE RESTRICT;
+alter table public.buyer_report_messages add constraint buyer_report_messages_report_id_fkey FOREIGN KEY (report_id) REFERENCES buyer_reports(id) ON DELETE CASCADE;
+alter table public.buyer_report_messages add constraint buyer_report_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
+alter table public.buyer_reports add constraint buyer_reports_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+alter table public.buyer_reports add constraint buyer_reports_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
+alter table public.buyer_reports add constraint buyer_reports_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE RESTRICT;
+alter table public.buyer_reports add constraint buyer_reports_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT;
+alter table public.buyer_reports add constraint buyer_reports_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+alter table public.marketplace_partners add constraint marketplace_partners_application_id_fkey FOREIGN KEY (application_id) REFERENCES partner_applications(id) ON DELETE RESTRICT;
+alter table public.marketplace_partners add constraint marketplace_partners_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+alter table public.noble_admins add constraint noble_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.noble_conversations add constraint noble_conversations_assigned_admin_id_fkey FOREIGN KEY (assigned_admin_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+alter table public.noble_conversations add constraint noble_conversations_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.noble_conversations add constraint noble_conversations_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL;
+alter table public.noble_conversations add constraint noble_conversations_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL;
+alter table public.noble_conversations add constraint noble_conversations_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.noble_messages add constraint noble_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES noble_conversations(id) ON DELETE CASCADE;
+alter table public.noble_messages add constraint noble_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.noble_push_subscriptions add constraint noble_push_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.order_items add constraint order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
+alter table public.order_items add constraint order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id);
+alter table public.order_items add constraint order_items_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
+alter table public.order_shipments add constraint order_shipments_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
+alter table public.order_shipments add constraint order_shipments_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
+alter table public.orders add constraint orders_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
+alter table public.partner_applications add constraint partner_applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
+alter table public.payment_transactions add constraint payment_transactions_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
+alter table public.payment_transactions add constraint payment_transactions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
+alter table public.products add constraint products_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
+alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.refund_requests add constraint refund_requests_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+alter table public.refund_requests add constraint refund_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
+alter table public.reviews add constraint reviews_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES profiles(id);
+alter table public.reviews add constraint reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(id);
+alter table public.seller_applications add constraint seller_applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.seller_payout_items add constraint seller_payout_items_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES order_items(id);
+alter table public.seller_payout_items add constraint seller_payout_items_payout_id_fkey FOREIGN KEY (payout_id) REFERENCES seller_payouts(id) ON DELETE CASCADE;
+alter table public.seller_payouts add constraint seller_payouts_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
+alter table public.seller_payouts add constraint seller_payouts_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES profiles(id);
+alter table public.shipment_feedback add constraint shipment_feedback_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.shipment_feedback add constraint shipment_feedback_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES order_shipments(id) ON DELETE CASCADE;
+
+-- Existing routines
 CREATE OR REPLACE FUNCTION private.bump_noble_conversation_activity()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -469,7 +475,6 @@ begin
   return new;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_cancel_unpaid_order(p_order_id uuid)
  RETURNS void
@@ -502,7 +507,6 @@ begin
   where id=p_order_id;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_create_order_payouts(p_order_id uuid)
  RETURNS integer
@@ -585,7 +589,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.admin_review_partner_application(p_application_id uuid, p_status text, p_admin_note text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
@@ -622,7 +625,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.admin_set_partner_status(p_partner_id uuid, p_status text)
  RETURNS void
  LANGUAGE plpgsql
@@ -636,7 +638,6 @@ begin
   if not found then raise exception 'Partner not found'; end if;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_update_commission(p_category text, p_commission_percent numeric)
  RETURNS void
@@ -663,7 +664,6 @@ BEGIN
     END IF;
 END;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_update_order_status(p_order_id uuid, p_status text)
  RETURNS void
@@ -702,7 +702,6 @@ begin
   where id=p_order_id;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_update_refund_request(p_request_id uuid, p_status text, p_admin_note text DEFAULT NULL::text, p_refund_reference text DEFAULT NULL::text)
  RETURNS void
@@ -765,7 +764,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.admin_update_seller_application(p_application_id uuid, p_status text)
  RETURNS void
  LANGUAGE plpgsql
@@ -799,7 +797,6 @@ BEGIN
   WHERE id = applicant_id;
 END;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.admin_update_seller_payout(p_payout_id uuid, p_status text, p_payout_reference text DEFAULT NULL::text, p_admin_note text DEFAULT NULL::text)
  RETURNS void
@@ -890,7 +887,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.buyer_cancel_unpaid_order(p_order_id uuid, p_reason text DEFAULT 'Cancelled by buyer'::text)
  RETURNS void
  LANGUAGE plpgsql
@@ -921,7 +917,6 @@ begin
   where id=p_order_id;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.buyer_request_refund(p_order_id uuid, p_reason text, p_details text DEFAULT NULL::text)
  RETURNS uuid
@@ -965,7 +960,6 @@ exception
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.cancel_expired_unpaid_orders()
  RETURNS integer
  LANGUAGE plpgsql
@@ -989,7 +983,6 @@ begin
   return v_count;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.confirm_paystack_payment(p_reference text, p_amount_kobo bigint)
  RETURNS boolean
@@ -1037,7 +1030,6 @@ begin
   return true;
 end;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.create_marketplace_order(p_buyer_id uuid, p_full_name text, p_phone text, p_address text, p_city text, p_state text, p_notes text, p_items jsonb)
  RETURNS jsonb
@@ -1173,7 +1165,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.handle_new_user()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1190,7 +1181,6 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.noble_support_auto_welcome()
  RETURNS trigger
@@ -1238,7 +1228,6 @@ begin
 end;
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.set_order_auto_cancel_deadline()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1249,7 +1238,6 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.is_noble_admin()
  RETURNS boolean
@@ -1264,7 +1252,6 @@ AS $function$
   );
 $function$;
 
-
 CREATE OR REPLACE FUNCTION public.noble_get_vapid_private_key()
  RETURNS text
  LANGUAGE sql
@@ -1276,7 +1263,6 @@ AS $function$
   where name = 'noble_vapid_private_key'
   limit 1;
 $function$;
-
 
 CREATE OR REPLACE FUNCTION public.seller_can_view_order(p_order_id uuid)
  RETURNS boolean
@@ -1293,7 +1279,7 @@ AS $function$
   );
 $function$;
 
-
+-- Existing triggers
 drop trigger if exists "on_auth_user_created" on auth."users";
 CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user();
 
@@ -1306,6 +1292,7 @@ CREATE TRIGGER noble_support_auto_welcome_after_first_message AFTER INSERT ON pu
 drop trigger if exists "set_order_auto_cancel_deadline" on public."orders";
 CREATE TRIGGER set_order_auto_cancel_deadline BEFORE INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION set_order_auto_cancel_deadline();
 
+-- Row-level security
 alter table public.buyer_report_evidence enable row level security;
 alter table public.buyer_report_messages enable row level security;
 alter table public.buyer_reports enable row level security;
@@ -1330,6 +1317,7 @@ alter table public.seller_payout_items enable row level security;
 alter table public.seller_payouts enable row level security;
 alter table public.shipment_feedback enable row level security;
 
+-- Row-level security policies
 drop policy if exists "Buyers can add evidence to their reports" on public.buyer_report_evidence;
 create policy "Buyers can add evidence to their reports" on public.buyer_report_evidence as permissive for insert to authenticated with check (((uploaded_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
    FROM buyer_reports r
@@ -1482,6 +1470,7 @@ create policy "Buyers can report their own delivery issue" on public.shipment_fe
 drop policy if exists "Buyers can view their shipment feedback" on public.shipment_feedback;
 create policy "Buyers can view their shipment feedback" on public.shipment_feedback as permissive for select to authenticated using ((buyer_id = ( SELECT auth.uid() AS uid)));
 
+-- Schema/table/sequence privileges
 grant usage on schema public to public, anon, authenticated, service_role;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.buyer_report_evidence to anon;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.buyer_report_evidence to authenticated;
@@ -1552,7 +1541,10 @@ grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table pub
 grant USAGE on sequence public.commission_rates_id_seq to anon;
 grant USAGE on sequence public.commission_rates_id_seq to authenticated;
 grant USAGE on sequence public.commission_rates_id_seq to service_role;
+
+-- Function privileges
 revoke all on function private.bump_noble_conversation_activity() from public, anon, authenticated, service_role;
+
 revoke all on function public.admin_cancel_unpaid_order(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.admin_cancel_unpaid_order(uuid) to authenticated;
 grant execute on function public.admin_cancel_unpaid_order(uuid) to service_role;
