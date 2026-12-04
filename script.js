@@ -78,57 +78,30 @@
     }).format(Number(value || 0));
   }
 
-  function makeProductCard(product) {
-    const card = document.createElement("a");
-    card.className = "product-card product-link";
-    card.href = `product.html?id=${encodeURIComponent(product.id)}`;
-    card.setAttribute("aria-label", `View ${product.title || "product"} details`);
-
-    const image = document.createElement("div");
-    image.className = "product-image";
-    const photos = Array.isArray(product.image_urls) && product.image_urls.length
-      ? product.image_urls
-      : (product.image_url ? [product.image_url] : []);
-    const photo = photos.find((item) => typeof item === "string" && /^https?:\/\//i.test(item));
-    if (photo) {
-      const img = document.createElement("img");
-      img.src = photo;
-      img.alt = product.title || "Product photo";
-      img.loading = "lazy";
-      image.appendChild(img);
-    } else {
-      image.textContent = "✧";
-    }
-
-    const info = document.createElement("div");
-    info.className = "product-info";
-    const category = document.createElement("span");
-    category.className = "product-category";
-    const legacyCategoryLabels = {
-      Phones: "Phones & Electronics",
-      Accessories: "Phones & Electronics",
-      Computers: "Computers & Accessories",
-      Gaming: "Gaming & Entertainment"
-    };
-    category.textContent = legacyCategoryLabels[product.category] || product.category || "Marketplace";
-    const title = document.createElement("h3");
-    title.textContent = product.title || "Untitled product";
-    const detail = document.createElement("p");
-    detail.textContent = product.condition === "new" ? "Brand new" : "Fairly used";
-    const footer = document.createElement("div");
-    footer.className = "product-card-footer";
-    const price = document.createElement("strong");
-    price.className = "price";
-    price.textContent = formatNaira(product.price_ngn);
-    const view = document.createElement("span");
-    view.className = "view-product";
-    view.textContent = "View details →";
-    footer.append(price, view);
-    info.append(category, title, detail, footer);
-    card.append(image, info);
-    return card;
+  function makeProductCard(product, rating) {
+    const card=document.createElement("article"); card.className="product-card product-link"; card.dataset.productId=product.id;
+    const href="product.html?id="+encodeURIComponent(product.id);
+    const photos=Array.isArray(product.image_urls)&&product.image_urls.length?product.image_urls:(product.image_url?[product.image_url]:[]);
+    const photo=photos.find(item=>typeof item==="string"&&/^https?:\\/\\//i.test(item));
+    const image=document.createElement("a"); image.className="product-image product-image-link"; image.href=href;
+    if(photo){const img=document.createElement("img");img.src=photo;img.alt=product.title||"Product photo";img.loading="lazy";image.appendChild(img);}else image.textContent="✧";
+    const info=document.createElement("div");info.className="product-info";
+    const category=document.createElement("span");category.className="product-category";category.textContent=product.category||"Marketplace";
+    const titleLink=document.createElement("a");titleLink.className="product-title-link";titleLink.href=href;
+    const title=document.createElement("h3");title.textContent=product.title||"Untitled product";titleLink.appendChild(title);
+    const detail=document.createElement("p");detail.textContent=product.condition==="new"?"Brand new":"Fairly used";
+    const ratingLine=document.createElement("div");ratingLine.className="product-rating";
+    if(rating&&rating.count){const stars=document.createElement("span");stars.className="rating-stars";stars.textContent="★".repeat(Math.round(rating.average))+"☆".repeat(5-Math.round(rating.average));const score=document.createElement("strong");score.textContent=rating.average.toFixed(1);const count=document.createElement("span");count.textContent="("+rating.count+")";ratingLine.append(stars,score,count);}else{ratingLine.textContent="No reviews yet";ratingLine.classList.add("no-rating");}
+    const footer=document.createElement("div");footer.className="product-card-footer";const priceWrap=document.createElement("div");priceWrap.className="product-price-wrap";
+    const price=document.createElement("strong");price.className="price";price.textContent=formatNaira(product.price_ngn);priceWrap.appendChild(price);
+    const deal=product.listing_details||{};const compare=Number(deal.compare_at_price_ngn);const end=deal.deal_ends_at?Date.parse(deal.deal_ends_at):NaN;
+    if(compare>Number(product.price_ngn)&&Number.isFinite(end)&&end>Date.now()){const old=document.createElement("del");old.className="compare-price";old.textContent=formatNaira(compare);const pct=document.createElement("span");pct.className="deal-percent";pct.textContent="-"+Math.round((compare-Number(product.price_ngn))/compare*100)+"%";priceWrap.append(old,pct);}
+    const view=document.createElement("a");view.className="view-product";view.href=href;view.textContent="Details →";footer.append(priceWrap,view);
+    const actions=document.createElement("div");actions.className="product-card-actions";
+    if(product.category==="Cars & Trucks"||product.category==="Real Estate"){const link=document.createElement("a");link.className="quick-add-button";link.href=href;link.textContent="View listing";actions.appendChild(link);}
+    else if(Number(product.stock)>0){const add=document.createElement("button");add.type="button";add.className="quick-add-button";add.dataset.quickAdd=product.id;add.textContent="＋ Add to cart";actions.appendChild(add);}
+    info.append(category,titleLink,detail,ratingLine,footer,actions);card.append(image,info);return card;
   }
-
   async function loadProducts() {
     const grid = $("productGrid");
     const status = $("productStatus");
@@ -143,7 +116,7 @@
     status.textContent = "Finding products…";
     let query = supabase
       .from("products")
-      .select("id,title,description,category,condition,price_ngn,image_url,image_urls,created_at")
+      .select("id,title,description,category,condition,price_ngn,stock,image_url,image_urls,listing_details,created_at")
       .eq("status", "active");
 
     if (selectedCategory) {
@@ -191,9 +164,12 @@
       return;
     }
 
-    status.textContent =
-      `Showing ${data.length} product${data.length === 1 ? "" : "s"}`;
-    data.forEach((product) => grid.appendChild(makeProductCard(product)));
+    const ratingMap=new Map();
+    const {data:reviewRows}=await supabase.from("reviews").select("product_id,rating").in("product_id",data.map(product=>product.id));
+    (reviewRows||[]).forEach(review=>{const value=Number(review.rating);if(value<1||value>5)return;const stats=ratingMap.get(review.product_id)||{total:0,count:0};stats.total+=value;stats.count+=1;ratingMap.set(review.product_id,stats);});
+    window.NobleProductCache=new Map(data.map(product=>[product.id,{id:product.id,title:product.title,price_ngn:product.price_ngn,image:product.image_urls?.[0]||product.image_url,category:product.category,condition:product.condition,stock:product.stock}]));
+    status.textContent=`Showing ${data.length} product${data.length===1?"":"s"}`;
+    data.forEach(product=>{const stats=ratingMap.get(product.id);grid.appendChild(makeProductCard(product,stats?{average:stats.total/stats.count,count:stats.count}:null));});
   }
 
   async function updateAccountButton(sessionOverride) {
@@ -923,6 +899,7 @@
     openAuth("signup");
   });
 
+  $("productGrid").addEventListener("click",event=>{const button=event.target.closest("[data-quick-add]");if(!button)return;event.preventDefault();event.stopPropagation();const product=window.NobleProductCache?.get(button.dataset.quickAdd);if(!product||!window.NobleCart?.add){showToast("Please open the product page to add this item.");return;}showToast(window.NobleCart.add(product).message);});
   ["searchInput", "conditionFilter", "minPriceFilter", "maxPriceFilter", "sortFilter"].forEach((id) => {
     $(id).addEventListener(id === "searchInput" ? "input" : "change", loadProducts);
   });
