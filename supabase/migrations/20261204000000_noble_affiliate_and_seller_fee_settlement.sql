@@ -1562,6 +1562,26 @@ begin
     raise exception 'Invalid payout status';
   end if;
 
+  -- Read the order ID first, then lock the order before locking the payout row.
+  -- This uses the same lock order as refund decisions and avoids a refund/payout deadlock.
+  select sp.order_id
+    into v_order_id
+  from public.seller_payouts sp
+  where sp.id = p_payout_id;
+
+  if not found then
+    raise exception 'Seller payout not found';
+  end if;
+
+  select o.payment_status, o.status
+    into v_payment_status, v_order_status
+  from public.orders o
+  where o.id = v_order_id
+  for update;
+  if not found then
+    raise exception 'Payout order not found';
+  end if;
+
   select sp.status, sp.order_id, sp.payout_reference
     into v_current_status, v_order_id, v_reference
   from public.seller_payouts sp
@@ -1578,15 +1598,6 @@ begin
     or (v_current_status = 'processing' and p_status in ('paid','rejected'))
   ) then
     raise exception 'Invalid payout status transition';
-  end if;
-
-  select o.payment_status, o.status
-    into v_payment_status, v_order_status
-  from public.orders o
-  where o.id = v_order_id
-  for update;
-  if not found then
-    raise exception 'Payout order not found';
   end if;
 
   if p_status in ('approved','processing','paid') then
