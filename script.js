@@ -553,6 +553,85 @@
     });
   }
 
+  async function loadSellerInsights(userId) {
+    const money = value => new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0
+    }).format(Number(value || 0));
+    const revenueNode = $("sellerMetricRevenue");
+    const ordersNode = $("sellerMetricOrders");
+    const productsNode = $("sellerMetricProducts");
+    const pendingNode = $("sellerMetricPending");
+    const chart = $("sellerSalesChart");
+    if (!chart) return;
+
+    const [productsResult, ordersResult] = await Promise.all([
+      supabase.from("products")
+        .select("id,status")
+        .eq("seller_id", userId)
+        .limit(500),
+      supabase.from("orders")
+        .select("id,payment_status,created_at,order_items!inner(seller_id,quantity,unit_price_ngn)")
+        .eq("order_items.seller_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(500)
+    ]);
+
+    if (productsResult.error || ordersResult.error) {
+      [revenueNode,ordersNode,productsNode,pendingNode].forEach(node => {
+        if (node) node.textContent = "—";
+      });
+      chart.textContent = "Sales insights are unavailable right now. Please refresh later.";
+      return;
+    }
+
+    const products = productsResult.data || [];
+    const orders = ordersResult.data || [];
+    const paid = orders.filter(order => String(order.payment_status || "").toLowerCase() === "paid");
+    const gross = order => (order.order_items || []).reduce((sum,item) =>
+      sum + Number(item.unit_price_ngn || 0) * Number(item.quantity || 0), 0);
+    const totalRevenue = paid.reduce((sum,order) => sum + gross(order), 0);
+    const pending = products.filter(product =>
+      ["pending","pending_review","under_review","submitted"].includes(String(product.status || "").toLowerCase())
+    ).length;
+
+    revenueNode.textContent = money(totalRevenue);
+    ordersNode.textContent = String(orders.length);
+    productsNode.textContent = String(products.length);
+    pendingNode.textContent = String(pending);
+    $("sellerSalesChartTotal").textContent = money(totalRevenue);
+
+    const now = new Date();
+    const months = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      months.push({
+        key: date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2,"0"),
+        label: date.toLocaleDateString("en-NG",{month:"short"})
+      });
+    }
+    const values = months.map(month => paid.reduce((sum,order) => {
+      const date = new Date(order.created_at);
+      const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2,"0");
+      return sum + (key === month.key ? gross(order) : 0);
+    },0));
+    const max = Math.max(...values,1);
+    chart.replaceChildren();
+    months.forEach((month,index) => {
+      const column = document.createElement("div");
+      column.className = "seller-sales-column";
+      const value = document.createElement("strong");
+      value.textContent = values[index] ? money(values[index]) : "₦0";
+      const bar = document.createElement("span");
+      bar.className = "seller-sales-bar";
+      bar.style.height = Math.max(4,(values[index] / max) * 100) + "%";
+      bar.setAttribute("aria-label",month.label + ": " + money(values[index]));
+      const label = document.createElement("small");
+      label.textContent = month.label;
+      column.append(value,bar,label);
+      chart.append(column);
+    });
+  }
+
   async function openSellerDashboard() {
     sellerModal.classList.remove("hidden");
     authModal.classList.add("hidden");
@@ -627,7 +706,8 @@
 
     await Promise.all([
       loadSellerProducts(user.id),
-      loadSellerOrders(user.id)
+      loadSellerOrders(user.id),
+      loadSellerInsights(user.id)
     ]);
 
     const shortcut = window.NobleSellerShortcutTarget;
