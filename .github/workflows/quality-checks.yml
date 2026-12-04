@@ -105,7 +105,7 @@ jobs:
           import tempfile
 
           html = Path("admin.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>', html, re.I | re.S)
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>', html, re.I | re.S)
           if not scripts:
               raise SystemExit("FAIL: Admin inline scripts were not found.")
           with tempfile.TemporaryDirectory() as directory:
