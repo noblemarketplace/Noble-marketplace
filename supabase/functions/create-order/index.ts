@@ -84,6 +84,36 @@ Deno.serve(async (req: Request) => {
       return respond({ error: "Your cart contains an invalid product or quantity." }, 400);
     }
 
+    // Only products belonging to sellers who accepted the current settlement
+    // terms may enter checkout. The payment function repeats this check as a
+    // second server-side safeguard immediately before starting Paystack.
+    const { data: checkoutProducts, error: productCheckError } = await admin.from("products")
+      .select("id,seller_id")
+      .in("id", cleanItems.map((item: { product_id: string }) => item.product_id));
+    if (productCheckError) {
+      return respond({ error: "We couldn't verify seller eligibility for your cart. Please try again." }, 500);
+    }
+    if (!checkoutProducts || checkoutProducts.length !== new Set(cleanItems.map((item: { product_id: string }) => item.product_id)).size) {
+      return respond({ error: "One or more products are no longer available. Please refresh your cart." }, 409);
+    }
+    const sellerIds = [...new Set(checkoutProducts.map((product: { seller_id: string | null }) => product.seller_id).filter((id): id is string => Boolean(id)))];
+    if (!sellerIds.length || sellerIds.length !== new Set(checkoutProducts.map((product: { seller_id: string | null }) => product.seller_id)).size) {
+      return respond({ error: "One or more sellers are not ready to receive orders yet. Please remove those products from your cart." }, 409);
+    }
+    const { data: acceptedAgreements, error: agreementError } = await admin.from("seller_fee_agreements")
+      .select("user_id")
+      .in("user_id", sellerIds)
+      .eq("terms_version", "2026-12-04-v1");
+    if (agreementError) {
+      return respond({ error: "We couldn't verify seller settlement acceptance. Please try again." }, 500);
+    }
+    const acceptedSellerIds = new Set((acceptedAgreements || []).map((agreement: { user_id: string }) => agreement.user_id));
+    if (sellerIds.some((sellerId) => !acceptedSellerIds.has(sellerId))) {
+      return respond({
+        error: "One or more sellers have not completed Noble's seller settlement agreement yet. Their products cannot be checked out until they accept it."
+      }, 409);
+    }
+
     const { data, error } = await admin.rpc("create_marketplace_order", {
       p_buyer_id: authData.user.id,
       p_full_name: fullName,
