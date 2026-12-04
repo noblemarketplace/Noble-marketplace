@@ -1,0 +1,32 @@
+/* Noble Seller Centre — unified seller workspace */
+.vendor-hub-page #sellerModal .seller-shell{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr);background:#f4f6fc;color:#18223a}
+.vendor-hub-page #sellerModal .seller-sidebar{position:sticky;top:0;height:100vh;box-sizing:border-box;background:linear-gradient(180deg,#111d39,#0d1730);padding:25px 14px;color:#fff;display:flex;flex-direction:column;z-index:2}
+.vendor-hub-page #sellerModal .seller-brand{display:flex;align-items:center;gap:12px;padding:0 12px 28px;color:#fff;text-decoration:none;font-size:20px;font-weight:800;line-height:1.05}
+.vendor-hub-page #sellerModal .seller-brand-mark{display:grid;place-items:center;width:44px;height:48px;border-radius:12px;background:#f6a51a;color:#101b35;font-size:30px;font-weight:900}
+.vendor-hub-page #sellerModal .seller-nav{display:grid;gap:7px}
+.vendor-hub-page #sellerModal .seller-nav a{display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:12px;color:#dbe3f5;text-decoration:none;font-size:14px}
+.vendor-hub-page #sellerModal .seller-nav a span{width:22px;text-align:center;font-size:20px}
+.vendor-hub-page #sellerModal .seller-nav a.active{background:#2858ec;color:#fff;box-shadow:0 8px 20px #1648d855}
+.vendor-hub-page #sellerModal .sidebar-security{margin:auto 6px 5px;padding:20px 14px 14px;border:1px solid #263c70;border-radius:15px;text-align:center;color:#eaf0ff}
+.vendor-hub-page #sellerModal .sidebar-shield{font-size:40px;color:#0bb77a}
+.vendor-hub-page #sellerModal .sidebar-security strong{display:block;line-height:1.35}
+.vendor-hub-page #sellerModal .sidebar-security p{font-size:12px;line-height:1.6;color:#bdc8df}
+.vendor-hub-page #sellerModal .sidebar-check{display:inline-grid;place-items:center;background:#10a66a;width:22px;height:22px;border-radius:50%;font-weight:900}
+.vendor-hub-page #sellerModal .seller-workspace{min-width:0}
+.vendor-hub-page #sellerModal .seller-topbar{height:76px;background:#fff;border-bottom:1px solid #e2e7f1;display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.vendor-hub-page #sellerModal .menu-toggle{border:0;background:transparent;font-size:25px;color:#28334b;cursor:pointer}
+.vendor-hub-page #sellerModal .topbar-right{display:flex;align-items:center;gap:25px}
+.vendor-hub-page #sellerModal .seller-profile{display:flex;align-items:center;gap:10px;border-left:1px solid #e2e7f1;padding-left:24px}
+.vendor-hub-page #sellerModal .profile-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e5e9f8;color:#34416d;font-weight:800}
+.vendor-hub-page #sellerModal .seller-profile strong,.vendor-hub-page #sellerModal .seller-profile small{display:block}
+.vendor-hub-page #sellerModal .seller-profile strong{font-size:13px;color:#18223a}
+.vendor-hub-page #sellerModal .seller-profile small{font-size:11px;color:#68738d;margin-top:4px}
+.vendor-hub-page #sellerModal .seller-exit-button{cursor:pointer}
+.vendor-hub-page #sellerModal .seller-centre-title{color:#18223a}
+.vendor-hub-page #sellerModal .seller-products-section,.vendor-hub-page #sellerModal .product-form{scroll-margin-top:95px}
+.vendor-hub-page #sellerModal .seller-settings-panel,.vendor-hub-page #sellerModal #sellerOrdersSection,.vendor-hub-page #sellerModal #productForm,.vendor-hub-page #sellerModal #sellerProductsSection,.vendor-hub-page #sellerModal #sellerEarningsSection{scroll-margin-top:95px}
+.vendor-hub-page #sellerModal .seller-products-section h3,.vendor-hub-page #sellerModal .product-form h3{font-size:19px}
+.vendor-hub-page #sellerModal .seller-products-section .muted{color:#68738d}
+.vendor-hub-page #sellerModal .seller-exit-button:hover{background:#eff4ff}
+@media(max-width:900px){.vendor-hub-page #sellerModal .seller-shell{grid-template-columns:215px minmax(0,1fr)}}
+@media(max-width:720px){.vendor-hub-page #sellerModal .seller-shell{display:block}.vendor-hub-page #sellerModal .seller-sidebar{position:fixed;z-index:10030;left:-260px;top:0;width:250px;transition:left .2s}.vendor-hub-page.seller-menu-open #sellerModal .seller-sidebar{left:0}.vendor-hub-page #sellerModal .seller-topbar{height:62px;padding:0 16px}.vendor-hub-page #sellerModal .topbar-right{gap:12px}.vendor-hub-page #sellerModal .seller-profile{padding-left:12px}.vendor-hub-page #sellerModal .seller-profile strong{font-size:11px}.vendor-hub-page #sellerModal .profile-avatar{width:34px;height:34px}.vendor-hub-page #sellerModal .notification-icon{display:none}}
