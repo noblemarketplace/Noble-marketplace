@@ -2,6 +2,14 @@
 -- Approved video proofs create real available NGN earnings that use the existing
 -- affiliate payout request and manual bank-transfer workflow.
 
+alter table public.affiliate_creator_video_submissions
+  alter column reward_percent set default 0;
+alter table public.affiliate_creator_video_submissions
+  drop constraint if exists affiliate_creator_video_submissions_reward_percent_check;
+alter table public.affiliate_creator_video_submissions
+  add constraint affiliate_creator_video_submissions_reward_percent_check
+  check (reward_percent in (0,25,100));
+
 alter table public.affiliate_earnings
   alter column order_id drop not null,
   alter column order_item_id drop not null,
