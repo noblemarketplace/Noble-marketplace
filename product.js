@@ -8,6 +8,62 @@
       style: "currency", currency: "NGN", maximumFractionDigits: 0
     }).format(Number(value || 0));
   let loadedProduct = null;
+  const AFFILIATE_ATTRIBUTION_KEY = "noble_affiliate_attribution_v1";
+
+  async function recordAffiliateClick(db, productId) {
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get("ref") || "").trim().toUpperCase();
+    if (!code || !/^[A-F0-9]{10}$/.test(code)) return;
+    const token = crypto.randomUUID();
+    const { data, error } = await db.functions.invoke("track-affiliate-click", {
+      body: { code, product_id: productId, token }
+    });
+    if (error || !data?.success) return;
+    try {
+      localStorage.setItem(AFFILIATE_ATTRIBUTION_KEY, JSON.stringify({
+        token, product_id: productId, expires_at: data.expires_at
+      }));
+    } catch (_) {}
+  }
+
+  function setupAffiliateLink(db, product) {
+    const button = $("createAffiliateLinkBtn");
+    const note = $("affiliateLinkMessage");
+    if (!button) return;
+    button.addEventListener("click", async () => {
+      note.textContent = "";
+      if (product.category === "Cars & Trucks" || product.category === "Real Estate") {
+        note.textContent = "This listing category is not currently included in the affiliate programme.";
+        return;
+      }
+      const { data: session } = await db.auth.getSession();
+      if (!session.session?.user) {
+        window.location.href = "affiliate.html#affiliateAccount";
+        return;
+      }
+      const { data: affiliate } = await db.from("affiliate_profiles")
+        .select("referral_code,status").eq("user_id", session.session.user.id).maybeSingle();
+      if (!affiliate || affiliate.status !== "approved") {
+        note.textContent = "Apply to NobleRewards and wait for approval before creating affiliate links.";
+        return;
+      }
+      const { data: rate } = await db.from("commission_rates")
+        .select("commission_percent").eq("category", product.category).maybeSingle();
+      if (!rate || Number(rate.commission_percent) < 4) {
+        note.textContent = "This product category is not currently eligible for affiliate commission.";
+        return;
+      }
+      const link = new URL("product.html", window.location.href);
+      link.searchParams.set("id", product.id);
+      link.searchParams.set("ref", affiliate.referral_code);
+      try {
+        await navigator.clipboard.writeText(link.toString());
+        note.textContent = "Your affiliate link has been copied. Share it with your audience.";
+      } catch (_) {
+        note.textContent = link.toString();
+      }
+    });
+  }
 
   $("year").textContent = new Date().getFullYear();
 
@@ -87,6 +143,8 @@
     }
 
     loadedProduct = product;
+    await recordAffiliateClick(db, product.id);
+    setupAffiliateLink(db, product);
     const messageSeller = $("messageSellerBtn");
     if (messageSeller) {
       messageSeller.href = "messages.html?product=" + encodeURIComponent(product.id) + "&seller=" + encodeURIComponent(product.seller_id);
