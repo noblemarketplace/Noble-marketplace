@@ -259,7 +259,7 @@ begin
           and oi.product_id = v_click.product_id
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
-        on conflict (order_item_id) do nothing;
+        on conflict (order_item_id, earning_type) do nothing;
         get diagnostics v_earnings_count = row_count;
         update public.order_items oi
           set affiliate_id = v_affiliate_id,
@@ -606,7 +606,7 @@ begin
         where oi.order_id = p_order_id
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
-        on conflict (order_item_id) do nothing;
+        on conflict (order_item_id, earning_type) do nothing;
         get diagnostics v_earnings_count = row_count;
         update public.order_items oi
           set affiliate_id = v_affiliate_id,
@@ -1308,7 +1308,7 @@ begin
           and oi.product_id = v_click.product_id
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
-        on conflict (order_item_id) do nothing;
+        on conflict (order_item_id, earning_type) do nothing;
         get diagnostics v_earnings_count = row_count;
         update public.order_items oi
           set affiliate_id = v_affiliate_id,
@@ -1656,7 +1656,7 @@ begin
         where oi.order_id = p_order_id
           and oi.commission_percent >= 4
           and p.category not in ('Cars & Trucks', 'Real Estate')
-        on conflict (order_item_id) do nothing;
+        on conflict (order_item_id, earning_type) do nothing;
         get diagnostics v_earnings_count = row_count;
         update public.order_items oi
           set affiliate_id = v_affiliate_id,
