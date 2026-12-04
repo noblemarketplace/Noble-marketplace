@@ -633,6 +633,9 @@
       rent_period: $("propertyListingType").value === "for_rent" ? $("propertyRentPeriod").value : null
     } : {};
 
+    const comparePrice=Number($("productComparePrice")?.value||0),dealEndValue=$("productDealEnds")?.value||"";
+    if(!isVehicle&&!isProperty&&comparePrice>0){listingDetails.compare_at_price_ngn=comparePrice;listingDetails.deal_ends_at=dealEndValue?new Date(dealEndValue).toISOString():null;}
+
     const files = Array.from($("productImage").files || []);
 
     if (
@@ -645,10 +648,11 @@
       stock < 1 ||
       (isVehicle && (!$("vehicleType").value || !$("vehicleMake").value.trim() || !$("vehicleModel").value.trim() || !$("vehicleYear").value || !$("vehicleLocationCountry").value.trim() || !$("vehicleOriginCountry").value.trim() || !$("vehicleImportStatus").value)) ||
       (isProperty && (!$("propertyListingType").value || !$("propertyType").value || !$("propertyCountry").value.trim() || !$("propertyState").value.trim() || !$("propertyCity").value.trim())) ||
-      files.length < 1
+      files.length < 1 ||
+      (!isVehicle && !isProperty && comparePrice > 0 && (comparePrice <= price || !dealEndValue || !Number.isFinite(Date.parse(dealEndValue)) || Date.parse(dealEndValue) <= Date.now()))
     ) {
       setSellerMessage(
-        "Please complete all fields and choose at least one product photo.",
+        "Please complete all fields and choose at least one product photo. A deal price must be below the regular price and have a future end date.",
         true
       );
       return;
