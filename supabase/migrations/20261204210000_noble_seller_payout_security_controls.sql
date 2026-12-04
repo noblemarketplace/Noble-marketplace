@@ -217,10 +217,6 @@ security definer
 set search_path = ''
 as $$
 begin
-  if auth.role() <> 'service_role' then
-    raise exception 'Not authorized';
-  end if;
-
   if p_seller_id is null
     or nullif(btrim(p_bank_code), '') is null
     or nullif(btrim(p_bank_name), '') is null
