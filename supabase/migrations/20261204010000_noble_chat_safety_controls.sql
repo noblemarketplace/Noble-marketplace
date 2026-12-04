@@ -224,4 +224,4 @@ revoke all on function public.prevent_blocked_noble_conversation() from public, 
 revoke all on function public.prevent_blocked_noble_message() from public, anon, authenticated;
 
 -- Remove the previous exposed helper only after all policies use the internal replacement.
-drop function if exists noble_internal.noble_chat_participants(uuid,uuid,uuid);
+drop function if exists public.noble_chat_participants(uuid,uuid,uuid);
