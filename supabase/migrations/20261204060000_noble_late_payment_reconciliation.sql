@@ -92,6 +92,11 @@ begin
          reconciliation_note = left(nullif(btrim(p_admin_note), ''), 1000)
    where id = p_transaction_id;
 
+  update public.orders
+     set payment_status = 'refunded'
+   where id = v_transaction.order_id
+     and payment_status is distinct from 'refunded';
+
   return true;
 end;
 $function$;
