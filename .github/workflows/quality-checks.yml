@@ -37,13 +37,11 @@ jobs:
           node --check visual-search.js
           node --check affiliate.js
           node --check affiliate-admin.js
-          node --check affiliate.js
           node --check seller-settlement.js
           node --check product.js
           node --check checkout.js
           node --check chat.js
           node --check chat-reports.js
-          node --check chat.js
 
       - name: Verify Noble homepage and advert
         run: |
@@ -61,6 +59,8 @@ jobs:
           privacy_path = Path("privacy.html")
           noble_3d_path = Path("noble-3d.css")
           brand_ad_path = Path("noble-brand-ad.css")
+          admin_3d_path = Path("admin-3d.css")
+          admin_html_path = Path("admin.html")
 
           if not html_path.is_file() or not css_path.is_file():
               raise SystemExit("FAIL: Homepage or stylesheet is missing.")
@@ -78,6 +78,8 @@ jobs:
           vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
           noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
           brand_ad_css = brand_ad_path.read_text(encoding="utf-8")
+          admin_3d_css = admin_3d_path.read_text(encoding="utf-8")
+          admin_html = admin_html_path.read_text(encoding="utf-8")
           affiliate_html = Path("affiliate.html").read_text(encoding="utf-8")
           affiliate_admin_html = Path("affiliate-admin.html").read_text(encoding="utf-8")
           affiliate_css = Path("affiliate.css").read_text(encoding="utf-8")
@@ -145,6 +147,8 @@ jobs:
               raise SystemExit("FAIL: 3D Noble brand advert is not linked or cached.")
           if brand_ad_css.count("{") != brand_ad_css.count("}"):
               raise SystemExit("FAIL: Noble brand advert CSS braces are unbalanced.")
+          if admin_3d_css.count("{") != admin_3d_css.count("}") or "admin-3d.css" not in admin_html or "admin-3d.css" not in service_worker:
+              raise SystemExit("FAIL: Admin dashboard 3D styling is not linked, cached or balanced.")
           if "NOBLE MARKETPLACE &amp; VENDOR HUB" not in html or "NOBLE MARKETPLACE &amp; VENDOR HUB" not in vendor_html:
               raise SystemExit("FAIL: 3D Noble brand advert content is missing.")
           if "noble-3d.css" not in html or "noble-3d.css" not in vendor_html:
