@@ -1190,6 +1190,7 @@
 
   // Both public sign-in entry points must open the same real sign-in form.
   $("vendorExistingLogin")?.addEventListener("click", () => openAuth("login"));
+  $("vendorSignInLink")?.addEventListener("click", () => openAuth("login"));
 
   // The seller workspace has its own sign-out action. Signing out returns
   // the visitor to the public Vendor Hub landing/registration page.
