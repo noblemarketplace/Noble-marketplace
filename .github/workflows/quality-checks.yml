@@ -267,6 +267,8 @@ jobs:
               ("Creator recruitment UI does not deduct seller Paystack fee", Path("affiliate.html").read_text(encoding="utf-8"), "Paystack processing fees are allocated to seller proceeds separately"),
               ("Creator recruitment terms match Noble commission formula", Path("affiliate-terms.html").read_text(encoding="utf-8"), "Seller payment-processing fees are deducted separately from seller proceeds"),
               ("Affiliate payout details form", Path("affiliate.html").read_text(encoding="utf-8"), "affiliatePayoutDetailsForm"),
+              ("Affiliate payout bank data disclosed in privacy policy", Path("privacy.html").read_text(encoding="utf-8"), "Affiliate payout bank details are collected directly by Noble"),
+
               ("Affiliate payout FAQ explains receipt and bank transfer", Path("affiliate.html").read_text(encoding="utf-8"), "How do I get paid my Affiliate commission?"),
               ("Affiliate payout details table", creator_sql, "create table if not exists public.affiliate_payout_details"),
               ("Affiliate payout details owner and admin RLS", creator_sql, "using (user_id = (select auth.uid()) or (select public.is_noble_admin()))"),
