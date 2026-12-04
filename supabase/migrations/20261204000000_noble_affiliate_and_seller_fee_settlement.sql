@@ -1483,7 +1483,7 @@ begin
   if new.status = 'cancelled'
      and old.status is distinct from 'cancelled'
      and old.inventory_reserved
-     and old.payment_status not in ('paid','processing') then
+     and old.payment_status is distinct from 'paid' then
     for v_item in
       select oi.product_id, sum(oi.quantity)::integer as quantity
       from public.order_items oi
