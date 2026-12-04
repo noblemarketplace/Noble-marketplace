@@ -267,13 +267,6 @@ jobs:
               ("Creator recruitment UI does not deduct seller Paystack fee", Path("affiliate.html").read_text(encoding="utf-8"), "Paystack processing fees are allocated to seller proceeds separately"),
               ("Creator recruitment terms match Noble commission formula", Path("affiliate-terms.html").read_text(encoding="utf-8"), "Seller payment-processing fees are deducted separately from seller proceeds"),
               ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
-          if "- v_item.seller_processing_fee_ngn" in creator_sql:
-              raise SystemExit("FAIL: Seller processing fees must not be deducted from Noble's creator recruitment commission.")
-
-
-
-
-
 
               ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
