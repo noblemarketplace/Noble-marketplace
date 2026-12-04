@@ -184,6 +184,7 @@ jobs:
               raise SystemExit("FAIL: Creator payout approvals and payments must validate the exact reserved batch.")
           if "create or replace function public.admin_update_refund_request(" not in affiliate_sql:
               raise SystemExit("FAIL: Refund decision must serialize against seller payout changes.")
+          refund_update = affiliate_sql.split("create or replace function public.admin_update_refund_request(", 1)[1].split("$function$;", 1)[0]
 
           if "affiliate payout for this order is processing or has already been paid" not in refund_update:
               raise SystemExit("FAIL: Refund approval must reconcile affiliate payouts already in flight or paid.")
@@ -192,7 +193,6 @@ jobs:
               raise SystemExit("FAIL: Affiliate payout batches in processing must retain auditable order links during holds.")
           if "status in ('requested','pending','available','void')" not in creator_sql:
               raise SystemExit("FAIL: Rejecting a held affiliate payout must release batch links without reopening void earnings.")
-          refund_update = affiliate_sql.split("create or replace function public.admin_update_refund_request(", 1)[1].split("$function$;", 1)[0]
           if "for update" not in refund_update or "select * into v_order" not in refund_update:
               raise SystemExit("FAIL: Refund decisions must lock the order before changing payment status.")
           if "from public.orders o" not in seller_payout_update or "for update" not in seller_payout_update:
