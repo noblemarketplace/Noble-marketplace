@@ -260,6 +260,10 @@ jobs:
               ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
               ("Order expiry settings restricted to backend", affiliate_sql, "revoke all on table public.order_expiry_settings from anon, authenticated"),
               ("Order expiry settings service role access", affiliate_sql, "grant all on table public.order_expiry_settings to service_role"),
+              ("Seller agreement cannot be directly inserted by browser roles", affiliate_sql, "revoke insert, update, delete on table public.seller_fee_agreements from anon, authenticated"),
+              ("Seller agreement acceptance goes through validated RPC", affiliate_sql, "create or replace function public.accept_seller_fee_terms"),
+              ("Seller agreement RPC rejects null or outdated terms", affiliate_sql, "p_terms_version is distinct from '2026-12-04-v1'"),
+
 
 
 
