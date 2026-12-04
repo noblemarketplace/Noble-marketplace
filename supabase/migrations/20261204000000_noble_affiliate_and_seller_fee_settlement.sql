@@ -1580,7 +1580,20 @@ begin
     raise exception 'Invalid payout status transition';
   end if;
 
+  select o.payment_status, o.status
+    into v_payment_status, v_order_status
+  from public.orders o
+  where o.id = v_order_id
+  for update;
+  if not found then
+    raise exception 'Payout order not found';
+  end if;
+
   if p_status in ('approved','processing','paid') then
+    if v_payment_status <> 'paid' or v_order_status <> 'delivered' then
+      raise exception 'The order must be paid and delivered before seller payout approval or completion';
+    end if;
+
     if exists (
       select 1 from public.refund_requests rr
       where rr.order_id = v_order_id
@@ -1603,11 +1616,6 @@ begin
     if v_reference is null then
       raise exception 'A verified bank transfer reference is required before marking a payout as paid';
     end if;
-
-    select o.payment_status, o.status
-      into v_payment_status, v_order_status
-    from public.orders o
-    where o.id = v_order_id;
 
     if v_payment_status <> 'paid' or v_order_status <> 'delivered' then
       raise exception 'The order must be paid and delivered before the seller payout can be completed';
