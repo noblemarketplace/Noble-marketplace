@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7652d6"><meta name="description" content="Join Noble Marketplace Affiliates and earn commission by sharing eligible products.">
+<title>NobleRewards Affiliates | Noble Marketplace</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="noble-3d.css"><link rel="stylesheet" href="affiliate.css">
+</head>
+<body class="affiliate-page">
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>SHOP • SELL • DISCOVER</small></span></a><nav><a href="index.html#shop">Shop</a><a href="affiliate.html" aria-current="page">Affiliates</a><a href="my-orders.html">My orders</a></nav></header>
+<main class="affiliate-main">
+<section class="affiliate-hero"><div><p class="eyebrow">NOBLE MARKETPLACE PARTNER PROGRAMME</p><h1>NobleRewards Affiliates</h1><p>Share products you believe in. Earn commission on qualifying sales made through your affiliate links.</p><a class="affiliate-cta" href="#affiliateAccount">Join Now</a></div><div class="affiliate-hero-art" aria-hidden="true"><span>✦</span><strong>Share.<br>Connect.<br>Earn.</strong><small>CREATOR • INFLUENCER • PUBLISHER</small></div></section>
+<section class="affiliate-rate-strip"><article><strong id="publicAffiliateRate">0.5%</strong><span>Starting affiliate commission*</span></article><article><strong>30 days</strong><span>Referral link validity</span></article><article><strong>₦5,000</strong><span>Illustrative minimum payout*</span></article></section>
+<section id="affiliateAccount" class="affiliate-panel"><div class="affiliate-panel-copy"><p class="eyebrow">YOUR AFFILIATE ACCOUNT</p><h2>Join NobleRewards</h2><p>Sign in to your Noble account or create one for free. Submit your creator details for review. Once approved, you can create links, track qualifying sales and request your available earnings.</p><ul><li>Apply as a content creator, influencer, blogger or publisher</li><li>Generate a trackable link from an eligible product page</li><li>See clicks, pending rewards and available earnings</li><li>Request a payout when your available balance reaches the minimum</li></ul><p class="affiliate-disclaimer">*The commission rate and minimum payout are programme settings and may be changed by Noble. Commission is earned only on eligible products and qualifying completed orders.</p></div>
+<div class="affiliate-account-card">
+<div id="affiliateAuth">
+<div class="affiliate-tabs"><button type="button" id="affiliateLoginTab" class="active">Sign in</button><button type="button" id="affiliateSignupTab">Create account</button></div>
+<label id="affiliateNameWrap" class="hidden">Full name<input id="affiliateName" maxlength="100" autocomplete="name"></label>
+<label>Email address<input id="affiliateEmail" type="email" autocomplete="email" required></label>
+<label id="affiliatePhoneWrap" class="hidden">Phone number<input id="affiliatePhone" type="tel" maxlength="20" autocomplete="tel"></label>
+<label>Password<input id="affiliatePassword" type="password" minlength="6" autocomplete="current-password" required></label>
+<button id="affiliateAuthSubmit" class="affiliate-cta full" type="button">Sign in</button>
+<p id="affiliateAuthMessage" class="affiliate-message" role="status"></p>
+</div>
+<div id="affiliateApply" class="hidden">
+<div class="affiliate-status"><span>APPLICATION</span><strong id="affiliateApplicationStatus">Not submitted</strong></div>
+<form id="affiliateApplicationForm">
+<label>Where do you create content?<select id="affiliatePlatform" required><option value="">Choose a platform</option><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Facebook</option><option>X</option><option>Blog / Website</option><option>Multiple platforms</option><option>Other</option></select></label>
+<label>Your profile or website URL (optional)<input id="affiliateWebsite" type="url" maxlength="500" placeholder="https://"></label>
+<label>Audience size<select id="affiliateAudience" required><option value="">Choose audience size</option><option>Under 1,000</option><option>1,000–5,000</option><option>5,001–10,000</option><option>10,001–50,000</option><option>50,001–100,000</option><option>Over 100,000</option><option>Website / email audience</option></select></label>
+<label>How will you promote Noble?<textarea id="affiliateChannels" rows="3" maxlength="1000" required placeholder="Tell us about your content and how you plan to share Noble products."></textarea></label>
+<label>Country<input id="affiliateCountry" maxlength="80" value="Nigeria" required></label>
+<label class="affiliate-consent"><input id="affiliateTerms" type="checkbox" required><span>I agree to the NobleRewards affiliate terms and understand commissions apply only to eligible, qualifying sales.</span></label>
+<button id="affiliateApplySubmit" class="affiliate-cta full" type="submit">Submit application</button>
+</form><p id="affiliateApplyMessage" class="affiliate-message" role="status"></p>
+</div>
+<div id="affiliateDashboard" class="hidden">
+<div class="affiliate-status"><span>YOUR STATUS</span><strong id="affiliateStatus">Pending review</strong></div>
+<div id="affiliateApprovedTools" class="hidden">
+<div class="affiliate-code-box"><small>YOUR REFERRAL CODE</small><strong id="affiliateCode">—</strong><button id="copyAffiliateCode" type="button">Copy code</button></div>
+<label>Choose a product to promote<select id="affiliateProductSelect"><option value="">Loading eligible products…</option></select></label>
+<button id="generateAffiliateLink" class="affiliate-cta full" type="button">Generate product affiliate link</button>
+<div class="affiliate-link-output"><input id="affiliateLinkOutput" readonly placeholder="Your affiliate link will appear here"><button id="copyAffiliateLink" type="button">Copy link</button></div>
+<div class="affiliate-stats"><article><small>Pending</small><strong id="affiliatePending">₦0</strong></article><article><small>Available</small><strong id="affiliateAvailable">₦0</strong></article><article><small>Paid</small><strong id="affiliatePaid">₦0</strong></article></div>
+<h3>Referral earnings</h3><div id="affiliateEarnings" class="affiliate-list">No qualifying sales recorded yet.</div>
+<h3>Payout requests</h3><p id="affiliatePayoutRule" class="affiliate-muted">Payouts are requested from your available balance and processed by Noble after review.</p>
+<button id="requestAffiliatePayout" class="affiliate-cta" type="button">Request available payout</button><p id="affiliatePayoutMessage" class="affiliate-message" role="status"></p>
+<div id="affiliatePayouts" class="affiliate-list"></div>
+</div>
+<p id="affiliatePendingHelp" class="affiliate-muted">Your application is awaiting Noble's review. We'll show your referral code and tools here once approved.</p>
+<button id="affiliateSignOut" class="affiliate-secondary" type="button">Sign out</button>
+</div>
+</div></section>
+<section class="affiliate-faq"><p class="eyebrow">HELP CENTRE</p><h2>Frequently asked questions</h2>
+<details open><summary>How do I join the Affiliate program?</summary><p>Simply click the "Join Now" button and fill out the registration form. Once approved, you can start promoting!</p></details>
+<details><summary>Who can participate in the Affiliate Program?</summary><p>Anyone with an online presence, including bloggers, social media influencers, website owners, and content creators, can join the affiliate program. As long as you can promote our products, you’re welcome to apply. All applications are subject to Noble's approval.</p></details>
+<details><summary>Where can I generate my Affiliate links?</summary><p>You can generate your affiliate links directly from any eligible product detail page on our website. Once logged in and approved, visit the product page and use the "Create affiliate link" option. You can also generate links from your affiliate dashboard.</p></details>
+<details><summary>What products can I promote?</summary><p>You can promote eligible products from Noble Marketplace. Vehicles, real estate and other categories excluded by the programme are not eligible. The dashboard will identify products available for promotion.</p></details>
+<details><summary>How long is the validity of an Affiliate link?</summary><p>An affiliate referral is valid for 30 days from the recorded click. If the same eligible product is purchased during this period and the order qualifies, the affiliate commission will be recorded.</p></details>
+<details><summary>How much can I earn?</summary><p>Your earnings depend on qualifying sales and the current commission rate shown in your affiliate dashboard. Noble's proposed starting rate is 0.5% of eligible product sales. There is no guaranteed income, and cancelled, refunded, fraudulent or otherwise ineligible orders do not earn commission.</p></details>
+<details><summary>How do I track my Affiliate earnings?</summary><p>You can track pending, available and paid commissions in the "Referral Earnings" section of your NobleRewards dashboard.</p></details>
+<details><summary>How do I get my Affiliate earnings?</summary><p>Once your available earnings reach the minimum payout limit shown in your dashboard, you can request a payment from the "Payouts" section. Noble reviews the request and processes approved payouts manually. Your dashboard will show the payout status and payment reference when recorded.</p></details>
+<div class="affiliate-ready"><h2>Ready to get started?</h2><p>Create a free Noble account, apply to join the programme and start sharing eligible products after approval.</p><a class="affiliate-cta" href="#affiliateAccount">Join Now</a></div>
+</section>
+</main>
+<footer class="affiliate-footer">© <span id="affiliateYear"></span> Noble Marketplace. Affiliate commissions are subject to the NobleRewards terms and qualifying order rules.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="affiliate.js"></script><script src="pwa.js"></script>
+</body></html>
