@@ -122,8 +122,17 @@
   });
   $("vendorBack").addEventListener("click", () => showStep(step - 1));
 
-  const openLogin = () => {
-    $("sellerBtn").click();
+  const openLogin = async () => {
+    if (db) {
+      const { data, error } = await db.auth.getSession();
+      if (!error && data.session?.user) {
+        window.NobleOpenSellerWorkspace?.();
+        return;
+      }
+    }
+    // Open the login dialog directly. Do not click the seller-dashboard toggle
+    // and then scroll to an authentication dialog that may still be hidden.
+    window.NobleOpenSellerLogin?.();
     document.getElementById("authModal")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   $("vendorExistingLogin").addEventListener("click", openLogin);
