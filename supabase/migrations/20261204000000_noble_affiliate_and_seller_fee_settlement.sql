@@ -101,6 +101,10 @@ create index if not exists affiliate_earnings_affiliate_status_idx
   on public.affiliate_earnings (affiliate_id, status, created_at desc);
 create index if not exists affiliate_earnings_order_idx
   on public.affiliate_earnings (order_id);
+create index if not exists noble_buyer_reports_order_status_idx
+  on public.buyer_reports (order_id, status);
+create index if not exists noble_order_items_order_idx
+  on public.order_items (order_id);
 create index if not exists affiliate_payout_requests_affiliate_status_idx
   on public.affiliate_payout_requests (affiliate_id, status, created_at desc);
 
@@ -1645,3 +1649,96 @@ end;
 $function$;
 revoke all on function public.admin_update_seller_payout(uuid,text,text,text) from public, anon;
 grant execute on function public.admin_update_seller_payout(uuid,text,text,text) to authenticated;
+
+-- Serialize refund decisions against seller payout changes and keep order state consistent.
+create or replace function public.admin_update_refund_request(
+  p_request_id uuid,
+  p_status text,
+  p_admin_note text default null,
+  p_refund_reference text default null
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_request public.refund_requests%rowtype;
+  v_order public.orders%rowtype;
+begin
+  if not public.is_noble_admin() then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('under_review','approved','rejected','refunded') then
+    raise exception 'Invalid refund request status';
+  end if;
+
+  select * into v_request
+  from public.refund_requests
+  where id = p_request_id
+  for update;
+  if not found then
+    raise exception 'Refund request not found';
+  end if;
+  if v_request.status in ('rejected','refunded') then
+    raise exception 'This refund request is already closed';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = v_request.order_id
+  for update;
+  if not found then
+    raise exception 'Order not found';
+  end if;
+
+  if p_status = 'approved' and exists (
+    select 1 from public.seller_payouts
+    where order_id = v_request.order_id and status in ('processing','paid')
+  ) then
+    raise exception 'Approval is paused because a seller payout is processing or has already been paid. Review the payout before approving.';
+  end if;
+
+  if p_status = 'refunded' then
+    if v_request.status <> 'approved' then
+      raise exception 'Approve the refund request before marking it refunded';
+    end if;
+    if nullif(btrim(p_refund_reference),'') is null then
+      raise exception 'Enter the successful refund or bank-transfer reference';
+    end if;
+    if v_order.payment_status <> 'paid' or v_order.status in ('cancelled','refunded') then
+      raise exception 'Only a paid, non-refunded order can be marked refunded';
+    end if;
+    if exists (
+      select 1 from public.seller_payouts
+      where order_id = v_request.order_id and status in ('processing','paid')
+    ) then
+      raise exception 'Refund blocked because a seller payout is processing or has already been paid';
+    end if;
+
+    update public.seller_payouts
+    set status = 'rejected',
+        admin_note = coalesce(nullif(btrim(p_admin_note),''),'Held because the buyer refund was completed')
+    where order_id = v_request.order_id and status in ('pending','approved');
+
+    update public.orders
+    set payment_status = 'refunded',
+        status = 'refunded',
+        updated_at = now()
+    where id = v_request.order_id;
+
+    update public.payment_transactions
+    set status = 'refunded'
+    where order_id = v_request.order_id and status = 'successful';
+  end if;
+
+  update public.refund_requests
+  set status = p_status,
+      admin_note = nullif(btrim(p_admin_note),''),
+      refund_reference = case when p_status = 'refunded' then btrim(p_refund_reference) else refund_reference end,
+      updated_at = now(),
+      resolved_at = case when p_status in ('rejected','refunded') then now() else resolved_at end
+  where id = p_request_id;
+end;
+$function$;
+revoke all on function public.admin_update_refund_request(uuid,text,text,text) from public, anon;
+grant execute on function public.admin_update_refund_request(uuid,text,text,text) to authenticated;
