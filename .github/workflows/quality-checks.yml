@@ -243,6 +243,7 @@ jobs:
               ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
               ("Payment confirmation converts reservation to sold stock", affiliate_sql, "inventory_reserved = false"),
 
+              ("Single pending Paystack transaction per order", affiliate_sql, "payment_transactions_one_pending_paystack_per_order_idx"),
               ("Paystack duplicate-attempt recovery", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "racedTx"),
 
               ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
