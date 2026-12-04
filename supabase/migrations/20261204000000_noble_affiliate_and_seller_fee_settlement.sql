@@ -381,10 +381,17 @@ declare
 begin
   select * into v_order from public.orders where id = p_order_id;
   if not found then return; end if;
-  select exists (
-    select 1 from public.refund_requests rr
-    where rr.order_id = p_order_id
-      and rr.status in ('submitted','pending','approved','processing')
+  select (
+    exists (
+      select 1 from public.refund_requests rr
+      where rr.order_id = p_order_id
+        and rr.status in ('submitted','pending','approved','processing')
+    )
+    or exists (
+      select 1 from public.buyer_reports br
+      where br.order_id = p_order_id
+        and br.status in ('submitted','under_review','awaiting_seller')
+    )
   ) into v_blocked;
 
   if v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then
@@ -1099,3 +1106,19 @@ begin
   end if;
 end;
 $function$;
+
+create or replace function public.handle_affiliate_buyer_report_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  perform public.refresh_affiliate_earnings_for_order(new.order_id);
+  return new;
+end;
+$function$;
+drop trigger if exists noble_affiliate_buyer_report_status on public.buyer_reports;
+create trigger noble_affiliate_buyer_report_status
+after insert or update of status on public.buyer_reports
+for each row execute function public.handle_affiliate_buyer_report_status();
