@@ -1022,3 +1022,83 @@ begin
   return true;
 end;
 $function$;
+
+-- Generate affiliate codes on the server; never accept a code selected by the applicant.
+create or replace function public.generate_affiliate_referral_code()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  new.referral_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  return new;
+end;
+$function$;
+drop trigger if exists noble_generate_affiliate_code on public.affiliate_profiles;
+create trigger noble_generate_affiliate_code
+before insert on public.affiliate_profiles
+for each row execute function public.generate_affiliate_referral_code();
+
+-- If a refund/dispute hold appears before payment, release the payout batch and hold the affected earning.
+create or replace function public.refresh_affiliate_earnings_for_order(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_order public.orders%rowtype;
+  v_blocked boolean;
+  v_batch_ids uuid[];
+begin
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then return; end if;
+  select exists (
+    select 1 from public.refund_requests rr
+    where rr.order_id = p_order_id
+      and rr.status in ('submitted','pending','approved','processing')
+  ) into v_blocked;
+
+  if v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' or v_blocked then
+    select array_agg(distinct payout_request_id) into v_batch_ids
+      from public.affiliate_earnings
+      where order_id = p_order_id and payout_request_id is not null;
+    if v_batch_ids is not null then
+      update public.affiliate_payout_requests
+        set status = 'rejected',
+            admin_note = coalesce(admin_note, 'Payout batch held because an associated order was cancelled, refunded or has an unresolved refund request.'),
+            updated_at = now()
+        where id = any(v_batch_ids) and status in ('pending','approved');
+      update public.affiliate_earnings
+        set status = case
+              when order_id = p_order_id and (v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded') then 'void'
+              when order_id = p_order_id then 'pending'
+              else 'available'
+            end,
+            amount_ngn = case
+              when order_id = p_order_id and (v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded') then 0
+              else amount_ngn
+            end,
+            available_at = case when order_id = p_order_id then null else available_at end,
+            payout_request_id = null
+        where payout_request_id = any(v_batch_ids) and status = 'requested';
+    else
+      update public.affiliate_earnings
+        set status = case
+              when v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then 'void'
+              else 'pending'
+            end,
+            amount_ngn = case
+              when v_order.status in ('cancelled','refunded') or v_order.payment_status = 'refunded' then 0
+              else amount_ngn
+            end,
+            available_at = null
+        where order_id = p_order_id and status = 'available';
+    end if;
+  elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
+    update public.affiliate_earnings
+      set status = 'available', available_at = coalesce(available_at, now())
+      where order_id = p_order_id and status = 'pending';
+  end if;
+end;
+$function$;
