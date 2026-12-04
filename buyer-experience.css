@@ -43,3 +43,11 @@ body{background:#f7f6fc;color:#211a35}
  .buyer-bottom-nav a,.buyer-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;border:0;background:transparent;color:#766c86;text-decoration:none;font-size:9px;font-weight:650}.buyer-bottom-nav .buyer-nav-icon{font-size:19px;line-height:1.1}.buyer-bottom-nav .active{color:#6844c4}.buyer-bottom-nav .buyer-nav-wrap{position:relative}.buyer-bottom-nav .buyer-cart-count{position:absolute;transform:translate(13px,-8px);min-width:15px;height:15px;padding:0 4px;border-radius:10px;background:#e05b42;color:white;font-size:8px;line-height:15px}footer{padding-bottom:90px}
 }
 @media(prefers-reduced-motion:reduce){.buyer-promo-media video{display:none}}
+
+.buyer-search-row{gap:7px}.buyer-image-search-button{width:42px;height:42px;flex:none;border:1px solid #ded7ed;border-radius:10px;background:linear-gradient(145deg,#fff,#f0ebfb);color:#4d168f;font-size:18px;box-shadow:0 3px 0 #d9cdef;cursor:pointer}
+.visual-search-panel{margin:12px 14px;padding:14px;border:1px solid #e5dcf3;border-radius:16px;background:linear-gradient(145deg,#fff,#f7f3ff);box-shadow:0 8px 22px #32105f12}.visual-search-panel[hidden]{display:none}
+.visual-search-heading{display:flex;align-items:center;justify-content:space-between;color:#32105f}.visual-search-heading button{width:30px;height:30px;border:0;border-radius:50%;background:#eee8fa;color:#4d168f;font-size:20px}
+#visualSearchStatus{font-size:12px;color:#71647f}.visual-search-panel>img{display:block;width:100%;max-width:180px;max-height:180px;object-fit:contain;border-radius:10px;margin:10px 0}
+.visual-search-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.visual-search-result{min-width:0;padding:9px;border:1px solid #e8e0f2;border-radius:11px;background:#fff;color:#30234e;text-decoration:none}
+.visual-search-result img{width:100%;height:105px;object-fit:contain;background:#f8f5fc;border-radius:7px}.visual-search-result strong{display:block;margin:6px 0;font-size:11px}.visual-search-result span{font-size:10px;color:#4d168f;font-weight:750}
+@media(max-width:700px){.buyer-image-search-button{height:39px;width:39px}.visual-search-panel{margin:10px;padding:11px}.visual-search-result img{height:90px}}
