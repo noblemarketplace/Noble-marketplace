@@ -196,13 +196,115 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_hold_until timestamptz := now() + interval '72 hours';
+declare
+  v_hold_until timestamptz := now() + interval '72 hours';
+  v_registered_name text;
+  v_bank_account_name text := regexp_replace(upper(coalesce(p_account_name,'')), '[^A-Z0-9]', '', 'g');
 begin
   if not public.is_noble_admin() then raise exception 'Administrator access required'; end if;
   if p_seller_id is null or nullif(btrim(p_review_note),'') is null then raise exception 'Seller and review note are required'; end if;
   if nullif(trim(p_bank_code), '') is null or nullif(trim(p_bank_name), '') is null
-    or nullif(trim(p_account_name), '') is null or p_account_number_last4 !~ '^[0-9]{4}$'
-    or p_recipient_code !~ '^RCP_[A-Za-z0-9]+$' then raise exception 'Invalid payout destination details'; end if;
+    or nullif(trim(p_account_name), '') is null or p_account_number_last4 !~ '^[0-9]{4}
+    seller_id,bank_code,bank_name,account_name,account_number_last4,paystack_recipient_code,
+    verification_status,verified_at,updated_at
+  ) values (
+    p_seller_id,trim(p_bank_code),trim(p_bank_name),trim(p_account_name),p_account_number_last4,
+    p_recipient_code,'verified',now(),now()
+  )
+  on conflict (seller_id) do update set
+    bank_code=excluded.bank_code,bank_name=excluded.bank_name,account_name=excluded.account_name,
+    account_number_last4=excluded.account_number_last4,paystack_recipient_code=excluded.paystack_recipient_code,
+    verification_status='verified',verified_at=now(),updated_at=now();
+
+  insert into private.seller_payout_security(seller_id,payout_hold_until,hold_reason,updated_at)
+  values(p_seller_id,v_hold_until,left(btrim(p_review_note),500),now())
+  on conflict(seller_id) do update set
+    payout_hold_until=greatest(coalesce(private.seller_payout_security.payout_hold_until,now()),v_hold_until),
+    hold_reason=left(btrim(p_review_note),500),updated_at=now();
+
+  insert into private.seller_security_events(seller_id,actor_user_id,event_type,event_details)
+  values(p_seller_id,auth.uid(),'admin_changed_payout_destination',
+    jsonb_build_object('bank_name',p_bank_name,'account_last4',p_account_number_last4,'hold_until',v_hold_until,'review_note',left(btrim(p_review_note),500)));
+  return v_hold_until;
+end;
+$$;
+revoke all on function public.admin_change_seller_payout_destination(uuid,text,text,text,text,text,text) from public, anon;
+grant execute on function public.admin_change_seller_payout_destination(uuid,text,text,text,text,text,text) to authenticated;
+
+create or replace function public.admin_release_seller_payout_hold(p_seller_id uuid, p_note text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_noble_admin() then raise exception 'Administrator access required'; end if;
+  if p_seller_id is null or nullif(btrim(p_note),'') is null then raise exception 'Seller and review note are required'; end if;
+  update private.seller_payout_security
+  set payout_hold_until=null,hold_reason=null,updated_at=now()
+  where seller_id=p_seller_id;
+  insert into private.seller_security_events(seller_id,actor_user_id,event_type,event_details)
+  values(p_seller_id,auth.uid(),'admin_released_payout_hold',jsonb_build_object('note',left(btrim(p_note),500)));
+end;
+$$;
+revoke all on function public.admin_release_seller_payout_hold(uuid,text) from public, anon;
+grant execute on function public.admin_release_seller_payout_hold(uuid,text) to authenticated;
+
+    or p_recipient_code !~ '^RCP_[A-Za-z0-9]+
+    seller_id,bank_code,bank_name,account_name,account_number_last4,paystack_recipient_code,
+    verification_status,verified_at,updated_at
+  ) values (
+    p_seller_id,trim(p_bank_code),trim(p_bank_name),trim(p_account_name),p_account_number_last4,
+    p_recipient_code,'verified',now(),now()
+  )
+  on conflict (seller_id) do update set
+    bank_code=excluded.bank_code,bank_name=excluded.bank_name,account_name=excluded.account_name,
+    account_number_last4=excluded.account_number_last4,paystack_recipient_code=excluded.paystack_recipient_code,
+    verification_status='verified',verified_at=now(),updated_at=now();
+
+  insert into private.seller_payout_security(seller_id,payout_hold_until,hold_reason,updated_at)
+  values(p_seller_id,v_hold_until,left(btrim(p_review_note),500),now())
+  on conflict(seller_id) do update set
+    payout_hold_until=greatest(coalesce(private.seller_payout_security.payout_hold_until,now()),v_hold_until),
+    hold_reason=left(btrim(p_review_note),500),updated_at=now();
+
+  insert into private.seller_security_events(seller_id,actor_user_id,event_type,event_details)
+  values(p_seller_id,auth.uid(),'admin_changed_payout_destination',
+    jsonb_build_object('bank_name',p_bank_name,'account_last4',p_account_number_last4,'hold_until',v_hold_until,'review_note',left(btrim(p_review_note),500)));
+  return v_hold_until;
+end;
+$$;
+revoke all on function public.admin_change_seller_payout_destination(uuid,text,text,text,text,text,text) from public, anon;
+grant execute on function public.admin_change_seller_payout_destination(uuid,text,text,text,text,text,text) to authenticated;
+
+create or replace function public.admin_release_seller_payout_hold(p_seller_id uuid, p_note text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_noble_admin() then raise exception 'Administrator access required'; end if;
+  if p_seller_id is null or nullif(btrim(p_note),'') is null then raise exception 'Seller and review note are required'; end if;
+  update private.seller_payout_security
+  set payout_hold_until=null,hold_reason=null,updated_at=now()
+  where seller_id=p_seller_id;
+  insert into private.seller_security_events(seller_id,actor_user_id,event_type,event_details)
+  values(p_seller_id,auth.uid(),'admin_released_payout_hold',jsonb_build_object('note',left(btrim(p_note),500)));
+end;
+$$;
+revoke all on function public.admin_release_seller_payout_hold(uuid,text) from public, anon;
+grant execute on function public.admin_release_seller_payout_hold(uuid,text) to authenticated;
+ then raise exception 'Invalid payout destination details'; end if;
+
+  select regexp_replace(upper(coalesce(sa.full_name,'')), '[^A-Z0-9]', '', 'g')
+    into v_registered_name
+  from public.seller_applications sa
+  where sa.user_id = p_seller_id and sa.status = 'approved';
+
+  if v_registered_name is null or v_registered_name = '' or v_bank_account_name <> v_registered_name then
+    raise exception 'Bank account holder must match the approved seller personal legal name';
+  end if;
 
   insert into private.seller_payout_destinations (
     seller_id,bank_code,bank_name,account_name,account_number_last4,paystack_recipient_code,
