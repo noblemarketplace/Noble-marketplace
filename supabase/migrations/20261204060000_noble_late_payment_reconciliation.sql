@@ -12,7 +12,11 @@ create index if not exists payment_transactions_awaiting_verification_created_id
   on public.payment_transactions (created_at desc)
   where status = 'awaiting_verification';
 
-create or replace function public.admin_reconcile_late_paystack_payment(
+create schema if not exists noble_internal authorization postgres;
+revoke all on schema noble_internal from public, anon;
+grant usage on schema noble_internal to authenticated;
+
+create or replace function noble_internal.admin_reconcile_late_paystack_payment_internal(
   p_transaction_id uuid,
   p_refund_reference text,
   p_admin_note text default null
@@ -35,6 +39,9 @@ begin
   v_refund_reference := nullif(btrim(p_refund_reference), '');
   if v_refund_reference is null then
     raise exception 'A completed refund reference is required.';
+  end if;
+  if length(v_refund_reference) > 160 then
+    raise exception 'Refund reference must be 160 characters or fewer.';
   end if;
 
   select *
@@ -87,6 +94,26 @@ begin
 
   return true;
 end;
+$function$;
+
+revoke all on function noble_internal.admin_reconcile_late_paystack_payment_internal(uuid, text, text) from public, anon, authenticated;
+grant execute on function noble_internal.admin_reconcile_late_paystack_payment_internal(uuid, text, text) to authenticated;
+
+create or replace function public.admin_reconcile_late_paystack_payment(
+  p_transaction_id uuid,
+  p_refund_reference text,
+  p_admin_note text default null
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select noble_internal.admin_reconcile_late_paystack_payment_internal(
+    p_transaction_id,
+    p_refund_reference,
+    p_admin_note
+  );
 $function$;
 
 revoke all on function public.admin_reconcile_late_paystack_payment(uuid, text, text) from public, anon;
