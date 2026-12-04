@@ -58,10 +58,11 @@ jobs:
           cookie_js_path = Path("cookie-consent.js")
           privacy_path = Path("privacy.html")
           noble_3d_path = Path("noble-3d.css")
+          brand_ad_path = Path("noble-brand-ad.css")
 
           if not html_path.is_file() or not css_path.is_file():
               raise SystemExit("FAIL: Homepage or stylesheet is missing.")
-          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file() or not cookie_css_path.is_file() or not cookie_js_path.is_file() or not privacy_path.is_file() or not noble_3d_path.is_file():
+          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file() or not cookie_css_path.is_file() or not cookie_js_path.is_file() or not privacy_path.is_file() or not noble_3d_path.is_file() or not brand_ad_path.is_file():
               raise SystemExit("FAIL: Buyer experience assets or service worker are missing.")
 
           html = html_path.read_text(encoding="utf-8")
@@ -74,6 +75,7 @@ jobs:
           privacy_html = privacy_path.read_text(encoding="utf-8")
           vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
           noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
+          brand_ad_css = brand_ad_path.read_text(encoding="utf-8")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
@@ -116,6 +118,12 @@ jobs:
                   raise SystemExit("FAIL: " + label + " is missing.")
           if noble_3d_css.count("{") != noble_3d_css.count("}"):
               raise SystemExit("FAIL: Noble 3D stylesheet braces are unbalanced.")
+          if "noble-brand-ad.css" not in html or "noble-brand-ad.css" not in vendor_html or "noble-brand-ad.css" not in service_worker:
+              raise SystemExit("FAIL: 3D Noble brand advert is not linked or cached.")
+          if brand_ad_css.count("{") != brand_ad_css.count("}"):
+              raise SystemExit("FAIL: Noble brand advert CSS braces are unbalanced.")
+          if "NOBLE MARKETPLACE &amp; VENDOR HUB" not in html or "NOBLE MARKETPLACE &amp; VENDOR HUB" not in vendor_html:
+              raise SystemExit("FAIL: 3D Noble brand advert content is missing.")
           if "noble-3d.css" not in html or "noble-3d.css" not in vendor_html:
               raise SystemExit("FAIL: Buyer homepage and Vendor Hub must load Noble 3D styling.")
           if "noble-3d.css" not in service_worker:
