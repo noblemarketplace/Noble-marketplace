@@ -30,15 +30,21 @@ function safeHexEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 async function hmacSha512(secret: string, message: Uint8Array): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(secret),
+    toArrayBuffer(encoder.encode(secret)),
     { name: "HMAC", hash: "SHA-512" },
     false,
     ["sign"],
   );
-  return toHex(await crypto.subtle.sign("HMAC", key, message));
+  return toHex(await crypto.subtle.sign("HMAC", key, toArrayBuffer(message)));
 }
 
 async function verifyPaystackSignature(
