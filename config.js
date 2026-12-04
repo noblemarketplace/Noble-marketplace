@@ -1,7 +1,23 @@
-// Add your Supabase Project URL and Publishable key below.
-// These are frontend values. NEVER put a Secret key or service_role key here.
-window.NOBLE_SUPABASE_URL = "https://srsbuwgumvvdxpvnwhbx.supabase.co";
-window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_2_iw5hJ-rHWkSTAmzvHPtg_XMl4QOCG";
+// Noble Marketplace environment configuration.
+// Only the dedicated Vercel preview site uses the isolated TEST Supabase project.
+// GitHub Pages and all other non-preview hosts continue using LIVE Supabase.
+// These are browser-safe publishable keys only; never put service_role/secret keys here.
+
+const nobleHost = window.location.hostname;
+const isNoblePreview =
+  nobleHost === "noble-marketplace-preview.vercel.app" ||
+  (nobleHost.startsWith("noble-marketplace-preview-") &&
+    nobleHost.endsWith(".vercel.app"));
+
+if (isNoblePreview) {
+  // TEST Supabase — isolated preview environment.
+  window.NOBLE_SUPABASE_URL = "https://srsbuwgumvvdxpvnwhbx.supabase.co";
+  window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_2_iw5hJ-rHWkSTAmzvHPtg_XMl4QOCG";
+} else {
+  // LIVE Supabase — existing production marketplace.
+  window.NOBLE_SUPABASE_URL = "https://fqojhufgxeeezsbkjyvb.supabase.co";
+  window.NOBLE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RAAGqOfw1TnQcLZEPmuGmAQ_E2nugBJJ";
+}
 
 // Public VAPID key used by browsers to subscribe to Noble Marketplace push alerts.
 // The matching private key is stored only in Supabase Edge Function Secrets.
