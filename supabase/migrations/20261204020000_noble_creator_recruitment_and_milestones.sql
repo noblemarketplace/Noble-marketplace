@@ -51,6 +51,9 @@ create index if not exists affiliate_earnings_buyer_type_idx
   on public.affiliate_earnings(affiliate_id, buyer_id, earning_type, status);
 create index if not exists affiliate_earnings_recruited_creator_idx
   on public.affiliate_earnings(recruited_creator_id, earning_type, status);
+create unique index if not exists affiliate_one_active_milestone_uidx
+  on public.affiliate_earnings(affiliate_id)
+  where earning_type = 'milestone' and status <> 'void';
 
 alter table public.affiliate_payout_requests
   drop constraint if exists affiliate_payout_requests_amount_ngn_check,
@@ -266,7 +269,9 @@ begin
           and ap.status = 'approved'
           and ap.invited_by is not null
           and ap.approved_at is not null
-          and v_order.paid_at <= ap.approved_at + make_interval(days => v_settings.creator_recruitment_window_days);
+          and exists (select 1 from public.affiliate_profiles parent where parent.user_id = ap.invited_by and parent.status = 'approved')
+          and v_order.paid_at <= ap.approved_at + make_interval(days => v_settings.creator_recruitment_window_days)
+        for update of ap;
       if not found then continue; end if;
 
       v_cap := coalesce((v_settings.recruitment_reward_caps_ngn ->> v_creator.follower_tier)::bigint, 0);
@@ -316,7 +321,7 @@ begin
         and ae.buyer_id is not null;
     if v_buyers >= v_settings.milestone_buyer_count and not exists (
       select 1 from public.affiliate_earnings ae
-      where ae.affiliate_id = v_creator.affiliate_id and ae.earning_type = 'milestone'
+      where ae.affiliate_id = v_creator.affiliate_id and ae.earning_type = 'milestone' and ae.status <> 'void'
     ) then
       select oi.id, oi.product_id into v_anchor
         from public.order_items oi
@@ -334,7 +339,7 @@ begin
             v_creator.affiliate_id, p_order_id, v_anchor.id, v_anchor.product_id, 0,
             0, v_settings.milestone_reward_ngn, 0, 'NGN', 'available', now(),
             'milestone', v_order.buyer_id
-          ) on conflict (order_item_id, earning_type) do nothing;
+          ) on conflict do nothing;
         else
           insert into public.affiliate_earnings(
             affiliate_id, order_id, order_item_id, product_id, sale_amount_ngn,
