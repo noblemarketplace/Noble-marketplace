@@ -158,6 +158,10 @@ jobs:
           if not fk_migration.is_file():
               raise SystemExit("FAIL: Noble foreign-key performance index migration is missing.")
           fk_sql = fk_migration.read_text(encoding="utf-8")
+          payment_lock_migration = Path("supabase/migrations/20261204050000_noble_single_pending_paystack_per_buyer.sql")
+          if not payment_lock_migration.is_file():
+              raise SystemExit("FAIL: Single pending Paystack payment migration is missing.")
+          payment_lock_sql = payment_lock_migration.read_text(encoding="utf-8")
           for label, sql in [("Affiliate", affiliate_sql), ("Chat safety", chat_sql), ("Creator rewards", creator_sql)]:
               if sql.count("$function$") % 2:
                   raise SystemExit("FAIL: " + label + " migration has an unmatched function delimiter.")
@@ -263,6 +267,13 @@ jobs:
               ("Paystack initialization checks processing-state update", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "processingError || !processingOrder"),
 
               ("Inventory reservation flag", affiliate_sql, "add column if not exists inventory_reserved boolean not null default false"),
+              ("First-purchase discount removed after another order is paid", affiliate_sql, "first_purchase_discount_ngn = 0"),
+              ("Discount recalculation preserves delivery fee", affiliate_sql, "subtotal_ngn + coalesce(delivery_fee_ngn, 0) - v_discount"),
+              ("Cancelled unpaid order releases Paystack transaction slot", affiliate_sql, "update public.payment_transactions"),
+              ("One pending Paystack transaction per buyer", payment_lock_sql, "payment_transactions_one_pending_paystack_per_buyer_uidx"),
+              ("Paystack initializer blocks another buyer payment", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "Another Paystack payment is already in progress for your account"),
+              ("Paystack initializer revalidates incentives before session", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "apply_order_incentives"),
+              ("Paystack initializer reloads order total after incentives", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "refreshedOrder"),
               ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
               ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
               ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
