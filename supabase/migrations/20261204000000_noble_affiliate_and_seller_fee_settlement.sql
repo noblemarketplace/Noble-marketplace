@@ -1093,7 +1093,7 @@ begin
               else amount_ngn
             end,
             available_at = null
-        where order_id = p_order_id and status = 'available';
+        where order_id = p_order_id and status in ('available','pending');
     end if;
   elsif v_order.payment_status = 'paid' and v_order.status = 'delivered' then
     update public.affiliate_earnings
