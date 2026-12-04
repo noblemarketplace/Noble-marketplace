@@ -11,7 +11,7 @@ create table if not exists public.affiliate_creator_video_submissions (
   reviewed_by uuid references auth.users(id),
   submitted_at timestamptz not null default now(),
   reviewed_at timestamptz,
-  reward_percent numeric(5,2) not null default 0 check (reward_percent in (0,25,50,75))
+  reward_percent numeric(5,2) not null default 0 check (reward_percent in (25,100))
 );
 create index if not exists affiliate_creator_video_submissions_owner_idx
   on public.affiliate_creator_video_submissions(affiliate_id, submitted_at desc);
@@ -38,3 +38,9 @@ create policy "Admins review creator video proof"
 revoke all on public.affiliate_creator_video_submissions from public, anon, authenticated;
 grant select, insert, update on public.affiliate_creator_video_submissions to authenticated;
 grant all on public.affiliate_creator_video_submissions to service_role;
+
+-- A creator can earn the base reward once, then one additional-platform bonus
+-- for each other platform. Duplicate approved submissions on one platform are blocked.
+create unique index if not exists affiliate_creator_video_one_approved_per_platform_uidx
+  on public.affiliate_creator_video_submissions(affiliate_id, platform)
+  where status = 'approved';
