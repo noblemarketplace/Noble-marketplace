@@ -1,0 +1,7 @@
+/* Noble Admin dimensional finish. Keeps the existing dark admin brand palette. */
+.login-card,.stat-card,.admin-card,.panel,.content-card,.table-wrap,.dashboard-card,.metric-card{transform-style:preserve-3d;box-shadow:0 8px 0 rgba(0,0,0,.24),0 22px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .2s ease,box-shadow .2s ease}
+.login-card:hover,.stat-card:hover,.admin-card:hover,.panel:hover,.content-card:hover,.dashboard-card:hover,.metric-card:hover{transform:perspective(1000px) translateY(-3px) rotateX(.6deg);box-shadow:0 11px 0 rgba(0,0,0,.22),0 28px 48px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.1)}
+button,.btn,.nav-btn{transition:transform .18s ease,box-shadow .18s ease}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(0,0,0,.2),0 12px 22px rgba(0,0,0,.2)}
+button:active,.btn:active{transform:translateY(1px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}

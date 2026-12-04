@@ -7,11 +7,15 @@
   <title>Noble Marketplace</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="recommendations.css">
+  <link rel="stylesheet" href="buyer-experience.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="noble-icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Noble Marketplace">
+  <link rel="stylesheet" href="cookie-consent.css">
+  <link rel="stylesheet" href="noble-3d.css">
+  <link rel="stylesheet" href="noble-brand-ad.css">
 </head>
 <body>
   <header class="topbar">
@@ -28,66 +32,62 @@
       <a href="my-orders.html">My orders</a>
       <a href="messages.html">Messages</a>
       <a href="partners.html">Partners</a>
+      <a href="affiliate.html">Affiliates</a>
       <a id="sellerBtn" class="nav-cta" href="vendor-hub.html">Become a Seller</a>
       <button id="accountBtn" class="nav-cta" type="button">Sign in</button>
     </nav>
   </header>
 
   <main>
-    <section id="home" class="hero">
-      <div class="hero-content">
-        <p class="eyebrow">YOUR GLOBAL MARKETPLACE</p>
-        <h1>Find your next<br><span>favorite find.</span></h1>
-        <p class="hero-text">Discover products across 16 categories, from everyday essentials to cars, trucks and real estate.</p>
-        <a class="primary-btn" href="#shop">Explore marketplace <span>→</span></a>
-        <p class="hero-note"><span class="pulse"></span>Discover more. Shop with confidence.</p>
+    <section id="home" class="buyer-search-area" aria-label="Shop Noble Marketplace">
+      <div class="buyer-search-row">
+        <label class="buyer-search-box" for="buyerSearchInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+          <input id="buyerSearchInput" type="search" placeholder="Search products, brands and more" autocomplete="off">
+        </label>
+        <button id="buyerSearchButton" class="buyer-search-button" type="button" aria-label="Search">⌕</button><button id="buyerImageSearchButton" class="buyer-image-search-button" type="button" aria-label="Search by photo">📷</button><input id="buyerImageSearchInput" class="visually-hidden" hidden type="file" accept="image/*" capture="environment">
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="glow"></div>
-        <div class="device tablet"><div class="tablet-screen"></div></div>
-        <div class="device phone"><div class="camera"></div><div class="screen-shine"></div></div>
-        <div class="float-tag">YOUR NEXT TECH FIND</div>
+      <div class="buyer-category-rail" aria-label="Popular categories">
+        <button class="buyer-category-chip" type="button" data-category="Phones & Electronics"><span>📱</span>Phones</button>
+        <button class="buyer-category-chip" type="button" data-category="Fashion & Clothing"><span>👕</span>Fashion</button>
+        <button class="buyer-category-chip" type="button" data-category="Shoes & Bags"><span>👟</span>Shoes</button>
+        <button class="buyer-category-chip" type="button" data-category="Home & Furniture"><span>🛋️</span>Home</button>
+        <button class="buyer-category-chip" type="button" data-category="Beauty & Personal Care"><span>✨</span>Beauty</button>
+        <button class="buyer-category-chip" type="button" data-category="Computers & Accessories"><span>💻</span>Computers</button>
+        <button class="buyer-category-chip" type="button" data-category="Cars & Trucks"><span>🚗</span>Vehicles</button>
+        <button class="buyer-category-chip" type="button" data-category="Real Estate"><span>🏠</span>Property</button>
       </div>
     </section>
 
-    <section class="noble-house-ad section" aria-labelledby="nobleHouseAdTitle">
-      <div class="house-ad-card">
-        <div class="house-ad-copy">
-          <p class="eyebrow">SPONSORED BY NOBLE MARKETPLACE · HOUSE ADVERT</p>
-          <h2 id="nobleHouseAdTitle">One marketplace.<br><span>More ways to discover.</span></h2>
-          <p>Shop products, explore vehicles and property listings, and connect with sellers. Whether you are in Nigeria or shopping across borders, start your next discovery with Noble.</p>
-          <div class="house-ad-actions">
-            <a class="primary-btn" href="#shop">Start exploring <span>→</span></a>
-            <a class="house-ad-secondary" href="vendor-hub.html">Sell on Noble</a>
-          </div>
-          <p class="house-ad-note">Buyers: review listing details and seller terms before ordering. Sellers: delivery and international arrangements must be confirmed with your customer.</p>
+    <section class="buyer-promo" aria-label="Noble Marketplace promotion">
+      <div class="buyer-promo-card">
+        <div class="buyer-promo-copy">
+          <p class="eyebrow">SPONSORED BY NOBLE MARKETPLACE</p>
+          <h1>Discover more.<br>Shop with confidence.</h1>
+          <p>Explore products, vehicles and property listings from Noble sellers.</p>
         </div>
-        <div class="house-ad-art" aria-hidden="true">
-          <div class="house-ad-orbit orbit-one"></div>
-          <div class="house-ad-orbit orbit-two"></div>
-          <div class="house-ad-glow"></div>
-          <div class="house-ad-tile tile-main"><span>N</span><strong>NOBLE</strong><small>MARKETPLACE</small></div>
-          <div class="house-ad-tile tile-shop"><span>✦</span><strong>SHOP</strong><small>DISCOVER MORE</small></div>
-          <div class="house-ad-tile tile-sell"><span>↗</span><strong>SELL</strong><small>GROW YOUR REACH</small></div>
-          <div class="house-ad-caption">NIGERIA · INTERNATIONAL</div>
+        <div class="buyer-promo-media">
+          <video id="buyerPromoVideo" autoplay muted loop playsinline preload="auto" aria-label="Noble Marketplace promotional advert">
+            <source src="assets/noble-marketplace-house-ad-fast.mp4" type="video/mp4">
+          </video>
+          <div class="buyer-promo-controls"><button id="buyerPromoPlayback" type="button">Pause advert</button><button id="buyerPromoSound" type="button" aria-pressed="false">Sound off</button></div>
+          <span id="buyerPromoStatus" class="hidden" aria-live="polite"></span>
         </div>
       </div>
-      <div class="house-ad-video-wrap">
-        <p class="eyebrow">WATCH THE NOBLE MARKETPLACE INTRODUCTION</p>
-        <video class="house-ad-video" controls playsinline preload="metadata" aria-label="Noble Marketplace promotional video">
-          <source src="assets/noble-marketplace-house-ad-fast.mp4" type="video/mp4">
-          Your browser does not support HTML video.
-        </video>
-      </div>
+    </section>    <section class="buyer-benefits" aria-label="Noble Marketplace services">
+      <div class="buyer-benefit"><b>✓</b><span>Order updates</span></div>
+      <div class="buyer-benefit"><b>▣</b><span>Buyer support</span></div>
+      <div class="buyer-benefit"><b>⚑</b><span>Report a concern</span></div>
     </section>
+    <nav class="buyer-section-tabs" aria-label="Shop filters">
+      <button class="active" type="button" data-buyer-filter="all">All</button>
+      <button type="button" data-buyer-filter="new">New arrivals</button>
+      <button type="button" data-buyer-filter="rated">Top rated</button>
+      <button type="button" data-buyer-filter="vehicles">Vehicles</button>
+      <button type="button" data-buyer-filter="property">Property</button>
+    </nav>
 
-    <section class="trust-strip" aria-label="Marketplace highlights">
-      <div><strong>01</strong><span>Phones & accessories</span></div>
-      <div><strong>02</strong><span>Computers & tech</span></div>
-      <div><strong>03</strong><span>Gaming gear</span></div>
-    </section>
-
-    <section id="categories" class="section">
+    <section id="categories" class="section buyer-category-page">
       <div class="section-heading">
         <div><p class="eyebrow">BROWSE BY CATEGORY</p><h2>What are you looking for?</h2></div>
       </div>
@@ -111,11 +111,27 @@
       </div>
     </section>
 
+    <section class="noble-brand-ad" aria-label="Noble Marketplace and Vendor Hub">
+  <div class="noble-brand-ad-copy">
+    <p class="noble-brand-ad-kicker">NOBLE MARKETPLACE &amp; VENDOR HUB</p>
+    <h2>Discover more.<br><span>Build your business.</span></h2>
+    <p>Shop products, connect with sellers and create new opportunities for your business — all through Noble Marketplace.</p>
+    <div class="noble-brand-ad-actions"><a href="index.html#shop">Explore the marketplace</a><a href="vendor-hub.html#seller-workspace">Start selling on Noble</a></div>
+    <small>One marketplace for buyers, sellers and growing businesses.</small>
+  </div>
+  <div class="noble-brand-ad-scene" aria-hidden="true">
+    <div class="noble-ad-orbit noble-ad-orbit-one"></div><div class="noble-ad-orbit noble-ad-orbit-two"></div>
+    <div class="noble-ad-phone"><div class="noble-ad-phone-top"><span></span><b>NOBLE</b><span>•••</span></div><div class="noble-ad-phone-label">DISCOVER PRODUCTS</div><div class="noble-ad-product-grid"><i>⌚</i><i>🎧</i><i>📱</i><i>👟</i></div><div class="noble-ad-phone-bottom">SHOP • SELL • DISCOVER</div></div>
+    <div class="noble-ad-vendor-card"><small>VENDOR HUB</small><strong>Grow your store</strong><span>Products · Orders · Customers</span><b>YOUR BUSINESS, CONNECTED</b></div>
+    <div class="noble-ad-floating-mark">N</div>
+  </div>
+</section>
+
     <section id="recommendations" class="section recommendation-hub" aria-label="Recommended products">
       <div class="section-heading">
         <div><p class="eyebrow">DISCOVER MORE</p><h2>Find something you’ll love</h2><p class="muted">Product suggestions based on marketplace listings and your recent browsing on this device.</p></div>
       </div>
-      <div id="recommendationSections" class="recommendation-sections" aria-live="polite">
+      <div id="visualSearchPanel" class="visual-search-panel" hidden><div class="visual-search-heading"><strong>Search by photo</strong><button id="visualSearchClose" type="button" aria-label="Close photo search">×</button></div><p id="visualSearchStatus" role="status">Choose a photo to find visually similar Noble listings.</p><img id="visualSearchPreview" alt="Your selected search photo" hidden><div id="visualSearchResults" class="visual-search-results"></div></div><div id="recommendationSections" class="recommendation-sections" aria-live="polite">
         <p class="notice">Loading product recommendations…</p>
       </div>
     </section>
@@ -133,12 +149,36 @@
           </div>
         </div>
       </div>
+      <div class="buyer-product-heading"><h2>Explore products</h2><span>Find your next great discovery</span></div>
       <p id="productStatus" class="notice" role="status">Loading available products…</p>
       <div id="productGrid" class="product-grid"></div>
     </section>
 
   </main>
 
+  <div id="buyerYouBackdrop" class="buyer-you-backdrop" aria-hidden="true">
+    <section class="buyer-you-panel" role="dialog" aria-modal="true" aria-labelledby="buyerYouTitle">
+      <div class="buyer-you-head"><h2 id="buyerYouTitle">Your Noble account</h2><button id="buyerYouClose" class="buyer-you-close" type="button" aria-label="Close">×</button></div>
+      <div class="buyer-you-welcome"><strong>Welcome to Noble Marketplace</strong><p>Sign in to manage your orders, messages and buyer activity.</p><button id="buyerYouSignIn" class="primary-btn" type="button">Sign in / Create account</button></div>
+      <div class="buyer-you-links">
+        <a class="buyer-you-link" href="my-orders.html" data-close-you><span>▤</span><div>Your orders<small>Track orders and raise concerns</small></div></a>
+        <a class="buyer-you-link" href="messages.html" data-close-you><span>✉</span><div>Messages<small>Chat with sellers and Noble Support</small></div></a>
+        <a class="buyer-you-link" href="my-orders.html" data-close-you><span>★</span><div>Reviews<small>Review eligible purchases</small></div></a>
+        <a class="buyer-you-link" href="#recommendations" data-close-you><span>◷</span><div>Browsing history<small>Recently viewed products</small></div></a>
+        <a class="buyer-you-link" href="checkout.html" data-close-you><span>⌖</span><div>Delivery address<small>Enter delivery details at checkout</small></div></a>
+        <div class="buyer-you-link disabled" aria-disabled="true"><span>♡</span><div>Following stores<small>Coming soon</small></div></div>
+        <a class="buyer-you-link" href="messages.html#supportTicketForm" data-close-you><span>?</span><div>Help & support<small>Contact Noble Support</small></div></a>
+        <a class="buyer-you-link" href="messages.html#pushSetup" data-close-you><span>♧</span><div>Notifications<small>Manage available message alerts</small></div></a>
+      </div>
+      <p class="buyer-you-foot">A saved delivery-address book and seller-following tools are not available yet. Delivery details can currently be entered during checkout.</p>
+    </section>
+  </div>
+  <nav class="buyer-bottom-nav" aria-label="Buyer navigation">
+    <a href="#home" class="active"><span class="buyer-nav-icon">⌂</span>Home</a>
+    <a id="buyerCategoriesButton" href="#categories"><span class="buyer-nav-icon">☷</span>Categories</a>
+    <button id="buyerYouButton" type="button"><span class="buyer-nav-icon">♙</span>You</button>
+    <a href="cart.html" class="buyer-nav-wrap"><span class="buyer-nav-icon">🛒<span id="buyerBottomCartCount" class="buyer-cart-count" hidden>0</span></span>Cart</a>
+  </nav>
   <footer>
     <div class="brand footer-brand"><span class="brand-mark">N</span><span>NOBLE MARKETPLACE<small>TECH • GADGETS • GEAR</small></span></div>
     <p>Discover your next great find.</p>
@@ -273,6 +313,15 @@
             </div>
           </div>
 
+          <div class="form-two-columns seller-deal-fields">
+            <label for="productComparePrice">Regular price before discount (optional, ₦)
+              <input id="productComparePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="Only if offering a genuine discount">
+            </label>
+            <label for="productDealEnds">Offer end date and time (required for a deal)
+              <input id="productDealEnds" type="datetime-local">
+            </label>
+          </div>
+          <p class="fine-print">Enter a genuine temporary offer. The Price above is what customers pay. Noble calculates the saving from the regular price you provide.</p>
           <label for="productImage">Product photo (JPG, PNG or WebP; max 5 MB)</label>
           <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
 
@@ -301,7 +350,10 @@
   <script src="cart.js"></script>
   <script src="script.js"></script>
   <script src="recommendations.js"></script>
+  <script src="buyer-experience.js"></script>
+  <script src="visual-search.js"></script>
 <script src="chat-widget.js"></script>
 <script src="pwa.js"></script>
+  <script src="cookie-consent.js"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@
 .chat-sidebar-head p,.chat-room-head p{margin:5px 0 0;color:var(--muted,#777);font-size:12px}
 .chat-list{max-height:540px;overflow:auto}
 .chat-conversation{width:100%;border:0;border-bottom:1px solid var(--border,#eee);background:transparent;color:inherit;text-align:left;padding:15px;cursor:pointer}
-.chat-conversation.active,.chat-conversation:hover{background:#f3effb}
+.chat-conversation.active,.chat-conversation:hover{background:#f3effb}.chat-unread-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-top:7px;border-radius:12px;background:#6844c4;color:#fff;font-size:10px;font-weight:800}
 .chat-conversation strong,.chat-conversation small{display:block}
 .chat-conversation small{color:#777;margin-top:5px}
 .chat-empty{padding:25px;color:#777;font-size:13px;line-height:1.6}
@@ -45,8 +45,10 @@
 .chat-top-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .chat-push-setup{width:100%;max-width:1180px;margin:0 auto 18px;padding:14px 16px;border:1px solid var(--border,#e7e1f3);border-radius:14px;background:var(--surface,#fff);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .chat-push-setup p{margin:0;font-size:13px;color:var(--muted,#777);flex:1;min-width:180px}
-@media(max-width:760px){.chat-shell{grid-template-columns:1fr}.chat-list{max-height:220px}.chat-room{min-height:500px}.chat-messages{min-height:270px}.chat-bubble{max-width:88%}}
+.chat-room-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chat-safety-actions{display:flex;gap:6px;flex-wrap:wrap}.chat-safety-actions button{border:1px solid #e5d9f5;border-radius:8px;padding:8px 10px;background:#f5f0fb;color:#4d2ca4;font-size:11px;font-weight:750}.chat-safety-actions button:last-child{background:#fff2f2;border-color:#f2d0d0;color:#a52b3a}.chat-safety-actions button:disabled{opacity:.5}.chat-room-head{flex-wrap:wrap}@media(max-width:760px){.chat-shell{grid-template-columns:1fr}.chat-list{max-height:220px}.chat-room{min-height:500px}.chat-messages{min-height:270px}.chat-bubble{max-width:88%}}
 </style>
+  <link rel="stylesheet" href="cookie-consent.css">
+  <link rel="stylesheet" href="noble-3d.css">
 </head>
 <body class="detail-page">
 <header class="topbar">
@@ -75,8 +77,17 @@
 <div class="chat-shell">
 <aside class="chat-panel"><div class="chat-sidebar-head"><h2>Your conversations</h2><p>Buyer–seller chats and support requests</p></div><div id="chatConversationList" class="chat-list"><div class="chat-empty">Loading conversations…</div></div></aside>
 <section class="chat-panel chat-room">
-<div class="chat-room-head"><div><h2 id="chatRoomTitle">Choose a conversation</h2><p id="chatRoomSubtitle">Your messages will appear here.</p></div><button id="chatSignOut" class="secondary-btn" type="button">Sign out</button></div>
-<div class="chat-safety-note">Safety reminder: keep payments on Noble Marketplace. Never share passwords, OTPs, bank PINs or verification codes, and avoid suspicious links.</div><section id="nobleBotPanel" class="noble-bot-panel hidden"><strong>✦ Ask Noble Bot</strong><p>Get guided help with orders, delivery, payments, refunds, seller tools or suspected counterfeit products. Bot replies appear in this conversation. Account-specific decisions still go to Noble Support.</p><form id="nobleBotForm" class="noble-bot-form"><textarea id="nobleBotPrompt" maxlength="1200" placeholder="Ask Noble Bot a question…" required></textarea><div class="chat-compose-row"><span id="nobleBotStatus" class="chat-notice" role="status"></span><button id="nobleBotSendButton" class="primary-btn" type="submit">Ask Noble Bot →</button></div></form></section><div id="chatMessages" class="chat-messages"><div class="chat-empty">Select a conversation on the left, or start a support request above.</div></div>
+<div class="chat-room-head"><div><h2 id="chatRoomTitle">Choose a conversation</h2><p id="chatRoomSubtitle">Your messages will appear here.</p></div><div class="chat-room-actions"><div id="chatSafetyActions" class="chat-safety-actions hidden"><button id="chatReportButton" type="button">Report conversation</button><button id="chatBlockButton" type="button">Block user</button></div><button id="chatSignOut" class="secondary-btn" type="button">Sign out</button></div></div>
+<div class="chat-safety-note">Safety reminder: keep payments on Noble Marketplace. Never share passwords, OTPs, bank PINs or verification codes, and avoid suspicious links.</div>
+<p id="chatSafetyStatus" class="chat-notice" role="status"></p>
+<section id="chatSafetyReportPanel" class="chat-ticket-form hidden">
+<h2>Report this conversation</h2><p class="muted">Tell Noble what happened. Reports are reviewed by the Noble team.</p>
+<form id="chatSafetyReportForm">
+<label for="chatSafetyReason">Reason</label><select id="chatSafetyReason" required><option value="">Choose a reason</option><option value="scam">Scam or attempted fraud</option><option value="harassment">Harassment or abusive messages</option><option value="suspicious_payment">Suspicious payment request</option><option value="misleading_listing">Misleading product or seller information</option><option value="other">Other safety concern</option></select>
+<label for="chatSafetyDetails">Details</label><textarea id="chatSafetyDetails" rows="3" minlength="10" maxlength="3000" required placeholder="Explain what happened (at least 10 characters)."></textarea>
+<div class="chat-compose-row"><button class="primary-btn" type="submit">Submit report</button><button id="chatSafetyReportCancel" class="secondary-btn" type="button">Cancel</button></div>
+<p id="chatSafetyReportMessage" class="chat-notice" role="status"></p>
+</form></section><section id="nobleBotPanel" class="noble-bot-panel hidden"><strong>✦ Ask Noble Bot</strong><p>Get guided help with orders, delivery, payments, refunds, seller tools or suspected counterfeit products. Bot replies appear in this conversation. Account-specific decisions still go to Noble Support.</p><form id="nobleBotForm" class="noble-bot-form"><textarea id="nobleBotPrompt" maxlength="1200" placeholder="Ask Noble Bot a question…" required></textarea><div class="chat-compose-row"><span id="nobleBotStatus" class="chat-notice" role="status"></span><button id="nobleBotSendButton" class="primary-btn" type="submit">Ask Noble Bot →</button></div></form></section><div id="chatMessages" class="chat-messages"><div class="chat-empty">Select a conversation on the left, or start a support request above.</div></div>
 <form id="chatCompose" class="chat-compose hidden">
 <textarea id="chatMessageText" maxlength="4000" placeholder="Write a message…" aria-label="Write a message"></textarea>
 <div class="chat-compose-row"><input id="chatAttachment" type="file" accept="image/jpeg,image/png,image/webp"><button id="chatSendButton" class="primary-btn" type="submit">Send message →</button></div>
@@ -91,4 +102,5 @@
 <script src="config.js"></script>
 <script src="chat.js"></script>
 <script src="pwa.js"></script>
+  <script src="cookie-consent.js"></script>
 </body></html>

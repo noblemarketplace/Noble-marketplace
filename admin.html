@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="admin-3d.css">
 <meta name="theme-color" content="#0b100e">
 <title>Noble Marketplace | Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -206,6 +207,7 @@ body{background:#170d2b;color:#fff}
 a{color:#e8d8a0}
 
 </style>
+  <link rel="stylesheet" href="cookie-consent.css">
 </head>
 <body>
 
@@ -234,6 +236,8 @@ a{color:#e8d8a0}
    <button class="nav-btn" data-view="products"><span class="nav-icon">◇</span> Product review</button>
    <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
    <a class="nav-btn" href="partner-admin.html"><span class="nav-icon">♧</span> Partner management</a>
+   <a class="nav-btn" href="affiliate-admin.html"><span class="nav-icon">✦</span> Affiliate programme</a>
+   <a class="nav-btn" href="chat-reports.html"><span class="nav-icon">⚑</span> Chat safety reports</a>
    <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
    <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
@@ -330,6 +334,11 @@ a{color:#e8d8a0}
     <p class="sub">This page records and tracks payouts; it does not send money. Mark a payout as Paid only after the bank transfer has actually succeeded and you have its transfer reference.</p>
     <div id="payoutList"><div class="empty">Loading seller payouts...</div></div>
    </div>
+   <div class="panel">
+    <div class="section-head"><h2>Payments awaiting manual review</h2><span class="sub" id="paymentReviewCount"></span></div>
+    <p class="sub">This queue shows successful Paystack charges received after an order was already closed. Complete the refund in Paystack or through the approved bank process first, then record its successful reference here. Noble does not send the refund automatically.</p>
+    <div id="paymentReviewList"><div class="empty">Loading payment reviews...</div></div>
+   </div>
   </section>
   <section id="categoriesView" class="hidden">
    <div class="panel"><div class="section-head"><h2>All 16 marketplace categories</h2><span class="sub">Global category structure</span></div>
@@ -406,7 +415,7 @@ a{color:#e8d8a0}
   $("loginScreen").classList.toggle("hidden",yes);
  }
  function money(value){
-  return "₦"+Number(value||0).toLocaleString("en-NG");
+  return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
  }
  function safeStatus(status){
   return ["pending","active","inactive","rejected","approved"].includes(status)?status:"unknown";
@@ -625,6 +634,50 @@ a{color:#e8d8a0}
    actions.append(statusSelect,reference,note,save);card.appendChild(actions);list.appendChild(card);
   });
  }
+ async function loadPaymentReviews(){
+  const {data,error}=await db.from("payment_transactions")
+   .select("id,order_id,buyer_id,provider,provider_reference,amount_ngn,currency,status,processing_fee_ngn,created_at,verified_at,refund_reference")
+   .eq("status","awaiting_verification")
+   .order("created_at",{ascending:false}).limit(100);
+  if(error){message("Could not load late payment reviews: "+error.message,true);return;}
+  const reviews=data||[];
+  $("paymentReviewCount").textContent=reviews.length+" awaiting review";
+  const list=$("paymentReviewList");list.innerHTML="";
+  if(!reviews.length){
+   list.innerHTML='<div class="empty"><strong>No late payments awaiting review</strong>Successful payments received after a closed order will appear here if manual reconciliation is needed.</div>';
+   return;
+  }
+  reviews.forEach(tx=>{
+   const card=document.createElement("article");card.className="order-card";
+   const heading=document.createElement("h3");heading.textContent="Late Paystack payment · "+money(tx.amount_ngn);card.appendChild(heading);
+   const meta=document.createElement("div");meta.className="order-meta";
+   meta.textContent="Order: "+tx.order_id+" · Buyer ID: "+tx.buyer_id+" · Paystack reference: "+(tx.provider_reference||"not available")+" · Verified: "+new Date(tx.verified_at||tx.created_at).toLocaleString("en-NG");
+   card.appendChild(meta);
+   const fee=document.createElement("div");fee.className="order-meta";fee.textContent="Actual Paystack processing fee: "+money(tx.processing_fee_ngn);card.appendChild(fee);
+   const note=document.createElement("p");note.className="sub";note.textContent="Only use this action after you have completed and verified the customer's refund outside Noble. The reference is saved for audit; this button does not transfer money.";
+   card.appendChild(note);
+   const actions=document.createElement("div");actions.className="order-actions";
+   const reference=document.createElement("input");reference.className="field";reference.style.margin="0";reference.maxLength=160;reference.placeholder="Completed refund / bank transfer reference";
+   const adminNote=document.createElement("input");adminNote.className="field";adminNote.style.margin="0";adminNote.maxLength=1000;adminNote.placeholder="Optional reconciliation note";
+   const save=document.createElement("button");save.className="btn btn-green";save.textContent="Record completed refund";
+   save.addEventListener("click",async()=>{
+    const refundReference=reference.value.trim();
+    if(!refundReference){message("Enter the successful refund reference before reconciling this payment.",true);return;}
+    if(!confirm("Have you already completed the refund in Paystack or through the bank and verified it succeeded? Only continue after the money has been returned."))return;
+    save.disabled=true;save.textContent="Recording…";
+    const {error}=await db.rpc("admin_reconcile_late_paystack_payment",{
+     p_transaction_id:tx.id,
+     p_refund_reference:refundReference,
+     p_admin_note:adminNote.value.trim()||null
+    });
+    if(error){save.disabled=false;save.textContent="Record completed refund";message("Could not reconcile late payment: "+error.message,true);return;}
+    message("Completed refund reference recorded. Noble did not initiate or transfer the refund.");
+    await loadPaymentReviews();
+   });
+   actions.append(reference,adminNote,save);card.appendChild(actions);list.appendChild(card);
+  });
+ }
+
  async function loadSellers(){
   message("Refreshing seller information...");
   const [appResult,profileResult]=await Promise.all([
@@ -1089,7 +1142,7 @@ a{color:#e8d8a0}
   if(view==="sellers")loadSellers();
   if(view==="products")renderProducts();
   if(view==="orders")loadOrders();
-  if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
+  if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();loadPaymentReviews();}
   if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
   if(view==="support")loadSupportInbox();
  }
@@ -1131,7 +1184,7 @@ a{color:#e8d8a0}
  async function refreshAll(){
   await loadProducts();
   await loadSellers();
-  if(!$("payoutsView").classList.contains("hidden")){await loadPayoutEligibleOrders();await loadPayouts();}
+  if(!$("payoutsView").classList.contains("hidden")){await loadPayoutEligibleOrders();await loadPayouts();await loadPaymentReviews();}
  }
 
  async function start(){
@@ -1183,5 +1236,6 @@ a{color:#e8d8a0}
  start();
 })();
 </script>
+  <script src="cookie-consent.js"></script>
 </body>
 </html>

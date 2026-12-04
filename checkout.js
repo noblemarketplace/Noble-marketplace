@@ -265,7 +265,7 @@
         quantity: item.quantity
       }));
       const { data, error } = await db.functions.invoke("create-order", {
-        body: { delivery: deliveryDetails, items }
+        body: { delivery: deliveryDetails, items, affiliate_click_token: (() => { try { const a = JSON.parse(localStorage.getItem("noble_affiliate_attribution_v1") || "null"); return a && a.expires_at && Date.parse(a.expires_at) > Date.now() && items.some(item => item.product_id === a.product_id) ? a.token : null; } catch (_) { return null; } })() }
       });
       if (error) {
         let message = error.message || "We couldn't create your order.";
@@ -279,6 +279,9 @@
       }
       if (!data?.success || !data?.order?.order_id) {
         throw new Error(data?.error || "The order service returned an incomplete response.");
+      }
+      if (data.incentives_applied === false) {
+        throw new Error(data.incentive_warning || "NobleRewards could not be applied. No payment has been started. Please contact Noble support.");
       }
 
       let paymentUrl = null;
@@ -298,6 +301,7 @@
 
       localStorage.removeItem("noble_marketplace_cart_v1");
       localStorage.removeItem(DELIVERY_STORAGE_KEY);
+      localStorage.removeItem("noble_affiliate_attribution_v1");
       window.NobleCart?.updateBadge?.();
       $("checkoutLayout").classList.add("hidden");
       $("checkoutEmpty").classList.remove("hidden");
@@ -313,6 +317,13 @@
         : paymentUrl
           ? "Continue securely to Paystack to complete your payment."
           : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
+      const incentiveNote = document.createElement("p");
+      incentiveNote.className = "muted";
+      if (Number(data.order.first_purchase_discount_ngn || 0) > 0) {
+        incentiveNote.textContent = "NobleRewards first-purchase discount applied: " + formatNaira(data.order.first_purchase_discount_ngn) + ". Your Paystack payment total includes this discount.";
+      } else if (data.incentive_warning) {
+        incentiveNote.textContent = data.incentive_warning;
+      }
       const ordersLink = document.createElement("a");
       ordersLink.className = "primary-btn";
       ordersLink.href = "my-orders.html";
@@ -323,6 +334,7 @@
       link.href = "index.html#shop";
       link.textContent = "Continue browsing";
       $("checkoutEmpty").append(heading, paragraph, status);
+      if (incentiveNote.textContent) $("checkoutEmpty").append(incentiveNote);
       if (paymentUrl) {
         const payLink = document.createElement("a");
         payLink.className = "primary-btn";

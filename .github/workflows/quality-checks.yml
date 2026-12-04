@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - feature/noble-global-house-ad
+      - feature/temu-inspired-buyer-experience
+      - feature/noble-affiliate-seller-settlement
+      - feature/noble-creator-recruitment-3d
   pull_request:
     branches:
       - main
@@ -21,6 +24,101 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate buyer experience JavaScript syntax
+        run: node --check buyer-experience.js
+
+      - name: Validate cookie consent JavaScript syntax
+        run: node --check cookie-consent.js
+
+      - name: Validate marketplace feature JavaScript syntax
+        run: |
+          node --check script.js
+          node --check recommendations.js
+          node --check visual-search.js
+          node --check affiliate.js
+          node --check affiliate-admin.js
+          node --check seller-settlement.js
+          node --check product.js
+          node --check checkout.js
+          node --check chat.js
+          node --check chat-reports.js
+
+      - name: Validate Noble admin inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          source = Path("admin.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", source, flags=re.IGNORECASE | re.DOTALL)
+          inline_scripts = [script for script in scripts if script.strip()]
+          if not inline_scripts:
+              raise SystemExit("FAIL: No inline admin script was found to validate.")
+          for index, script in enumerate(inline_scripts):
+              target = Path(f"/tmp/noble-admin-inline-{index}.js")
+              target.write_text(script, encoding="utf-8")
+              subprocess.run(["node", "--check", str(target)], check=True)
+          print(f"Validated {len(inline_scripts)} inline admin script(s).")
+          PY
+
+      - name: Set up Deno for Supabase Edge Functions
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/create-order/index.ts
+          deno check --no-lock supabase/functions/initialize-paystack/index.ts
+          deno check --no-lock supabase/functions/verify-paystack/index.ts
+          deno check --no-lock supabase/functions/track-affiliate-click/index.ts
+          deno check --no-lock supabase/functions/paystack-webhook/index.ts
+          deno check --no-lock supabase/functions/_shared/paystack-signature.ts
+          deno test --no-lock supabase/functions/_shared/paystack-signature.test.ts
+          deno test --no-lock supabase/functions/paystack-webhook/signature_test.ts
+
+      - name: Validate SQL migration syntax
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          from pglast import parse_plpgsql, parse_sql
+
+          migrations = sorted(list(Path("supabase/migrations").glob("*.sql")) + list(Path("supabase/staging").glob("*.sql")))
+          if not migrations:
+              raise SystemExit("No Supabase migrations were found.")
+          function_pattern = re.compile(
+              r"(CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"LANGUAGE\s+plpgsql\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"AS\s+(\$[A-Za-z0-9_]*\$).*?\2\s*;)",
+              re.IGNORECASE | re.DOTALL,
+          )
+          all_function_pattern = re.compile(
+              r"(CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b"
+              r"(?:(?!CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b).)*?"
+              r"AS\s+(\$[A-Za-z0-9_]*\$).*?\2\s*;)",
+              re.IGNORECASE | re.DOTALL,
+          )
+          for migration in migrations:
+              source = migration.read_text(encoding="utf-8")
+              parse_sql(source)
+              functions = list(function_pattern.finditer(source))
+              all_functions = list(all_function_pattern.finditer(source))
+              if "LANGUAGE plpgsql" in source and not functions:
+                  raise SystemExit(f"FAIL: No PL/pgSQL function bodies were parsed in {migration}")
+              for function in functions:
+                  parse_plpgsql(function.group(1))
+              for function in all_functions:
+                  header = re.split(r"\bAS\b", function.group(1), maxsplit=1, flags=re.IGNORECASE)[0]
+                  if re.search(r"SECURITY\s+DEFINER", header, re.IGNORECASE) and not re.search(r"SET\s+search_path", header, re.IGNORECASE):
+                      raise SystemExit(f"FAIL: SECURITY DEFINER function has no fixed search_path in {migration}")
+              print(f"SQL and {len(functions)} PL/pgSQL function bodies OK: {migration}")
+          PY
+
       - name: Verify Noble homepage and advert
         run: |
           python3 - <<'PY'
@@ -29,12 +127,315 @@ jobs:
 
           html_path = Path("index.html")
           css_path = Path("style.css")
+          buyer_css_path = Path("buyer-experience.css")
+          buyer_js_path = Path("buyer-experience.js")
+          service_worker_path = Path("service-worker.js")
+          cookie_css_path = Path("cookie-consent.css")
+          cookie_js_path = Path("cookie-consent.js")
+          privacy_path = Path("privacy.html")
+          noble_3d_path = Path("noble-3d.css")
+          brand_ad_path = Path("noble-brand-ad.css")
+          admin_3d_path = Path("admin-3d.css")
+          admin_html_path = Path("admin.html")
 
           if not html_path.is_file() or not css_path.is_file():
               raise SystemExit("FAIL: Homepage or stylesheet is missing.")
+          if not buyer_css_path.is_file() or not buyer_js_path.is_file() or not service_worker_path.is_file() or not cookie_css_path.is_file() or not cookie_js_path.is_file() or not privacy_path.is_file() or not noble_3d_path.is_file() or not brand_ad_path.is_file():
+              raise SystemExit("FAIL: Buyer experience assets or service worker are missing.")
 
           html = html_path.read_text(encoding="utf-8")
           css = css_path.read_text(encoding="utf-8")
+          buyer_css = buyer_css_path.read_text(encoding="utf-8")
+          buyer_js = buyer_js_path.read_text(encoding="utf-8")
+          service_worker = service_worker_path.read_text(encoding="utf-8")
+          cookie_css = cookie_css_path.read_text(encoding="utf-8")
+          cookie_js = cookie_js_path.read_text(encoding="utf-8")
+          privacy_html = privacy_path.read_text(encoding="utf-8")
+          vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
+          noble_3d_css = noble_3d_path.read_text(encoding="utf-8")
+          brand_ad_css = brand_ad_path.read_text(encoding="utf-8")
+          admin_3d_css = admin_3d_path.read_text(encoding="utf-8")
+          admin_html = admin_html_path.read_text(encoding="utf-8")
+          affiliate_html = Path("affiliate.html").read_text(encoding="utf-8")
+          affiliate_admin_html = Path("affiliate-admin.html").read_text(encoding="utf-8")
+          affiliate_css = Path("affiliate.css").read_text(encoding="utf-8")
+          creator_migration = Path("supabase/migrations/20261204020000_noble_creator_recruitment_and_milestones.sql")
+          if not creator_migration.is_file():
+              raise SystemExit("FAIL: Creator recruitment migration is missing.")
+          creator_sql = creator_migration.read_text(encoding="utf-8")
+          affiliate_migration = Path("supabase/migrations/20261204000000_noble_affiliate_and_seller_fee_settlement.sql")
+          chat_migration = Path("supabase/migrations/20261204010000_noble_chat_safety_controls.sql")
+          if not affiliate_migration.is_file() or not chat_migration.is_file():
+              raise SystemExit("FAIL: Affiliate or chat safety migration is missing.")
+          affiliate_sql = affiliate_migration.read_text(encoding="utf-8")
+          chat_sql = chat_migration.read_text(encoding="utf-8")
+          late_payment_migration = Path("supabase/migrations/20261204060000_noble_late_payment_reconciliation.sql")
+          if not late_payment_migration.is_file():
+              raise SystemExit("FAIL: Late Paystack payment reconciliation migration is missing.")
+          late_payment_sql = late_payment_migration.read_text(encoding="utf-8")
+          fee_policy_migration = Path("supabase/migrations/20261204120000_noble_absorbs_paystack_processing_fees.sql")
+          if not fee_policy_migration.is_file():
+              raise SystemExit("FAIL: Noble-funded Paystack processing fee migration is missing.")
+          fee_policy_sql = fee_policy_migration.read_text(encoding="utf-8")
+          video_reward_migration = Path("supabase/migrations/20261204130000_noble_creator_video_reward_ledger.sql")
+          if not video_reward_migration.is_file():
+              raise SystemExit("FAIL: Creator video reward wallet ledger migration is missing.")
+          video_reward_sql = video_reward_migration.read_text(encoding="utf-8")
+          private_video_review_migration = Path("supabase/migrations/20261204140000_noble_private_creator_video_review.sql")
+          private_seller_terms_migration = Path("supabase/migrations/20261204150000_noble_private_seller_terms_acceptance.sql")
+          if not private_video_review_migration.is_file() or not private_seller_terms_migration.is_file():
+              raise SystemExit("FAIL: Private-schema SECURITY DEFINER migrations are missing.")
+          private_video_review_sql = private_video_review_migration.read_text(encoding="utf-8")
+          private_seller_terms_sql = private_seller_terms_migration.read_text(encoding="utf-8")
+          verify_source = Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8")
+          webhook_source = Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8")
+          if affiliate_sql.lower().count("if v_tx.status = 'refunded' then") != 2:
+              raise SystemExit("FAIL: Both payment-confirmation RPC definitions must keep refunded transactions final.")
+          if affiliate_sql.lower().count("if v_tx.status = 'awaiting_verification' then") != 2:
+              raise SystemExit("FAIL: Both payment-confirmation RPC definitions must keep review-held transactions idempotent.")
+          if 'tx.status === "refunded"' not in verify_source or 'tx.status === "awaiting_verification"' not in verify_source:
+              raise SystemExit("FAIL: Paystack verification endpoint must stop on refunded/review-held transactions.")
+          if 'transaction.status === "refunded"' not in webhook_source or 'transaction.status === "awaiting_verification"' not in webhook_source:
+              raise SystemExit("FAIL: Paystack webhook must stop on refunded/review-held transactions.")
+          if "noble_internal.admin_reconcile_late_paystack_payment_internal" not in late_payment_sql:
+              raise SystemExit("FAIL: Late-payment reconciliation internals must remain outside the exposed public schema.")
+          if "set status = 'failed', updated_at = now()" in affiliate_sql.lower():
+              raise SystemExit("FAIL: Order cancellation must not update a nonexistent payment_transactions.updated_at column.")
+          if "set status = 'failed'\n    where order_id = new.id" not in affiliate_sql:
+              raise SystemExit("FAIL: Order cancellation must fail pending Paystack attempts without touching a nonexistent timestamp.")
+          if "create or replace function noble_internal.noble_chat_participants" not in chat_sql.lower():
+              raise SystemExit("FAIL: Chat RLS participant helper is missing.")
+          if "noble_internal.noble_chat_participants(" not in chat_sql:
+              raise SystemExit("FAIL: Chat block/report policies do not use the non-recursive participant helper.")
+          fk_migration = Path("supabase/migrations/20261204030000_noble_fk_performance_indexes.sql")
+          if not fk_migration.is_file():
+              raise SystemExit("FAIL: Noble foreign-key performance index migration is missing.")
+          fk_sql = fk_migration.read_text(encoding="utf-8")
+          payment_lock_migration = Path("supabase/migrations/20261204050000_noble_single_pending_paystack_per_buyer.sql")
+          if not payment_lock_migration.is_file():
+              raise SystemExit("FAIL: Single pending Paystack payment migration is missing.")
+          payment_lock_sql = payment_lock_migration.read_text(encoding="utf-8")
+          payment_admin_fk_migration = Path("supabase/migrations/20261204070000_noble_payment_reconciliation_fk_index.sql")
+          if not payment_admin_fk_migration.is_file():
+              raise SystemExit("FAIL: Payment reconciliation foreign-key index migration is missing.")
+          payment_admin_fk_sql = payment_admin_fk_migration.read_text(encoding="utf-8")
+          for label, sql in [("Affiliate", affiliate_sql), ("Chat safety", chat_sql), ("Creator rewards", creator_sql)]:
+              if sql.count("$function$") % 2:
+                  raise SystemExit("FAIL: " + label + " migration has an unmatched function delimiter.")
+              if sql.count("(") != sql.count(")"):
+                  raise SystemExit("FAIL: " + label + " migration has unbalanced parentheses.")
+          confirm_marker = "create or replace function public.confirm_paystack_payment_with_fee("
+          confirm_definitions = affiliate_sql.split(confirm_marker)[1:]
+          if len(confirm_definitions) != 2:
+              raise SystemExit("FAIL: Paystack confirmation function definitions are missing or unexpectedly duplicated.")
+          confirm_bodies = [definition.split("$function$;", 1)[0] for definition in confirm_definitions]
+          if confirm_bodies[0] != confirm_bodies[1]:
+              raise SystemExit("FAIL: Duplicate Paystack confirmation functions do not match.")
+          if "oi.seller_processing_fee_ngn - ae.amount_ngn" in affiliate_sql:
+              raise SystemExit("FAIL: Seller Paystack fees must not reduce Noble's affiliate commission budget.")
+          if "seller_processing_fee_ngn = 0" not in fee_policy_sql or "processing_fee_ngn = v_fee_ngn" not in fee_policy_sql:
+              raise SystemExit("FAIL: New Paystack settlement must record the processor fee for Noble and leave seller deductions at zero.")
+          if "seller_net_ngn = greatest(0, oi.seller_net_ngn -" in fee_policy_sql:
+              raise SystemExit("FAIL: Noble-funded Paystack fees must never be deducted from seller net proceeds.")
+          if "2026-12-04-v2" not in fee_policy_sql:
+              raise SystemExit("FAIL: New Noble-funded seller settlement terms version is missing.")
+          if "admin_review_creator_video_submission" not in video_reward_sql or "'creator_video', p_submission_id" not in video_reward_sql:
+              raise SystemExit("FAIL: Admin video approval must create a wallet reward ledger entry.")
+          if "'available'" not in video_reward_sql or "'NGN'" not in video_reward_sql:
+              raise SystemExit("FAIL: Approved creator video rewards must be available in the NGN wallet.")
+          if "noble_internal.admin_review_creator_video_submission" not in private_video_review_sql or "security invoker" not in private_video_review_sql.lower():
+              raise SystemExit("FAIL: Creator video admin review must use a private SECURITY DEFINER function and public SECURITY INVOKER wrapper.")
+          if "noble_internal.accept_seller_fee_terms" not in private_seller_terms_sql or "security invoker" not in private_seller_terms_sql.lower():
+              raise SystemExit("FAIL: Seller terms acceptance must use a private SECURITY DEFINER function and public SECURITY INVOKER wrapper.")
+
+          payout_marker = "create or replace function public.admin_create_order_payouts("
+          payout_definitions = affiliate_sql.split(payout_marker)[1:]
+          if len(payout_definitions) != 1:
+              raise SystemExit("FAIL: Exact-value seller payout preparation function is missing or duplicated.")
+          payout_definition = payout_definitions[0].split("$function$;", 1)[0]
+          if "sum(coalesce(oi.seller_net_ngn, 0))" not in payout_definition or "::bigint" in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must preserve decimal seller net amounts.")
+
+          if "rr.status in ('submitted','under_review','approved')" not in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must block open refund requests.")
+          if "br.status in ('submitted','under_review','awaiting_seller')" not in payout_definition:
+              raise SystemExit("FAIL: Seller payout preparation must block unresolved buyer reports.")
+          seller_payout_update_marker = "create or replace function public.admin_update_seller_payout("
+          seller_payout_update_definitions = affiliate_sql.split(seller_payout_update_marker)[1:]
+          if len(seller_payout_update_definitions) != 1:
+              raise SystemExit("FAIL: Protected seller payout update function is missing or duplicated.")
+          seller_payout_update = seller_payout_update_definitions[0].split("$function$;", 1)[0]
+          if "rr.status in ('submitted','under_review','approved')" not in seller_payout_update:
+              raise SystemExit("FAIL: Seller payout updates must block open refund requests.")
+          if "br.status in ('submitted','under_review','awaiting_seller')" not in seller_payout_update:
+              raise SystemExit("FAIL: Seller payout updates must block unresolved buyer reports.")
+          if "rr.status in ('submitted','under_review','approved')" not in affiliate_sql[affiliate_sql.rfind("create or replace function public.refresh_affiliate_earnings_for_order("):]:
+              raise SystemExit("FAIL: Affiliate earnings must be held for every active refund state.")
+
+          if "rr.status in ('submitted','pending','approved','processing')" in affiliate_sql or "rr.status in ('submitted','pending','approved','processing')" in creator_sql:
+              raise SystemExit("FAIL: Refund holds must use the database's valid refund statuses.")
+
+          if "rr.status in ('submitted','under_review','approved')" not in creator_sql:
+              raise SystemExit("FAIL: Creator rewards must be held for every valid active refund state.")
+
+          if "p_status in ('approved','processing','paid')" not in creator_sql or "v_batch_ngn <> v_request.amount_ngn" not in creator_sql or "v_batch_usd <> v_request.amount_usd" not in creator_sql:
+              raise SystemExit("FAIL: Creator payout approvals and payments must validate the exact reserved batch.")
+          if "create or replace function public.admin_update_refund_request(" not in affiliate_sql:
+              raise SystemExit("FAIL: Refund decision must serialize against seller payout changes.")
+          refund_update = affiliate_sql.split("create or replace function public.admin_update_refund_request(", 1)[1].split("$function$;", 1)[0]
+
+          if "affiliate payout for this order is processing or has already been paid" not in refund_update:
+              raise SystemExit("FAIL: Refund approval must reconcile affiliate payouts already in flight or paid.")
+
+          if "apr.status = 'processing'" not in creator_sql or "payout_request_id = case" not in creator_sql:
+              raise SystemExit("FAIL: Affiliate payout batches in processing must retain auditable order links during holds.")
+          if "status in ('requested','pending','available','void')" not in creator_sql:
+              raise SystemExit("FAIL: Rejecting a held affiliate payout must release batch links without reopening void earnings.")
+          if "for update" not in refund_update or "select * into v_order" not in refund_update:
+              raise SystemExit("FAIL: Refund decisions must lock the order before changing payment status.")
+          if "from public.orders o" not in seller_payout_update or "for update" not in seller_payout_update:
+              raise SystemExit("FAIL: Seller payout changes must lock the order against concurrent refund decisions.")
+
+          payout_order_lock = seller_payout_update.find("from public.orders o")
+          payout_row_lock = seller_payout_update.find("from public.seller_payouts sp", payout_order_lock + 1)
+          if payout_order_lock < 0 or payout_row_lock < 0 or payout_order_lock > payout_row_lock:
+              raise SystemExit("FAIL: Seller payout updates must lock the order before locking the payout row.")
+
+          for label, source_text, marker in [
+              ("Buyer incentive serialization", affiliate_sql, "pg_catalog.pg_advisory_xact_lock"),
+              ("Pending first-order discount guard", affiliate_sql, "pending_claim.first_purchase_discount_ngn > 0"),
+              ("Same-product affiliate attribution", affiliate_sql, "oi.product_id = v_click.product_id"),
+              ("Buyer report affiliate hold", affiliate_sql, "br.status in ('submitted','under_review','awaiting_seller')"),
+              ("First successful order enforcement", creator_sql, "noble_enforce_first_paid_order_affiliate"),
+              ("Correct NGN payout reservation", creator_sql, "where affiliate_id = v_user and currency = 'NGN' and status = 'available'"),
+              ("Correct USD payout reservation", creator_sql, "where affiliate_id = v_user and currency = 'USD' and status = 'available'"),
+              ("Currency-aware reward dispute hold", creator_sql, "amount_usd = case when order_id = p_order_id and v_void then 0 else amount_usd end"),
+              ("Chat trigger permission hardening", chat_sql, "revoke all on function public.prevent_blocked_noble_message()"),
+              ("No payment when rewards fail", Path("checkout.js").read_text(encoding="utf-8"), "data.incentives_applied === false"),
+              ("Seller agreement required before product upload", Path("script.js").read_text(encoding="utf-8"), "seller_fee_agreements"),
+              ("Database blocks listings without seller agreement", affiliate_sql, "noble_seller_fee_terms_before_product_listing"),
+              ("Checkout verifies seller settlement acceptance", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
+              ("Seller settlement dashboard excludes unpaid orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.eq("orders.payment_status","paid")'),
+              ("Seller settlement page accepts current v2 policy", Path("seller-settlement.js").read_text(encoding="utf-8"), 'p_terms_version:"2026-12-04-v2"'),
+              ("Seller settlement excludes cancelled orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","cancelled")'),
+              ("Seller settlement excludes refunded orders", Path("seller-settlement.js").read_text(encoding="utf-8"), '.neq("orders.status","refunded")'),
+              ("Buyer report order index", affiliate_sql, "noble_buyer_reports_order_status_idx"),
+              ("Order items product index", affiliate_sql, "noble_order_items_product_idx"),
+              ("Products seller index", affiliate_sql, "noble_products_seller_idx"),
+              ("Payment transaction buyer index", affiliate_sql, "noble_payment_transactions_buyer_idx"),
+
+              ("Noble absorbs Paystack processing fees", fee_policy_sql, "Noble pays the processor fee."),
+              ("Paystack fee stored to kobo precision", affiliate_sql, "processing_fee_ngn numeric(14,2)"),
+              ("Seller processing fee stored to kobo precision", affiliate_sql, "seller_processing_fee_ngn numeric(14,2)"),
+              ("Seller net supports kobo precision", affiliate_sql, "alter column seller_net_ngn type numeric(14,2)"),
+              ("Paystack kobo fee converted exactly to NGN decimals", affiliate_sql, "round(greatest(0,p_processing_fee_kobo)::numeric / 100, 2)"),
+              ("Seller settlement displays kobo precision", Path("seller-settlement.js").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
+              ("Admin payout displays kobo precision", Path("admin.html").read_text(encoding="utf-8"), "minimumFractionDigits:2,maximumFractionDigits:2"),
+              ("Seller Paystack fee does not reduce Noble affiliate commission", affiliate_sql, "oi.commission_amount_ngn - oi.buyer_discount_ngn - ae.amount_ngn"),
+              ("Seller Paystack fee does not reduce creator recruitment reward", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
+
+              ("Paystack initialization rechecks seller settlement acceptance", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "seller_fee_agreements"),
+              ("Paystack starts only while order is pending", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), '.eq("payment_status", "pending")'),
+              ("Paystack initialization checks processing-state update", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "processingError || !processingOrder"),
+
+              ("Inventory reservation flag", affiliate_sql, "add column if not exists inventory_reserved boolean not null default false"),
+              ("First-purchase discount removed after another order is paid", affiliate_sql, "first_purchase_discount_ngn = 0"),
+              ("Discount recalculation preserves delivery fee", affiliate_sql, "subtotal_ngn + coalesce(delivery_fee_ngn, 0) - v_discount"),
+              ("Cancelled unpaid order releases Paystack transaction slot", affiliate_sql, "update public.payment_transactions"),
+              ("One pending Paystack transaction per buyer", payment_lock_sql, "payment_transactions_one_pending_paystack_per_buyer_uidx"),
+              ("Payment reconciliation admin FK index", payment_admin_fk_sql, "payment_transactions_reconciled_by_idx"),
+              ("Paystack initializer blocks another buyer payment", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "Another Paystack payment is already in progress for your account"),
+              ("Paystack initializer revalidates incentives before session", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "apply_order_incentives"),
+              ("Paystack initializer reloads order total after incentives", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "refreshedOrder"),
+              ("Order creation reserves product stock", affiliate_sql, "set stock = stock - v_quantity"),
+              ("Inventory product locks are sorted", affiliate_sql, "order by value->>'product_id'"),
+              ("Order creation marks inventory reserved", affiliate_sql, "v_subtotal, 0, true"),
+                            ("Order creation RPC grants only service role", affiliate_sql, "grant execute on function public.create_marketplace_order(uuid,text,text,text,text,text,text,jsonb) to service_role"),
+              ("Order creation RPC not directly executable by buyers", affiliate_sql, "from public, anon, authenticated"),
+              ("Order expiry settings restricted to backend", affiliate_sql, "revoke all on table public.order_expiry_settings from anon, authenticated"),
+              ("Order expiry settings service role access", affiliate_sql, "grant all on table public.order_expiry_settings to service_role"),
+              ("Seller agreement cannot be directly inserted by browser roles", affiliate_sql, "revoke insert, update, delete on table public.seller_fee_agreements from anon, authenticated"),
+              ("Seller agreement acceptance goes through validated RPC", affiliate_sql, "create or replace function public.accept_seller_fee_terms"),
+              ("Seller agreement RPC rejects null or outdated terms", affiliate_sql, "p_terms_version is distinct from '2026-12-04-v1'"),
+              ("Creator recruitment UI confirms Noble-funded processing fees", Path("affiliate.html").read_text(encoding="utf-8"), "Noble absorbs Paystack processing fees as a separate operating expense"),
+              ("Creator recruitment terms confirm Noble-funded processing fees", Path("affiliate-terms.html").read_text(encoding="utf-8"), "Noble absorbs payment-processing fees as a separate operating expense"),
+              ("Affiliate payout details form", Path("affiliate.html").read_text(encoding="utf-8"), "affiliatePayoutDetailsForm"),
+              ("Affiliate payout bank data disclosed in privacy policy", Path("privacy.html").read_text(encoding="utf-8"), "Affiliate payout bank details are collected directly by Noble"),
+
+              ("Affiliate payout FAQ explains receipt and bank transfer", Path("affiliate.html").read_text(encoding="utf-8"), "How do I get paid my Affiliate commission?"),
+              ("Affiliate payout details table", creator_sql, "create table if not exists public.affiliate_payout_details"),
+              ("Affiliate payout details browser privileges restricted", Path("supabase/migrations/20261204040000_noble_affiliate_payout_details_privileges.sql").read_text(encoding="utf-8"), "revoke all on table public.affiliate_payout_details from public, anon, authenticated"),
+
+              ("Affiliate payout details owner and admin RLS", creator_sql, "using (user_id = (select auth.uid()) or (select public.is_noble_admin()))"),
+              ("Affiliate payout request saves account snapshot", creator_sql, "payout_details_snapshot"),
+              ("Affiliate payout requires saved bank details", creator_sql, "Save your bank payout details for this currency before requesting a payout."),
+              ("USD payout requires routing or SWIFT", creator_sql, "currency <> 'USD' or nullif(pg_catalog.btrim(routing_code),'') is not null"),
+              ("SWIFT field length is validated", creator_sql, "length(pg_catalog.btrim(swift_bic)) in (8,11)"),
+              ("Admin payout queue uses saved account snapshot", Path("affiliate-admin.js").read_text(encoding="utf-8"), "payout_details_snapshot"),
+              ("Affiliate payout details locked while request is active", creator_sql, "apr.status in ('pending','approved','processing')"),
+              ("Affiliate click conversion FK index", fk_sql, "affiliate_clicks_converted_order_id_idx"),
+              ("Affiliate click product FK index", fk_sql, "affiliate_clicks_product_id_idx"),
+              ("Affiliate earnings buyer FK index", fk_sql, "affiliate_earnings_buyer_id_idx"),
+              ("Affiliate earnings product FK index", fk_sql, "affiliate_earnings_product_id_idx"),
+              ("Affiliate payout details unique currency key and FK index", creator_sql, "affiliate_payout_details_user_currency_uidx"),
+              ("Affiliate inviter FK index", fk_sql, "affiliate_profiles_invited_by_idx"),
+              ("Conversation report target FK index", fk_sql, "noble_conversation_reports_reported_user_id_idx"),
+              ("Conversation report author FK index", fk_sql, "noble_conversation_reports_reporter_id_idx"),
+
+              ("Creator reward calculation excludes seller processing fee", creator_sql, "v_item.commission_amount_ngn - v_item.buyer_discount_ngn"),
+              ("Creator video wallet labels", Path("affiliate.js").read_text(encoding="utf-8"), "Creator video advertising reward"),
+              ("Admin approves videos through reward ledger RPC", Path("affiliate-admin.js").read_text(encoding="utf-8"), 'db.rpc("admin_review_creator_video_submission"'),
+
+              ("Inventory locks acquired in consistent product order", affiliate_sql, "order by value->>'product_id'"),
+              ("Unpaid cancellation restores reserved stock", affiliate_sql, "restore_unpaid_order_inventory"),
+              ("Unpaid cancellation restores reserved stock even during payment processing", affiliate_sql, "old.payment_status is distinct from 'paid'"),
+              ("24-hour expiry also cancels abandoned payment sessions", affiliate_sql, "o.payment_status in ('pending','processing','failed')"),
+              ("Order expiry RPC is backend-only", affiliate_sql, "revoke all on function public.cancel_expired_unpaid_orders() from public, anon, authenticated"),
+              ("Payment confirmation converts reservation to sold stock", affiliate_sql, "inventory_reserved = false"),
+
+              ("Single pending Paystack transaction per order", affiliate_sql, "payment_transactions_one_pending_paystack_per_order_idx"),
+              ("Paystack duplicate-attempt recovery", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "racedTx"),
+              ("Paystack webhook signature verification", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "verifyPaystackSignature"),
+              ("Paystack webhook verifies server-side transaction", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "/transaction/verify/"),
+              ("Paystack webhook confirms order idempotently", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "confirm_paystack_payment_with_fee"),
+              ("Late Paystack success never reopens cancelled orders", affiliate_sql, "status = 'awaiting_verification'"),
+              ("Late Paystack payment reconciliation is admin-only", late_payment_sql, "public.admin_reconcile_late_paystack_payment"),
+              ("Late Paystack reconciliation requires completed refund reference", late_payment_sql, "A completed refund reference is required."),
+              ("Late Paystack reconciliation updates closed order payment status", late_payment_sql, "set payment_status = 'refunded'"),
+              ("Late payment queue appears in Noble Admin", admin_html, "paymentReviewList"),
+              ("Admin records completed late-payment refund reference", admin_html, "admin_reconcile_late_paystack_payment"),
+              ("Late Paystack success is flagged for manual review in webhook", Path("supabase/functions/paystack-webhook/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
+              ("Buyer verification does not report closed-order payment as paid", Path("supabase/functions/verify-paystack/index.ts").read_text(encoding="utf-8"), "paid: false"),
+              ("Payment recheck detects closed-order late success", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "needs_review: true"),
+              ("Prior Paystack recovery requires the actual verified processing fee", Path("supabase/functions/initialize-paystack/index.ts").read_text(encoding="utf-8"), "priorFeeKobo"),
+              ("Paystack webhook bypasses JWT only for signed events", Path("supabase/config.toml").read_text(encoding="utf-8"), "verify_jwt = false"),
+              ("Create-order function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.create-order]\nverify_jwt = false"),
+              ("Initialize Paystack function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.initialize-paystack]\nverify_jwt = false"),
+              ("Verify Paystack function validates user token itself", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.verify-paystack]\nverify_jwt = false"),
+              ("Affiliate click tracking is public but input-validated", Path("supabase/config.toml").read_text(encoding="utf-8"), "[functions.track-affiliate-click]\nverify_jwt = false"),
+
+
+              ("Cancel unpaid order on incentive failure", Path("supabase/functions/create-order/index.ts").read_text(encoding="utf-8"), "cancellation_reason: \"NobleRewards could not be applied before payment.\""),
+              ("Affiliate click tracking function", Path("supabase/functions/track-affiliate-click/index.ts").read_text(encoding="utf-8"), "affiliate_clicks"),
+          ]:
+              if marker not in source_text:
+                  raise SystemExit("FAIL: " + label + " is missing.")
+          for marker in ["creator_recruitment_share_percent", "milestone_buyer_count", "noble_affiliate_tier", "noble_refresh_creator_rewards", "creator_recruitment", "milestone_reward_usd"]:
+              if marker not in creator_sql:
+                  raise SystemExit("FAIL: Creator rewards migration is missing " + marker)
+          for label, source, marker in [
+              ("Creator invitation form", affiliate_html, "affiliateInviteCode"),
+              ("Verified follower count form", affiliate_html, "affiliateFollowerCount"),
+              ("Creator invite link dashboard", affiliate_html, "creatorInviteLinkOutput"),
+              ("Creator reward tier FAQ", affiliate_html, "How much do I earn for recruiting a creator?"),
+              ("Admin creator verification", affiliate_admin_html, "settingRecruitmentShare"),
+              ("3D affiliate admin styling", affiliate_admin_html, "noble-3d.css"),
+              ("Affiliate dimensional cards", affiliate_css, "affiliate-recruit-card"),
+          ]:
+              if marker not in source:
+                  raise SystemExit("FAIL: " + label + " is missing.")
+          if "- v_item.seller_processing_fee_ngn" in creator_sql:
+              raise SystemExit("FAIL: Seller processing fees must not be deducted from Noble's creator recruitment commission.")
           orders_js_path = Path("my-orders.js")
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
@@ -46,6 +447,62 @@ jobs:
               raise SystemExit("FAIL: Found an invalid top-level shipment_feedback relationship.")
           if "const feedback=shipment.shipment_feedback||[]" not in orders_js:
               raise SystemExit("FAIL: Shipment feedback renderer is missing.")
+          recommendations_js = Path("recommendations.js").read_text(encoding="utf-8")
+          storefront_js = Path("script.js").read_text(encoding="utf-8")
+          feature_requirements = {
+              "Camera and image search": (html, "buyerImageSearchButton"),
+              "Real seller-listed deal shelf": (recommendations_js, "Clearance & Lightning Deals"),
+              "Product card ratings": (storefront_js, "product-rating"),
+              "Quick-add cart controls": (storefront_js, "[data-quick-add]"),
+              "Seller deal expiry": (Path("script.js").read_text(encoding="utf-8"), "deal_ends_at"),
+          }
+          for label, (source_text, marker) in feature_requirements.items():
+              if marker not in source_text:
+                  raise SystemExit("FAIL: " + label + " is missing.")
+          buyer_requirements = {
+              "Buyer search input": "buyerSearchInput",
+              "Fixed buyer navigation": "buyer-bottom-nav",
+              "Autoplay muted inline house advert": "autoplay muted loop playsinline",
+              "Optional advert sound control": "buyerPromoSound",
+              "Optional advert playback control": "buyerPromoPlayback",
+              "Buyer account panel": "buyerYouBackdrop",
+              "PWA buyer asset cache": "buyer-experience.js",
+              "Cookie consent panel": "Privacy &amp; cookie settings",
+              "Reject optional cookies control": "Reject optional cookies",
+              "Essential storage is always on": "essential:true",
+              "Privacy policy page": "Privacy & Cookie Policy",
+          }
+          for label, marker in buyer_requirements.items():
+              source = service_worker if label == "PWA buyer asset cache" else (privacy_html if label == "Privacy policy page" else (cookie_js if label in ["Essential storage is always on", "Cookie consent panel", "Reject optional cookies control"] else html))
+              if marker not in source:
+                  raise SystemExit("FAIL: " + label + " is missing.")
+          if noble_3d_css.count("{") != noble_3d_css.count("}"):
+              raise SystemExit("FAIL: Noble 3D stylesheet braces are unbalanced.")
+          if "noble-brand-ad.css" not in html or "noble-brand-ad.css" not in vendor_html or "noble-brand-ad.css" not in service_worker:
+              raise SystemExit("FAIL: 3D Noble brand advert is not linked or cached.")
+          if brand_ad_css.count("{") != brand_ad_css.count("}"):
+              raise SystemExit("FAIL: Noble brand advert CSS braces are unbalanced.")
+          if admin_3d_css.count("{") != admin_3d_css.count("}") or "admin-3d.css" not in admin_html or "admin-3d.css" not in service_worker:
+              raise SystemExit("FAIL: Admin dashboard 3D styling is not linked, cached or balanced.")
+          if "NOBLE MARKETPLACE &amp; VENDOR HUB" not in html or "NOBLE MARKETPLACE &amp; VENDOR HUB" not in vendor_html:
+              raise SystemExit("FAIL: 3D Noble brand advert content is missing.")
+          if "noble-3d.css" not in html or "noble-3d.css" not in vendor_html:
+              raise SystemExit("FAIL: Buyer homepage and Vendor Hub must load Noble 3D styling.")
+          if "noble-3d.css" not in service_worker:
+              raise SystemExit("FAIL: Noble 3D stylesheet is missing from PWA cache.")
+          if cookie_css.count("{") != cookie_css.count("}"):
+              raise SystemExit("FAIL: Cookie preference CSS braces are unbalanced.")
+          if "cookie-consent.css" not in html or "cookie-consent.js" not in html:
+              raise SystemExit("FAIL: Homepage does not load privacy and cookie controls.")
+          vendor_html = Path("vendor-hub.html").read_text(encoding="utf-8")
+          if "cookie-consent.css" not in vendor_html or "cookie-consent.js" not in vendor_html:
+              raise SystemExit("FAIL: Vendor Hub does not load privacy and cookie controls.")
+          if "privacy.html" not in service_worker or "cookie-consent.js" not in service_worker:
+              raise SystemExit("FAIL: Privacy assets are missing from PWA cache.")
+          if buyer_css.count("{") != buyer_css.count("}"):
+              raise SystemExit("FAIL: Buyer experience CSS braces are unbalanced.")
+          if "buyer-experience.css" not in html or "buyer-experience.js" not in html:
+              raise SystemExit("FAIL: Buyer experience assets are not loaded by the homepage.")
 
 
           branch_name = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME", "")
@@ -76,5 +533,10 @@ jobs:
           print("PASS: Buyer and seller links found.")
           if branch_name != "main":
               print("PASS: Sponsored house advert label found.")
+          if buyer_js_path.stat().st_size < 1000:
+              raise SystemExit("FAIL: Buyer experience JavaScript is unexpectedly small.")
           print("PASS: CSS braces are balanced and responsive styles are present.")
+          print("PASS: Buyer shopping navigation, autoplay advert, account panel and PWA assets are present.")
+          print("PASS: Privacy notice and cookie consent controls are present.")
+          print("PASS: Premium Noble 3D styles load on buyer and vendor pages and are cached for PWA.")
           PY

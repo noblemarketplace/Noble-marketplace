@@ -1,0 +1,31 @@
+name: Validate GitHub Actions workflow syntax
+
+on:
+  push:
+    branches:
+      - feature/temu-inspired-buyer-experience
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-workflow-yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate quality workflow YAML
+        run: |
+          python -m pip install --disable-pip-version-check pyyaml
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          path = Path(".github/workflows/quality-checks.yml")
+          yaml.safe_load(path.read_text(encoding="utf-8"))
+          print("PASS: quality-checks.yml is valid YAML.")
+          PY

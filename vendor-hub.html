@@ -184,7 +184,24 @@
     .vendor-journey-notice button{border:0;border-radius:7px;background:#452080;color:#fff;padding:10px 17px;font-weight:700;cursor:pointer}
     .vendor-how-card{cursor:pointer}
 
+      .vendor-commission-agreement{margin:22px 0;padding:20px;background:#faf8fd;border:1px solid #e6dff0;border-radius:12px;color:#352747}
+    .vendor-commission-agreement h4{margin:0 0 8px;color:#452080;font:700 18px 'Space Grotesk'}
+    .vendor-commission-agreement p{font-size:12px;line-height:1.65;color:#655b70}
+    .vendor-commission-table-wrap{overflow-x:auto;margin:12px 0}
+    .vendor-commission-table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+    .vendor-commission-table th,.vendor-commission-table td{padding:9px 10px;border-bottom:1px solid #eee8f4;text-align:left}
+    .vendor-commission-table th{background:#452080;color:#fff}
+    .vendor-commission-table td:last-child,.vendor-commission-table th:last-child{text-align:right;font-weight:800;white-space:nowrap}
+    .vendor-commission-benefits{padding-left:20px;color:#514660;font-size:12px;line-height:1.7}
+    .vendor-commission-benefits li{margin:7px 0}
+    .vendor-commission-disclaimer{padding:10px;background:#fff8e6;border-radius:8px}
+    .vendor-commission-accept{display:flex;gap:10px;align-items:flex-start;margin:16px 0 10px;padding:13px;background:#fff;border:1px solid #d8cbe8;border-radius:9px;font-size:12px;line-height:1.6;color:#352747}
+    .vendor-commission-accept input{width:18px;height:18px;flex:0 0 18px;margin-top:2px;accent-color:#452080}
+    .vendor-commission-decline{display:inline-block;color:#8a3340;font-size:12px;font-weight:700;text-decoration:underline;margin-top:8px}
   </style>
+  <link rel="stylesheet" href="cookie-consent.css">
+  <link rel="stylesheet" href="noble-3d.css">
+  <link rel="stylesheet" href="noble-brand-ad.css">
 </head>
 <body class="vendor-hub-page">
   <header class="topbar">
@@ -197,6 +214,7 @@
       <a href="index.html">Marketplace</a>
       <a href="messages.html">Messages</a>
       <a href="partners.html">Partners</a>
+      <a href="seller-settlement.html">My settlements</a>
       <button id="sellerBtn" class="nav-cta" type="button">Open seller dashboard</button>
       <button id="accountBtn" class="nav-cta" type="button">Sign in</button>
     </nav>
@@ -211,12 +229,29 @@
       <div class="vendor-actions">
         <a class="vendor-primary" href="#seller-workspace">Go to seller workspace →</a>
         <a class="vendor-secondary" href="index.html">Visit Noble Marketplace</a>
+        <a class="vendor-secondary" href="seller-settlement.html">View settlements</a>
       </div>
     </div>
 
 
 
     
+    <section class="noble-brand-ad vendor-brand-ad" aria-label="Noble Marketplace and Vendor Hub">
+  <div class="noble-brand-ad-copy">
+    <p class="noble-brand-ad-kicker">NOBLE MARKETPLACE &amp; VENDOR HUB</p>
+    <h2>Discover more.<br><span>Build your business.</span></h2>
+    <p>Shop products, connect with sellers and create new opportunities for your business — all through Noble Marketplace.</p>
+    <div class="noble-brand-ad-actions"><a href="index.html#shop">Explore the marketplace</a><a href="#seller-workspace">Start selling on Noble</a></div>
+    <small>One marketplace for buyers, sellers and growing businesses.</small>
+  </div>
+  <div class="noble-brand-ad-scene" aria-hidden="true">
+    <div class="noble-ad-orbit noble-ad-orbit-one"></div><div class="noble-ad-orbit noble-ad-orbit-two"></div>
+    <div class="noble-ad-phone"><div class="noble-ad-phone-top"><span></span><b>NOBLE</b><span>•••</span></div><div class="noble-ad-phone-label">DISCOVER PRODUCTS</div><div class="noble-ad-product-grid"><i>⌚</i><i>🎧</i><i>📱</i><i>👟</i></div><div class="noble-ad-phone-bottom">SHOP • SELL • DISCOVER</div></div>
+    <div class="noble-ad-vendor-card"><small>VENDOR HUB</small><strong>Grow your store</strong><span>Products · Orders · Customers</span><b>YOUR BUSINESS, CONNECTED</b></div>
+    <div class="noble-ad-floating-mark">N</div>
+  </div>
+</section>
+
     <div class="vendor-register-copy">
         <p class="eyebrow">START SELLING WITH NOBLE</p>
         <h2>Turn your products into <span>more opportunities.</span></h2>
@@ -255,8 +290,8 @@
             </div>
           </section>
           <section class="vendor-form-step" data-step="2">
-            <p class="vendor-form-kicker">STEP 2 OF 4</p><h3>How can we contact you?</h3><p class="vendor-form-hint">Enter the email address and phone number you will use for your seller account.</p>
-            <label class="vendor-field-label" for="vendorFullName">Contact person's full name</label><input id="vendorFullName" type="text" autocomplete="name" placeholder="Your full name" required>
+            <p class="vendor-form-kicker">STEP 2 OF 4</p><h3>How can we contact you?</h3><p class="vendor-form-hint">Enter your personal legal name, email address and phone number. Your bank account holder name must match your personal legal name. Your shop name is collected separately.</p>
+            <label class="vendor-field-label" for="vendorFullName">Your personal full legal name (must match your bank account)</label><input id="vendorFullName" type="text" autocomplete="name" placeholder="Your full name" required>
             <label class="vendor-field-label" for="vendorEmail">Email address</label><input id="vendorEmail" type="email" autocomplete="email" placeholder="name@example.com" required>
             <label class="vendor-field-label" for="vendorPhone">Phone number</label><input id="vendorPhone" type="tel" autocomplete="tel" placeholder="Include country code, e.g. +234..." required>
           </section>
@@ -269,6 +304,41 @@
             <p class="vendor-form-kicker">STEP 4 OF 4</p><h3>Tell us about your shop</h3><p class="vendor-form-hint">These details help Noble review your seller application.</p>
             <label class="vendor-field-label" for="vendorShopName">Shop / business name</label><input id="vendorShopName" type="text" maxlength="120" placeholder="Your shop name" required>
             <label class="vendor-field-label" for="vendorShopDescription">What do you sell?</label><textarea id="vendorShopDescription" rows="4" maxlength="1500" placeholder="Briefly describe your business and the products you plan to sell." required></textarea>
+            <section class="vendor-commission-agreement" aria-labelledby="vendorCommissionHeading">
+              <h4 id="vendorCommissionHeading">Straightforward seller commissions</h4>
+              <p>Noble charges one transparent marketplace commission on each completed product sale. The rate depends on the product category:</p>
+              <div class="vendor-commission-table-wrap"><table class="vendor-commission-table">
+                <thead><tr><th>Product category</th><th>Commission</th></tr></thead>
+                <tbody>
+                  <tr><td>Phones &amp; Electronics</td><td>2%</td></tr>
+                  <tr><td>Fashion &amp; Clothing</td><td>8%</td></tr>
+                  <tr><td>Shoes &amp; Bags</td><td>8%</td></tr>
+                  <tr><td>Computers &amp; Accessories</td><td>3%</td></tr>
+                  <tr><td>Home &amp; Furniture</td><td>5%</td></tr>
+                  <tr><td>Beauty &amp; Personal Care</td><td>6%</td></tr>
+                  <tr><td>Sports &amp; Fitness</td><td>4%</td></tr>
+                  <tr><td>Baby &amp; Kids</td><td>6%</td></tr>
+                  <tr><td>Food &amp; Groceries</td><td>4%</td></tr>
+                  <tr><td>Gaming &amp; Entertainment</td><td>3%</td></tr>
+                  <tr><td>Automotive &amp; Accessories</td><td>4%</td></tr>
+                  <tr><td>Cars &amp; Trucks</td><td>4%</td></tr>
+                  <tr><td>Real Estate</td><td>2%</td></tr>
+                  <tr><td>Books &amp; Stationery</td><td>3%</td></tr>
+                  <tr><td>Health &amp; Wellness</td><td>6%</td></tr>
+                  <tr><td>Jewellery &amp; Watches</td><td>5%</td></tr>
+                </tbody>
+              </table></div>
+              <ul class="vendor-commission-benefits">
+                <li><strong>No Paystack processing-fee deduction from your proceeds.</strong> Noble absorbs Paystack processing fees as its own operating expense.</li>
+                <li>Reach customers through Noble's marketplace and seller tools.</li>
+                <li>See your order sales, commission and seller proceeds in your settlement breakdown.</li>
+                <li>Your category commission is fixed for an order once that order is placed. Any future rate change will be disclosed before it applies to new orders.</li>
+              </ul>
+              <p class="vendor-commission-disclaimer">Noble provides marketplace access and seller tools, but sales volume, customer demand and profit are not guaranteed. You remain responsible for accurate listings, stock, fulfilment and applicable laws.</p>
+              <p><a href="seller-settlement-terms.html" target="_blank" rel="noopener">Read the full Seller Commission &amp; Settlement Terms →</a></p>
+              <label class="vendor-commission-accept"><input id="vendorCommissionAccept" type="checkbox"><span><strong>I have read and agree</strong> to Noble Marketplace's Seller Commission &amp; Settlement Terms, version 2026-12-04-v2, including the category commission applicable to my products.</span></label>
+              <a class="vendor-commission-decline" href="index.html">I do not agree — leave seller registration</a>
+            </section>
             <p class="vendor-terms-note">By creating an account, you agree to provide accurate business information and follow Noble Marketplace seller rules.</p>
           </section>
           <p id="vendorRegistrationMessage" class="vendor-registration-message" role="status" aria-live="polite"></p>
@@ -309,7 +379,7 @@
     </section>
 
     <section id="seller-workspace" class="vendor-dashboard-wrap">
-      <div class="vendor-workspace-heading"><div><p class="eyebrow">SELLER CENTRE</p><h2>Your seller workspace</h2><p>Sign in to access products, orders and delivery management.</p></div><button id="sellerBannerBtn" class="primary-btn" type="button">Open seller workspace →</button></div>
+      <div class="vendor-workspace-heading"><div><p class="eyebrow">SELLER CENTRE</p><h2>Your seller workspace</h2><p>Sign in to access products, orders and delivery management.</p><a href="seller-settlement.html" class="vendor-secondary" style="display:inline-flex;margin-top:10px">Seller earnings &amp; bank details →</a></div><button id="sellerBannerBtn" class="primary-btn" type="button">Open seller workspace →</button></div>
       <div class="vendor-scaffold" aria-hidden="true">
         <div id="productStatus"></div><div id="productGrid"></div><div id="shop"></div>
         <input id="searchInput"><select id="conditionFilter"></select><input id="minPriceFilter"><input id="maxPriceFilter"><select id="sortFilter"></select>
@@ -442,6 +512,15 @@
             </div>
           </div>
 
+          <div class="form-two-columns seller-deal-fields">
+            <label for="productComparePrice">Regular price before discount (optional, ₦)
+              <input id="productComparePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="Only if offering a genuine discount">
+            </label>
+            <label for="productDealEnds">Offer end date and time (required for a deal)
+              <input id="productDealEnds" type="datetime-local">
+            </label>
+          </div>
+          <p class="fine-print">Enter a genuine temporary offer. The Price above is what customers pay. Noble calculates the saving from the regular price you provide.</p>
           <label for="productImage">Product photo (JPG, PNG or WebP; max 5 MB)</label>
           <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
 
@@ -480,5 +559,6 @@
   <script src="script.js"></script>
   <script src="chat-widget.js"></script>
   <script src="pwa.js"></script>
+  <script src="cookie-consent.js"></script>
 </body>
 </html>
