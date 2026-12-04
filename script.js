@@ -197,6 +197,14 @@
     $("accountBtn").textContent = currentUser ? "Sign out" : "Sign in";
     $("sellerBtn").textContent =
       currentUser ? "Seller dashboard" : "Sell on Noble";
+
+    const workspaceHint = document.querySelector(".vendor-workspace-heading p:not(.eyebrow)");
+    const workspaceButton = $("sellerBannerBtn");
+    if (workspaceHint) workspaceHint.textContent = currentUser
+      ? "You are signed in. Open your seller workspace to manage products, orders and deliveries."
+      : "Sign in to access products, orders and delivery management.";
+    if (workspaceButton) workspaceButton.textContent = currentUser
+      ? "Open seller workspace →" : "Sign in to Vendor Hub →";
   }
 
   function showSellerView(viewName) {
@@ -517,6 +525,85 @@
     });
   }
 
+  async function loadSellerInsights(userId) {
+    const money = value => new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0
+    }).format(Number(value || 0));
+    const revenueNode = $("sellerMetricRevenue");
+    const ordersNode = $("sellerMetricOrders");
+    const productsNode = $("sellerMetricProducts");
+    const pendingNode = $("sellerMetricPending");
+    const chart = $("sellerSalesChart");
+    if (!chart) return;
+
+    const [productsResult, ordersResult] = await Promise.all([
+      supabase.from("products")
+        .select("id,status")
+        .eq("seller_id", userId)
+        .limit(500),
+      supabase.from("orders")
+        .select("id,payment_status,created_at,order_items!inner(seller_id,quantity,unit_price_ngn)")
+        .eq("order_items.seller_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(500)
+    ]);
+
+    if (productsResult.error || ordersResult.error) {
+      [revenueNode,ordersNode,productsNode,pendingNode].forEach(node => {
+        if (node) node.textContent = "—";
+      });
+      chart.textContent = "Sales insights are unavailable right now. Please refresh later.";
+      return;
+    }
+
+    const products = productsResult.data || [];
+    const orders = ordersResult.data || [];
+    const paid = orders.filter(order => String(order.payment_status || "").toLowerCase() === "paid");
+    const gross = order => (order.order_items || []).reduce((sum,item) =>
+      sum + Number(item.unit_price_ngn || 0) * Number(item.quantity || 0), 0);
+    const totalRevenue = paid.reduce((sum,order) => sum + gross(order), 0);
+    const pending = products.filter(product =>
+      ["pending","pending_review","under_review","submitted"].includes(String(product.status || "").toLowerCase())
+    ).length;
+
+    revenueNode.textContent = money(totalRevenue);
+    ordersNode.textContent = String(orders.length);
+    productsNode.textContent = String(products.length);
+    pendingNode.textContent = String(pending);
+    $("sellerSalesChartTotal").textContent = money(totalRevenue);
+
+    const now = new Date();
+    const months = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      months.push({
+        key: date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2,"0"),
+        label: date.toLocaleDateString("en-NG",{month:"short"})
+      });
+    }
+    const values = months.map(month => paid.reduce((sum,order) => {
+      const date = new Date(order.created_at);
+      const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2,"0");
+      return sum + (key === month.key ? gross(order) : 0);
+    },0));
+    const max = Math.max(...values,1);
+    chart.replaceChildren();
+    months.forEach((month,index) => {
+      const column = document.createElement("div");
+      column.className = "seller-sales-column";
+      const value = document.createElement("strong");
+      value.textContent = values[index] ? money(values[index]) : "₦0";
+      const bar = document.createElement("span");
+      bar.className = "seller-sales-bar";
+      bar.style.height = Math.max(4,(values[index] / max) * 100) + "%";
+      bar.setAttribute("aria-label",month.label + ": " + money(values[index]));
+      const label = document.createElement("small");
+      label.textContent = month.label;
+      column.append(value,bar,label);
+      chart.append(column);
+    });
+  }
+
   async function openSellerDashboard() {
     sellerModal.classList.remove("hidden");
     authModal.classList.add("hidden");
@@ -546,6 +633,20 @@
 
     const user = sessionData.session.user;
     currentUser = user;
+    $("sellerWorkspaceName").textContent = user.user_metadata?.full_name || user.email || "Seller account";
+
+    const { data: sellerApplication } = await supabase
+      .from("seller_applications")
+      .select("full_name,business_name,phone,status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (sellerApplication) {
+      $("sellerWorkspaceName").textContent = sellerApplication.full_name || sellerApplication.business_name || $("sellerWorkspaceName").textContent;
+      $("sellerSettingsLegalName").textContent = sellerApplication.full_name || "Not provided";
+      $("sellerSettingsBusinessName").textContent = sellerApplication.business_name || "Not provided";
+      $("sellerSettingsStatus").textContent = sellerApplication.status || "Pending";
+      $("sellerSettingsPhone").textContent = sellerApplication.phone || "Not provided";
+    }
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
@@ -577,9 +678,17 @@
 
     await Promise.all([
       loadSellerProducts(user.id),
-      loadSellerOrders(user.id)
+      loadSellerOrders(user.id),
+      loadSellerInsights(user.id)
     ]);
+
+    const shortcut = window.NobleSellerShortcutTarget;
+    window.NobleSellerShortcutTarget = null;
+    const targetId = shortcut === "products" ? "productForm"
+      : shortcut === "orders" || shortcut === "delivery" ? "sellerOrdersHeading" : null;
+    if (targetId) window.setTimeout(() => $(targetId)?.scrollIntoView({behavior:"smooth",block:"start"}), 100);
   }
+  window.NobleOpenSellerWorkspace = openSellerDashboard;
 
   async function submitProduct(event) {
     event.preventDefault();
@@ -869,16 +978,23 @@
       return;
     }
 
-    const { data } = await supabase.auth.getSession();
-
-    if (data.session) {
-      await supabase.auth.signOut();
-      showToast("You have signed out.");
-      sellerModal.classList.add("hidden");
-      await updateAccountButton(null);
-    } else {
-      openAuth("login");
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      showToast("We couldn't check your sign-in status. Please try again.");
+      return;
     }
+
+    if (data.session?.user) {
+      if (document.body.classList.contains("vendor-hub-page")) {
+        await openSellerDashboard();
+        window.NobleLoadSellerSettlement?.();
+      } else {
+        showToast("You're already signed in. Your account is still active.");
+      }
+      return;
+    }
+
+    openAuth("login");
   });
 
   $("refreshSellerOrders")?.addEventListener("click", async () => {
@@ -896,6 +1012,8 @@
     button.addEventListener("click", () => {
       authModal.classList.add("hidden");
       sellerModal.classList.add("hidden");
+      document.body.classList.remove("seller-menu-open");
+      // Closing a dialog only hides it; it never signs the user out.
     });
   });
 
@@ -1010,6 +1128,10 @@
         authModal.classList.add("hidden");
         showToast("Welcome to Noble Marketplace.");
         await updateAccountButton(data.session);
+        if (document.body.classList.contains("vendor-hub-page")) {
+          await openSellerDashboard();
+          window.NobleLoadSellerSettlement?.();
+        }
       }
 
     } catch (error) {
@@ -1050,7 +1172,35 @@
       "Your storefront is ready. Add your Supabase Project URL and Publishable key in config.js to connect accounts and products.";
   }
 
-  updateAccountButton();
+  updateAccountButton().then(async () => {
+    if (document.body.classList.contains("vendor-hub-page") && currentUser) {
+      await openSellerDashboard();
+      window.NobleLoadSellerSettlement?.();
+    }
+  });
+
+  window.NobleSignOutSeller = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      showToast(error.message || "Could not sign out. Please try again.");
+      return;
+    }
+    currentUser = null;
+    sellerModal.classList.add("hidden");
+    authModal.classList.add("hidden");
+    document.body.classList.remove("seller-menu-open");
+    await updateAccountButton(null);
+    showToast("You have signed out.");
+  };
+
+  document.querySelectorAll("[data-seller-shortcut]").forEach(card => {
+    card.addEventListener("click", async () => {
+      window.NobleSellerShortcutTarget = card.dataset.sellerShortcut;
+      await openSellerDashboard();
+    });
+  });
+
   window.addEventListener("noble:currencychange", loadProducts);
   loadProducts();
 })();
