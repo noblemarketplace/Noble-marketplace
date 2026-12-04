@@ -82,7 +82,7 @@
     const card=document.createElement("article"); card.className="product-card product-link"; card.dataset.productId=product.id;
     const href="product.html?id="+encodeURIComponent(product.id);
     const photos=Array.isArray(product.image_urls)&&product.image_urls.length?product.image_urls:(product.image_url?[product.image_url]:[]);
-    const photo=photos.find(item=>typeof item==="string"&&/^https?:\\/\\//i.test(item));
+    const photo=photos.find(item=>typeof item==="string"&&(item.startsWith("http://")||item.startsWith("https://")));
     const image=document.createElement("a"); image.className="product-image product-image-link"; image.href=href;
     if(photo){const img=document.createElement("img");img.src=photo;img.alt=product.title||"Product photo";img.loading="lazy";image.appendChild(img);}else image.textContent="✧";
     const info=document.createElement("div");info.className="product-info";
