@@ -1124,10 +1124,10 @@ create policy "Sellers read their fee agreements"
   on public.seller_fee_agreements for select to authenticated
   using (user_id = (select auth.uid()) or (select public.is_noble_admin()));
 drop policy if exists "Sellers can accept fee terms" on public.seller_fee_agreements;
-create policy "Sellers can accept fee terms"
-  on public.seller_fee_agreements for insert to authenticated
-  with check (user_id = (select auth.uid()));
-grant select, insert on public.seller_fee_agreements to authenticated;
+-- Acceptance is recorded only through accept_seller_fee_terms(), which validates
+-- the current version and the signed-in account. Browser clients are read-only.
+revoke insert, update, delete on table public.seller_fee_agreements from anon, authenticated;
+grant select on public.seller_fee_agreements to authenticated;
 grant all on public.seller_fee_agreements to service_role;
 
 create or replace function public.accept_seller_fee_terms(p_terms_version text)
@@ -1140,7 +1140,7 @@ declare
   v_user uuid := auth.uid();
 begin
   if v_user is null then raise exception 'Please sign in first.'; end if;
-  if p_terms_version <> '2026-12-04-v1' then raise exception 'The seller terms version is not valid.'; end if;
+  if p_terms_version is distinct from '2026-12-04-v1' then raise exception 'The seller terms version is not valid.'; end if;
   if not exists (select 1 from public.profiles where id = v_user) then
     raise exception 'A Noble seller account is required.';
   end if;
