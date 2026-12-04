@@ -1122,3 +1122,54 @@ drop trigger if exists noble_affiliate_buyer_report_status on public.buyer_repor
 create trigger noble_affiliate_buyer_report_status
 after insert or update of status on public.buyer_reports
 for each row execute function public.handle_affiliate_buyer_report_status();
+
+create or replace function public.complete_affiliate_payout(
+  p_request_id uuid,
+  p_status text,
+  p_reference text default null,
+  p_note text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_request public.affiliate_payout_requests%rowtype;
+  v_batch_total bigint;
+begin
+  if not (select public.is_noble_admin()) then raise exception 'Administrator access required.'; end if;
+  if p_status not in ('approved','processing','paid','rejected') then raise exception 'Invalid payout status.'; end if;
+  if p_status = 'paid' and nullif(pg_catalog.btrim(coalesce(p_reference,'')), '') is null then
+    raise exception 'A payment reference is required before marking a payout paid.';
+  end if;
+  select * into v_request from public.affiliate_payout_requests
+    where id = p_request_id for update;
+  if not found then raise exception 'Payout request not found.'; end if;
+  if v_request.status in ('paid','rejected') then raise exception 'This payout request has already been closed.'; end if;
+  if p_status = 'paid' then
+    select coalesce(sum(amount_ngn),0) into v_batch_total
+      from public.affiliate_earnings
+      where payout_request_id = p_request_id and status = 'requested';
+    if v_batch_total <> v_request.amount_ngn or v_batch_total <= 0 then
+      raise exception 'This payout batch has changed or is on hold. Review the affiliate earnings before marking it paid.';
+    end if;
+  end if;
+  update public.affiliate_payout_requests
+    set status = p_status,
+        payout_reference = coalesce(nullif(pg_catalog.btrim(p_reference),''), payout_reference),
+        admin_note = coalesce(nullif(pg_catalog.btrim(p_note),''), admin_note),
+        updated_at = now(),
+        paid_at = case when p_status = 'paid' then now() else paid_at end
+    where id = p_request_id;
+  if p_status = 'paid' then
+    update public.affiliate_earnings set status = 'paid', paid_at = now()
+      where payout_request_id = p_request_id and status = 'requested';
+  elsif p_status = 'rejected' then
+    update public.affiliate_earnings set status = 'available', payout_request_id = null
+      where payout_request_id = p_request_id and status = 'requested';
+  end if;
+  return true;
+end;
+$function$;
+revoke all on function public.complete_affiliate_payout(uuid,text,text,text) from public, anon;
+grant execute on function public.complete_affiliate_payout(uuid,text,text,text) to authenticated;
