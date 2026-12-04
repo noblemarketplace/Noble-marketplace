@@ -110,13 +110,23 @@ async function loadConversations(){
  const titles={};
  if(productIds.length){const result=await db.from("products").select("id,title").in("id",productIds);(result.data||[]).forEach(p=>titles[p.id]=p.title);}
  conversations.forEach(c=>c.product_title=titles[c.product_id]||"");
+ const ids=conversations.map(c=>c.id);
+ const readMap={},unreadCounts={};
+ if(ids.length){
+  const reads=await db.from("noble_conversation_reads").select("conversation_id,last_read_at").eq("user_id",user.id).in("conversation_id",ids);
+  (reads.data||[]).forEach(r=>readMap[r.conversation_id]=Date.parse(r.last_read_at)||0);
+  const messages=await db.from("noble_messages").select("conversation_id,sender_id,sender_type,created_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(1000);
+  (messages.data||[]).forEach(m=>{if(m.sender_id!==user.id&&Date.parse(m.created_at)>(readMap[m.conversation_id]||0))unreadCounts[m.conversation_id]=(unreadCounts[m.conversation_id]||0)+1;});
+ }
  const list=$("chatConversationList");list.replaceChildren();
  if(!conversations.length){const empty=document.createElement("div");empty.className="chat-empty";empty.textContent="No conversations yet. Contact a seller from a product page or start a support request above.";list.appendChild(empty);return;}
  conversations.forEach(c=>{
   const button=document.createElement("button");button.type="button";button.className="chat-conversation"+(activeConversation?.id===c.id?" active":"");
   const strong=document.createElement("strong");strong.textContent=titleFor(c);
   const small=document.createElement("small");small.textContent=(c.conversation_type==="support"?"Noble Support":"Marketplace chat")+" · "+escapeName(c.status)+" · "+timeLabel(c.last_message_at);
-  button.append(strong,small);button.addEventListener("click",()=>openConversation(c.id));list.appendChild(button);
+  button.append(strong,small);
+  if(unreadCounts[c.id]){const badge=document.createElement("span");badge.className="chat-unread-badge";badge.textContent=unreadCounts[c.id]>99?"99+":String(unreadCounts[c.id]);button.appendChild(badge);}
+  button.addEventListener("click",()=>openConversation(c.id));list.appendChild(button);
  });
 }
 async function renderMessages(){
@@ -191,6 +201,12 @@ async function submitChatReport(event){
  }catch(error){note("chatSafetyReportMessage",error.message||"We couldn't submit your report.",true);}
  finally{button.disabled=false;}
 }
+async function markConversationRead(id){
+ if(!user||!id)return;
+ await db.from("noble_conversation_reads").upsert({
+  conversation_id:id,user_id:user.id,last_read_at:new Date().toISOString()
+ },{onConflict:"conversation_id,user_id"});
+}
 async function openConversation(id){
  const conversation=conversations.find(c=>c.id===id);
  if(!conversation)return;
@@ -200,9 +216,10 @@ async function openConversation(id){
  $("chatCompose").classList.toggle("hidden",conversation.status==="closed");
  $("nobleBotPanel")?.classList.toggle("hidden",conversation.status==="closed");
  await refreshChatSafety();
+ await markConversationRead(id);
  await renderMessages();await loadConversations();
  channel=db.channel("noble-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"noble_messages",filter:"conversation_id=eq."+id},async payload=>{
-  if(payload.new?.sender_id!==user.id)await renderMessages();
+  if(payload.new?.sender_id!==user.id){await renderMessages();await markConversationRead(id);}
   await loadConversations();
  }).subscribe();
 }
