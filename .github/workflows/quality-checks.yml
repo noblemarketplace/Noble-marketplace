@@ -151,6 +151,10 @@ jobs:
               raise SystemExit("FAIL: Affiliate or chat safety migration is missing.")
           affiliate_sql = affiliate_migration.read_text(encoding="utf-8")
           chat_sql = chat_migration.read_text(encoding="utf-8")
+          if "create or replace function public.noble_chat_participants" not in chat_sql.lower():
+              raise SystemExit("FAIL: Chat RLS participant helper is missing.")
+          if "public.noble_chat_participants(" not in chat_sql:
+              raise SystemExit("FAIL: Chat block/report policies do not use the non-recursive participant helper.")
           fk_migration = Path("supabase/migrations/20261204030000_noble_fk_performance_indexes.sql")
           if not fk_migration.is_file():
               raise SystemExit("FAIL: Noble foreign-key performance index migration is missing.")
