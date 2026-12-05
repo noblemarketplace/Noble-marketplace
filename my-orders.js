@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id);
 const ready=window.NOBLE_SUPABASE_URL&&window.NOBLE_SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient;
 const db=ready?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY):null;
 let user=null;
+let buyerReviewsByItem=new Map();
+let buyerReviewsByProduct=new Map();
 const money=v=>window.NobleCurrency?.formatNgn?window.NobleCurrency.formatNgn(v):new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(d)};
 function msg(t,bad=false){
@@ -12,6 +14,49 @@ function msg(t,bad=false){
 }
 function text(parent,tag,value,cls){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??"";parent.appendChild(n);return n}
 function pill(value){const n=document.createElement("span");n.className="order-pill";n.textContent=String(value||"unknown").replaceAll("_"," ");return n}
+
+function ratingSelect(labelText,name){
+ const wrap=document.createElement("label");wrap.className="review-field";wrap.textContent=labelText;
+ const select=document.createElement("select");select.name=name;select.required=true;
+ [["","Choose 1–5 stars"],["5","★★★★★ — 5 stars"],["4","★★★★☆ — 4 stars"],["3","★★★☆☆ — 3 stars"],["2","★★☆☆☆ — 2 stars"],["1","★☆☆☆☆ — 1 star"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});
+ wrap.append(select);return wrap;
+}
+function renderVerifiedReviewForm(item){
+ const form=document.createElement("form");form.className="verified-review-form";
+ text(form,"strong","Rate and review this purchase");
+ text(form,"p","Your review will be marked as a verified purchase and displayed on this product page.","review-form-note");
+ const productRating=ratingSelect("Product quality","rating");
+ const serviceRating=ratingSelect("Seller service","service_rating");
+ const deliveryRating=ratingSelect("Delivery experience","delivery_rating");
+ const commentLabel=document.createElement("label");commentLabel.className="review-field";commentLabel.textContent="Your product review";
+ const comment=document.createElement("textarea");comment.name="comment";comment.required=true;comment.minLength=10;comment.maxLength=2000;comment.rows=4;comment.placeholder="What was the product like when it arrived? Share an honest review (at least 10 characters).";
+ commentLabel.append(comment);
+ const sellerCommentLabel=document.createElement("label");sellerCommentLabel.className="review-field";sellerCommentLabel.textContent="Comment about the seller and delivery (optional)";
+ const sellerComment=document.createElement("textarea");sellerComment.name="seller_comment";sellerComment.maxLength=2000;sellerComment.rows=3;sellerComment.placeholder="How was the seller's communication and the delivery experience?";
+ sellerCommentLabel.append(sellerComment);
+ const note=document.createElement("p");note.className="review-form-message";note.setAttribute("role","status");
+ const submit=document.createElement("button");submit.type="submit";submit.className="primary-btn";submit.textContent="Submit verified review";
+ form.append(productRating,serviceRating,deliveryRating,commentLabel,sellerCommentLabel,note,submit);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const productText=comment.value.trim(),sellerText=sellerComment.value.trim();
+  if(productText.length<10){note.textContent="Please write at least 10 characters about the product.";return;}
+  submit.disabled=true;submit.textContent="Submitting review…";note.textContent="";
+  const {error}=await db.rpc("submit_product_review",{
+   p_order_item_id:item.id,
+   p_rating:Number(productRating.querySelector("select").value),
+   p_comment:productText,
+   p_service_rating:Number(serviceRating.querySelector("select").value),
+   p_delivery_rating:Number(deliveryRating.querySelector("select").value),
+   p_seller_comment:sellerText||null
+  });
+  if(error){note.textContent=error.message||"We couldn't submit your review. Please try again.";submit.disabled=false;submit.textContent="Submit verified review";return;}
+  msg("Your verified-purchase review has been published.");
+  await load();
+ });
+ return form;
+}
+
 function render(order){
  const card=document.createElement("article");card.className="order-card";card.dataset.orderId=order.id;card.dataset.paymentStatus=order.payment_status||"";card.dataset.orderStatus=order.status||"";
  const top=document.createElement("div");top.className="order-top";
@@ -84,6 +129,18 @@ function render(order){
   else{text(row,"div","Noble","order-image-placeholder")}
   const details=document.createElement("div");text(details,"h3",product?.title||"Marketplace product");text(details,"p",[product?.category,product?.condition?.replaceAll("_"," ")].filter(Boolean).join(" • ")||"Product details");text(details,"p","Quantity: "+item.quantity);row.append(details);
   text(row,"div",money(Number(item.unit_price_ngn||0)*Number(item.quantity||0)),"order-item-price");items.append(row);
+  const matchingShipment=(order.order_shipments||[]).find(shipment=>String(shipment.seller_id)===String(item.seller_id));
+  const confirmedReceipt=(matchingShipment?.shipment_feedback||[]).some(feedback=>feedback.buyer_id===user?.id&&feedback.feedback_type==="delivery_confirmation");
+  const existingReview=buyerReviewsByItem.get(item.id)||buyerReviewsByProduct.get(item.product_id);
+  if(existingReview){
+   const status=document.createElement("p");status.className="review-status";
+   status.textContent="✓ You have already reviewed this product"+(existingReview.rating?" · "+existingReview.rating+"/5 stars":"")+".";
+   items.append(status);
+  }else if(order.payment_status==="paid"&&order.status==="delivered"&&matchingShipment?.status==="delivered"&&confirmedReceipt){
+   items.append(renderVerifiedReviewForm(item));
+  }else if(order.payment_status==="paid"&&order.status==="delivered"&&matchingShipment?.status==="delivered"&&!confirmedReceipt){
+   text(items,"p","Confirm that you received this delivery above to unlock your verified-purchase review.","review-status");
+  }
  });
  if(!(order.order_items||[]).length)text(items,"p","No item details are available for this order.","muted");
  card.append(items);
@@ -160,6 +217,12 @@ async function load(){
  const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
+ buyerReviewsByItem=new Map();buyerReviewsByProduct=new Map();
+ const purchasedProductIds=[...new Set((data||[]).flatMap(order=>(order.order_items||[]).map(item=>item.product_id).filter(Boolean)))];
+ if(purchasedProductIds.length){
+  const {data:buyerReviews}=await db.from("reviews").select("id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,created_at").eq("buyer_id",user.id).in("product_id",purchasedProductIds);
+  (buyerReviews||[]).forEach(review=>{if(review.order_item_id)buyerReviewsByItem.set(review.order_item_id,review);if(review.product_id)buyerReviewsByProduct.set(review.product_id,review);});
+ }
  $("ordersSignOut").classList.remove("hidden");
  if(!data?.length){const empty=document.createElement("div");empty.className="orders-panel orders-empty";text(empty,"h2","No orders yet");text(empty,"p","When you place an order on Noble Marketplace, it will appear here.");const a=document.createElement("a");a.className="primary-btn";a.href="index.html#shop";a.textContent="Explore products →";empty.append(a);$("ordersList").append(empty);return}
  data.forEach(order=>$("ordersList").append(render(order)));
