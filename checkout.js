@@ -107,7 +107,12 @@
       setOrderMessage("We couldn't verify your sign-in. Please sign in again.", true);
     } else {
       signedInUser = data.session?.user || null;
-      if(signedInUser && $("savedAddressChoice").value) applySavedAddress($("savedAddressChoice").value);
+      if (signedInUser) {
+        const addresses = signedInUser.user_metadata?.buyer_addresses || {};
+        const preferred = addresses.home?.address ? "home" : addresses.work?.address ? "work" : "";
+        if (!$("savedAddressChoice").value && preferred) $("savedAddressChoice").value = preferred;
+        if ($("savedAddressChoice").value) applySavedAddress($("savedAddressChoice").value);
+      }
     }
     updateAuthView();
   }
@@ -425,6 +430,12 @@
     db = window.supabase.createClient(url, key);
     db.auth.onAuthStateChange((_event, session) => {
       signedInUser = session?.user || null;
+      if (signedInUser) {
+        const addresses = signedInUser.user_metadata?.buyer_addresses || {};
+        const preferred = addresses.home?.address ? "home" : addresses.work?.address ? "work" : "";
+        if (!$("savedAddressChoice").value && preferred) $("savedAddressChoice").value = preferred;
+        if ($("savedAddressChoice").value) applySavedAddress($("savedAddressChoice").value);
+      }
       updateAuthView();
     });
     refreshSession();
