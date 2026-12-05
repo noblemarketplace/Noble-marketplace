@@ -1,4 +1,24 @@
 
+/* Buyer account profile and marketplace password visibility */
+.market-password-wrap{position:relative;display:flex;align-items:center}
+.market-password-wrap input{padding-right:52px}
+.market-password-toggle{position:absolute;right:8px;top:7px;width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:#7652d6;font-size:20px;cursor:pointer}
+.market-password-toggle:focus-visible{outline:2px solid #D4AF37;outline-offset:2px}
+.account-modal-card{width:min(100%,480px);max-height:92vh;overflow-y:auto}
+.account-summary{display:flex;align-items:center;gap:13px;padding:14px;margin:18px 0;background:#f4f0fc;border:1px solid #e5def2;border-radius:12px}
+.account-avatar{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:14px;background:#D4AF37;color:#24133f;font:700 25px 'Space Grotesk'}
+.account-summary strong,.account-summary small{display:block}
+.account-summary strong{font-size:14px;color:#30234e}
+.account-summary small{margin-top:4px;font-size:11px;color:#817790}
+.account-modal-card form{margin-top:8px}
+.account-modal-card form input{background:#faf9fd;border-color:#e2dced;color:#30234e}
+.account-divider{height:1px;background:#e8e2f1;margin:22px 0}
+.account-modal-card .fine-print{margin:12px 0}
+.account-signout{width:100%;margin-top:18px;padding:12px;border:1px solid #e3dcef;border-radius:9px;background:#fff;color:#a43e4a;font-weight:700;cursor:pointer}
+.secondary-btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:1px solid #7652d6;border-radius:8px;background:#fff;color:#6844c4;font-weight:700;cursor:pointer}
+.account-modal-card .form-message{min-height:18px;overflow-wrap:anywhere}
+@media(max-width:520px){.account-modal-card{max-height:calc(100dvh - 20px)}}
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 :root{--bg:#071b14;--panel:#0d261d;--panel2:#102f23;--lime:#c6ff4d;--white:#f5f8f3;--muted:#a8b9ad;--line:rgba(255,255,255,.1)}
