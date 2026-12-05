@@ -119,7 +119,15 @@ Deno.serve(async (req: Request) => {
         success: false,
         paid: false,
         needs_review: true,
-        error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + "."
+        error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + ". Do not pay again."
+      }, 409);
+    }
+    if (finalOrder.payment_status !== "paid") {
+      return respond(req, {
+        success: false,
+        paid: false,
+        needs_review: true,
+        error: "Paystack received your payment, but the item needs a stock and order review. Do not pay again. Contact Noble support with reference " + reference + "."
       }, 409);
     }
     return respond(req, { success: true, paid: true, order_id: tx.order_id });
