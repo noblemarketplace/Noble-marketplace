@@ -72,6 +72,33 @@
     } catch (_) {}
   }
 
+
+  async function reverseGeocode(latitude,longitude){
+    const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=18&addressdetails=1",{headers:{"Accept":"application/json"}});
+    if(!response.ok)throw new Error("Address lookup is unavailable. Please enter your address manually.");
+    const result=await response.json(),a=result.address||{};
+    return {address:[[a.house_number,a.road||a.pedestrian||a.residential].filter(Boolean).join(" "),a.suburb||a.neighbourhood||a.quarter].filter(Boolean).join(", ")||result.display_name||"",city:a.city||a.town||a.village||a.municipality||a.county||"",state:a.state||a.region||""};
+  }
+  function applySavedAddress(type){
+    const saved=signedInUser?.user_metadata?.buyer_addresses?.[type];
+    if(!saved||!saved.address){$("checkoutLocationMessage").textContent="No saved "+type+" address found. Add it in My account first.";return;}
+    $("deliveryName").value=signedInUser.user_metadata?.full_name||"";$("deliveryPhone").value=signedInUser.user_metadata?.phone||"";
+    $("deliveryAddress").value=saved.address||"";$("deliveryCity").value=saved.city||"";$("deliveryNotes").value=saved.notes||"";
+    const state=String(saved.state||"").toLowerCase(),match=Array.from($("deliveryState").options).find(o=>o.text.toLowerCase()===state||o.value.toLowerCase()===state);$("deliveryState").value=match?match.value:"";
+    $("checkoutLocationMessage").textContent=type[0].toUpperCase()+type.slice(1)+" address loaded. Please check it before continuing.";
+  }
+  $("savedAddressChoice").addEventListener("change",()=>{if($("savedAddressChoice").value)applySavedAddress($("savedAddressChoice").value);});
+  $("checkoutUseLocation").addEventListener("click",()=>{
+    const status=$("checkoutLocationMessage");if(!navigator.geolocation){status.textContent="Location is not supported. Please enter your address manually.";return;}
+    status.textContent="Requesting your location permission…";
+    navigator.geolocation.getCurrentPosition(async position=>{
+      status.textContent="Finding your address…";
+      try{const p=await reverseGeocode(position.coords.latitude,position.coords.longitude);$("deliveryAddress").value=p.address;$("deliveryCity").value=p.city;const state=String(p.state||"").toLowerCase(),match=Array.from($("deliveryState").options).find(o=>o.text.toLowerCase()===state||o.value.toLowerCase()===state);if(match)$("deliveryState").value=match.value;status.textContent="Address filled from your location. Please verify it and add a landmark if needed.";}
+      catch(e){status.textContent=e.message||"Could not look up your address.";}
+    },e=>{status.textContent=e.code===1?"Location permission was denied. Allow it in browser settings or enter manually.":"Could not detect your location. Please enter it manually.";},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  });
+  $("checkoutTogglePassword").addEventListener("click",()=>{const field=$("checkoutPassword"),reveal=field.type==="password";field.type=reveal?"text":"password";$("checkoutTogglePassword").textContent=reveal?"◎":"◉";$("checkoutTogglePassword").setAttribute("aria-label",reveal?"Hide password":"Show password");});
+
   async function refreshSession() {
     if (!db) return;
     const { data, error } = await db.auth.getSession();
@@ -80,6 +107,7 @@
       setOrderMessage("We couldn't verify your sign-in. Please sign in again.", true);
     } else {
       signedInUser = data.session?.user || null;
+      if(signedInUser && $("savedAddressChoice").value) applySavedAddress($("savedAddressChoice").value);
     }
     updateAuthView();
   }
@@ -212,6 +240,11 @@
         if (error) throw error;
         if (data.session?.user) {
           signedInUser = data.session.user;
+          const saved = {...(signedInUser.user_metadata?.buyer_addresses || {})};
+          const addressType = $("savedAddressChoice").value || "home";
+          saved[addressType] = {address:deliveryDetails.address,city:deliveryDetails.city,state:deliveryDetails.state,notes:deliveryDetails.notes};
+          const {data:updatedUser,error:profileError}=await db.auth.updateUser({data:{buyer_addresses:saved}});
+          if(!profileError&&updatedUser.user)signedInUser=updatedUser.user;
           updateAuthView();
           setOrderMessage("Your account is ready. You can now place your order.");
         } else {
