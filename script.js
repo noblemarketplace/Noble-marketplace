@@ -676,6 +676,10 @@
 
     showSellerView("dashboard");
 
+    // Ensure the current seller terms acceptance panel is checked whenever the dashboard opens.
+    // This prevents the product form from asking sellers to accept terms without showing the control.
+    window.NobleLoadSellerSettlement?.();
+
     setSellerMessage(
       "Your seller account is approved. New products are submitted for review before appearing in the public shop."
     );
