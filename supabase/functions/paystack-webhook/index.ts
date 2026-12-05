@@ -3,6 +3,25 @@ import { verifyPaystackSignature } from "./paystack-signature.ts";
 
 const decoder = new TextDecoder();
 
+async function notifySellersOfPaidOrder(orderId: string, supabaseUrl: string) {
+  try {
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) {
+      try { serviceKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; } catch { /* missing legacy key */ }
+    }
+    if (!serviceKey) return;
+    const response = await fetch(supabaseUrl + "/functions/v1/noble-push-notify", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + serviceKey, "apikey": serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "order_paid", entity_id: orderId }),
+    });
+    if (!response.ok) console.warn("Seller order push notification returned:", response.status);
+  } catch (error) {
+    console.warn("Seller order push notification failed:", error);
+  }
+}
+
+
 function respond(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -176,5 +195,6 @@ Deno.serve(async (req: Request) => {
     return respond({ received: true, needs_review: true, reason: "inventory_or_fulfilment_review" });
   }
 
+  await notifySellersOfPaidOrder(transaction.order_id, supabaseUrl);
   return respond({ received: true, confirmed: true });
 });
