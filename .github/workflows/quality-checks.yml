@@ -139,7 +139,7 @@ jobs:
                       if path:
                           self.paths.append(path)
 
-          pages = ["index.html", "vendor-hub.html", "admin.html"]
+          pages = ["index.html", "vendor-hub.html", "admin.html", "my-orders.html", "product.html"]
           for page in pages:
               if not Path(page).is_file():
                   raise SystemExit(f"FAIL: {page} is missing.")
@@ -211,6 +211,34 @@ jobs:
                   raise SystemExit(f"FAIL: Admin seller removal migration missing: {marker}")
           print("PASS: Admin buyer-report review, suspension, reinstatement and removal controls.")
           print("PASS: Database moderation permission, audit and listing safeguards.")
+          PY
+
+
+      - name: Verify verified-purchase product review workflow
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration_path = Path("supabase/migrations/20261205000500_noble_verified_product_reviews.sql")
+          if not migration_path.is_file():
+              raise SystemExit("FAIL: Verified product review migration is missing.")
+          migration = migration_path.read_text(encoding="utf-8")
+          for marker in ("submit_product_review", "payment_status <> 'paid'", "v_order_status <> 'delivered'", "delivery_confirmation", "order_item_id", "service_rating", "delivery_rating", "revoke insert"):
+              if marker not in migration.lower():
+                  raise SystemExit(f"FAIL: Review security migration missing marker: {marker}")
+          orders = Path("my-orders.js").read_text(encoding="utf-8")
+          for marker in ("Rate and review this purchase", "submit_product_review", "confirmedReceipt", "delivery_rating"):
+              if marker not in orders:
+                  raise SystemExit(f"FAIL: Buyer order review flow missing marker: {marker}")
+          product = Path("product.js").read_text(encoding="utf-8")
+          for marker in ("loadProductReviews", "Verified purchase", "seller_comment"):
+              if marker not in product:
+                  raise SystemExit(f"FAIL: Product review display missing marker: {marker}")
+          admin = Path("admin.html").read_text(encoding="utf-8")
+          for marker in ('data-view="reviews"', 'id="reviewsView"', "async function loadReviews", "Remove review"):
+              if marker not in admin:
+                  raise SystemExit(f"FAIL: Admin review moderation UI missing marker: {marker}")
+          print("PASS: Verified-purchase review security and buyer submission flow.")
+          print("PASS: Product reviews display and Noble Admin review moderation.")
           PY
 
       - name: Verify live and preview Supabase routing
