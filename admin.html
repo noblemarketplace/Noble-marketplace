@@ -16,7 +16,7 @@ button,input,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 #loginScreen{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at top,#163c2a,#0b100e 60%)}
-.login-card{width:100%;max-width:410px;background:#111a15;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 25px 90px #0008}
+.login-card{width:100%;max-width:410px;background:#111a15;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 25px 90px #0008}\n.password-wrap{position:relative;margin:12px 0}\n.password-wrap .field{width:100%;margin:0;padding-right:58px}\n.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--white);font-size:20px;display:grid;place-items:center}
 .logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--green);color:#06140d;font-weight:900;font-size:22px}
 .brand{font-size:23px;font-weight:800;letter-spacing:-1px;margin-top:20px}
 .brand span{color:var(--green)}
@@ -96,7 +96,7 @@ button{cursor:pointer}
 .sidebar{width:100%;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}
 .side-brand{padding:0}
 .side-brand .logo{width:35px;height:35px}
-.nav-label,.side-bottom{display:none}
+.nav-label{display:none}\n.side-bottom{display:block;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}\n.admin-mini{display:none}\n.side-bottom #logoutButton{width:100%;justify-content:center}
 .nav-list{display:flex;overflow-x:auto;gap:5px;margin-top:12px}
 .nav-btn{width:auto;white-space:nowrap;padding:10px;font-size:12px}
 .main{padding:22px 15px 40px}
@@ -215,7 +215,7 @@ a{color:#e8d8a0}
   <div class="brand">NOBLE <span>ADMIN</span></div>
   <p class="sub">Your marketplace command centre. Sign in with an authorized administrator account.</p>
   <input class="field" id="email" type="email" placeholder="Email address" autocomplete="username">
-  <input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password">
+  <div class="password-wrap"><input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password"><button class="password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">◉</button></div>
   <button class="btn btn-green full" id="loginButton">Access dashboard →</button>
   <div id="loginMessage"></div>
   <p class="sub" style="margin-top:25px">SECURE ADMINISTRATOR ACCESS</p>
@@ -1320,7 +1320,7 @@ a{color:#e8d8a0}
    return;
   }
   db=window.supabase.createClient(url,key);
-  $("loginButton").addEventListener("click",signIn);
+  $("loginButton").addEventListener("click",signIn);\n  $("togglePassword").addEventListener("click",()=>{\n   const passwordField=$("password");\n   const show=passwordField.type==="password";\n   passwordField.type=show?"text":"password";\n   $("togglePassword").setAttribute("aria-label",show?"Hide password":"Show password");\n   $("togglePassword").setAttribute("aria-pressed",String(show));\n   $("togglePassword").textContent=show?"◎":"◉";\n  });
   $("logoutButton").addEventListener("click",logout);
   $("refreshButton").addEventListener("click",refreshAll);
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
