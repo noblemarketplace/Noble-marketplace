@@ -24,29 +24,98 @@ async function loadBankSettings(){
  }
 }
 async function load(){
- if(!user){show("settlementAcceptance",false);return;}
- const{data:agreement,error:agreementError}=await db.from("seller_fee_agreements").select("accepted_at").eq("user_id",user.id).eq("terms_version","2026-12-04-v2").maybeSingle();
- if(agreementError){show("settlementAcceptance",true);$("settlementAcceptMessage").textContent="We could not verify your seller terms acceptance. Please refresh and try again.";return;}
- if(!agreement){show("settlementAcceptance",true);$("settlementAcceptMessage").textContent="Please read the policy, tick the confirmation box and accept the terms before submitting a product.";return;}
- show("settlementAcceptance",false);
- await loadBankSettings();
- const{data:items,error}=await db.from("order_items").select("id,order_id,quantity,unit_price_ngn,commission_percent,commission_amount_ngn,seller_processing_fee_ngn,seller_net_ngn,orders!inner(status,payment_status,created_at)").eq("seller_id",user.id).eq("orders.payment_status","paid").neq("orders.status","cancelled").neq("orders.status","refunded").order("order_id",{ascending:false}).limit(300);
- if(error){msg("We couldn't load your order settlement details. "+error.message,true);return;}
- const rows=items||[],sum=key=>rows.reduce((v,r)=>v+Number(r[key]||0),0);
- $("settlementGross").textContent=money(rows.reduce((v,r)=>v+Number(r.unit_price_ngn)*Number(r.quantity),0));
- $("settlementCommission").textContent=money(sum("commission_amount_ngn"));
- $("settlementFees").textContent=money(sum("seller_processing_fee_ngn"));
- $("settlementNet").textContent=money(sum("seller_net_ngn"));
- const list=$("settlementOrders");list.replaceChildren();
- const head=document.createElement("div");head.className="settlement-row settlement-head";
- ["Order / status","Gross","Commission","Seller fee deducted","Seller net"].forEach(t=>{const n=document.createElement("strong");n.textContent=t;head.append(n);});list.append(head);
- if(!rows.length)list.append("No seller order items are recorded yet.");
- rows.forEach(r=>{const line=document.createElement("div");line.className="settlement-row";const order=document.createElement("strong");order.textContent=r.order_id.slice(0,8)+"…";const sub=document.createElement("small");sub.textContent=(r.orders?.status||"pending")+" · "+(r.orders?.payment_status||"unpaid");order.append(sub);line.append(order);for(const v of [Number(r.unit_price_ngn)*Number(r.quantity),r.commission_amount_ngn,r.seller_processing_fee_ngn,r.seller_net_ngn]){const cell=document.createElement("span");cell.textContent=money(v);line.append(cell);}list.append(line);});
- const{data:payouts,error:payoutError}=await db.from("seller_payouts").select("id,order_id,amount_ngn,status,payout_reference,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}).limit(100);
- const root=$("settlementPayoutsList");root.replaceChildren();
- if(payoutError){root.textContent="Payout history is currently unavailable.";return;}
- if(!payouts?.length){root.textContent="No payout records yet.";return;}
- payouts.forEach(p=>{const line=document.createElement("div");line.className="settlement-row";const a=document.createElement("strong");a.textContent=p.order_id.slice(0,8)+"… · "+p.status;const b=document.createElement("span");b.textContent=money(p.amount_ngn);const c=document.createElement("span");c.textContent=p.payout_reference||"Reference not recorded";line.append(a,b,c);root.append(line);});
+ const ordersRoot=$("settlementOrders");
+ const payoutsRoot=$("settlementPayoutsList");
+ try {
+  // Refresh the session directly whenever the seller opens Earnings & Settlements.
+  // This avoids relying only on an auth event that may have fired before the panel opened.
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError) throw sessionError;
+  user=sessionData.session?.user||user;
+  if(!user){
+   show("settlementAcceptance",false);
+   if(ordersRoot) ordersRoot.textContent="Please sign in to view settlement details.";
+   if(payoutsRoot) payoutsRoot.textContent="Please sign in to view payout history.";
+   return;
+  }
+
+  const {data:agreement,error:agreementError}=await db.from("seller_fee_agreements")
+   .select("accepted_at").eq("user_id",user.id)
+   .eq("terms_version","2026-12-04-v2").maybeSingle();
+
+  if(agreementError){
+   show("settlementAcceptance",true);
+   $("settlementAcceptMessage").textContent="We could not verify your seller terms acceptance. Please tick the confirmation box and try again, or refresh the page.";
+   if(ordersRoot) ordersRoot.textContent="Settlement details are paused until your seller terms can be verified.";
+   if(payoutsRoot) payoutsRoot.textContent="Payout history is paused until your seller terms can be verified.";
+   return;
+  }
+  if(!agreement){
+   show("settlementAcceptance",true);
+   $("settlementAcceptMessage").textContent="Please read the policy, tick the confirmation box and accept the terms before submitting a product.";
+   if(ordersRoot) ordersRoot.textContent="Please accept the Seller Commission & Settlement Terms to view settlement details.";
+   if(payoutsRoot) payoutsRoot.textContent="Please accept the Seller Commission & Settlement Terms to view payout history.";
+   return;
+  }
+
+  show("settlementAcceptance",false);
+  // Load settlement rows independently of the bank-list service. A slow bank
+  // lookup must never leave the settlement section spinning indefinitely.
+  if(ordersRoot) ordersRoot.textContent="Loading settlement details…";
+  if(payoutsRoot) payoutsRoot.textContent="Loading payout history…";
+
+  const {data:items,error}=await db.from("order_items")
+   .select("id,order_id,quantity,unit_price_ngn,commission_percent,commission_amount_ngn,seller_processing_fee_ngn,seller_net_ngn,orders!inner(status,payment_status,created_at)")
+   .eq("seller_id",user.id).eq("orders.payment_status","paid")
+   .neq("orders.status","cancelled").neq("orders.status","refunded")
+   .order("order_id",{ascending:false}).limit(300);
+  if(error) throw error;
+  const rows=items||[],sum=key=>rows.reduce((v,r)=>v+Number(r[key]||0),0);
+  $("settlementGross").textContent=money(rows.reduce((v,r)=>v+Number(r.unit_price_ngn)*Number(r.quantity),0));
+  $("settlementCommission").textContent=money(sum("commission_amount_ngn"));
+  $("settlementFees").textContent=money(sum("seller_processing_fee_ngn"));
+  $("settlementNet").textContent=money(sum("seller_net_ngn"));
+  if(ordersRoot){
+   ordersRoot.replaceChildren();
+   const head=document.createElement("div");head.className="settlement-row settlement-head";
+   ["Order / status","Gross","Commission","Seller fee deducted","Seller net"].forEach(t=>{const n=document.createElement("strong");n.textContent=t;head.append(n);});
+   ordersRoot.append(head);
+   if(!rows.length) ordersRoot.append("No seller order items are recorded yet.");
+   rows.forEach(r=>{
+    const line=document.createElement("div");line.className="settlement-row";
+    const order=document.createElement("strong");order.textContent=String(r.order_id||"").slice(0,8)+"…";
+    const sub=document.createElement("small");sub.textContent=(r.orders?.status||"pending")+" · "+(r.orders?.payment_status||"unpaid");order.append(sub);line.append(order);
+    for(const v of [Number(r.unit_price_ngn)*Number(r.quantity),r.commission_amount_ngn,r.seller_processing_fee_ngn,r.seller_net_ngn]){
+     const cell=document.createElement("span");cell.textContent=money(v);line.append(cell);
+    }
+    ordersRoot.append(line);
+   });
+  }
+  const {data:payouts,error:payoutError}=await db.from("seller_payouts")
+   .select("id,order_id,amount_ngn,status,payout_reference,created_at")
+   .eq("seller_id",user.id).order("created_at",{ascending:false}).limit(100);
+  if(payoutError){if(payoutsRoot)payoutsRoot.textContent="Payout history is currently unavailable.";return;}
+  if(payoutsRoot){
+   payoutsRoot.replaceChildren();
+   if(!payouts?.length){payoutsRoot.textContent="No payout records yet.";return;}
+   payouts.forEach(p=>{
+    const line=document.createElement("div");line.className="settlement-row";
+    const a=document.createElement("strong");a.textContent=String(p.order_id||"").slice(0,8)+"… · "+p.status;
+    const b=document.createElement("span");b.textContent=money(p.amount_ngn);
+    const c=document.createElement("span");c.textContent=p.payout_reference||"Reference not recorded";
+    line.append(a,b,c);payoutsRoot.append(line);
+   });
+  }
+  // Bank details are supplementary and must not block settlement rendering.
+  loadBankSettings().catch(e=>bankMsg(e?.message||"Bank settings are temporarily unavailable.",true));
+ } catch(error) {
+  show("settlementAcceptance",true);
+  const message=error?.message||"We could not load your settlement information. Please refresh and try again.";
+  $("settlementAcceptMessage").textContent=message;
+  if(ordersRoot) ordersRoot.textContent="Settlement information could not be loaded. Please refresh and try again.";
+  if(payoutsRoot) payoutsRoot.textContent="Payout history could not be loaded. Please refresh and try again.";
+  msg(message,true);
+ }
 }
 $("settlementAcceptButton")?.addEventListener("click",async()=>{
  const button=$("settlementAcceptButton"),check=$("settlementAcceptCheck"),message=$("settlementAcceptMessage");
