@@ -307,6 +307,12 @@
 
     if (error) throw error;
 
+    try {
+      await db.functions.invoke("noble-push-notify", { body: { event_type: "product_review", entity_id: id } });
+    } catch (notificationError) {
+      console.warn("Seller product decision notification was not sent:", notificationError);
+    }
+
     message("Product updated successfully.");
     await loadProducts();
     await loadOverview();
