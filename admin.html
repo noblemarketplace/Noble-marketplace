@@ -489,7 +489,7 @@ a{color:#e8d8a0}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,order_id,buyer_id,amount_ngn,reason,details,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),payment_transactions(status,created_at),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,order_id,buyer_id,amount_ngn,reason,details,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
@@ -502,7 +502,7 @@ a{color:#e8d8a0}
    const card=document.createElement("article");card.className="order-card";
    const title=document.createElement("h3");title.textContent="Order "+order.id.slice(0,8)+" · "+money(order.total_ngn);card.appendChild(title);
    const meta=document.createElement("div");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString("en-NG")+" · Buyer ID: "+order.buyer_id+" · Payment: "+(order.payment_status||"unknown")+" · Method: "+(order.payment_method||"not selected");card.appendChild(meta);
-   const countdown=document.createElement("div");countdown.className="order-countdown";if(order.payment_status==="paid"||order.status==="cancelled"||order.status==="delivered"){countdown.textContent="Automatic cancellation: not applicable";}else if(order.payment_status==="processing"){countdown.classList.add("safe");countdown.textContent="Payment verification in progress — automatic cancellation is paused to protect this payment. Do not cancel or dispatch until verified.";}else if(order.auto_cancel_at){countdown.dataset.deadline=order.auto_cancel_at;countdown.textContent="Time left to pay: calculating…";}else{countdown.textContent="No countdown — this order was placed before automatic cancellation was enabled."; }card.appendChild(countdown);
+   const countdown=document.createElement("div");countdown.className="order-countdown";const latestPaymentAttempt=(order.payment_transactions||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0];if(order.payment_status==="paid"||order.status==="cancelled"||order.status==="delivered"){countdown.textContent="Automatic cancellation: not applicable";}else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="awaiting_verification"){countdown.classList.add("safe");countdown.textContent="Payment needs manual reconciliation. Automatic cancellation is disabled while this charge is being reviewed. Do not dispatch."; }else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="successful"){countdown.classList.add("safe");countdown.textContent="Payment provider reports success. Await payment confirmation update before dispatching."; }else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="pending"){const verificationDeadline=new Date(new Date(latestPaymentAttempt.created_at).getTime()+24*60*60*1000);countdown.classList.add("safe");countdown.dataset.deadline=verificationDeadline.toISOString();countdown.dataset.countdownLabel="Payment verification grace remaining";countdown.textContent="Payment verification grace remaining: calculating…";}else if(order.auto_cancel_at){countdown.dataset.deadline=order.auto_cancel_at;countdown.dataset.countdownLabel="Time left to pay";countdown.textContent="Time left to pay: calculating…";}else{countdown.textContent="No countdown — this order was placed before automatic cancellation was enabled."; }card.appendChild(countdown);
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
    const items=document.createElement("div");items.className="order-items";items.textContent="Items: "+(order.order_items||[]).map(item=>(item.products?.title||"Product")+" × "+item.quantity+" ("+money(Number(item.unit_price_ngn)*Number(item.quantity))+")").join(" · ");card.appendChild(items);
@@ -582,7 +582,7 @@ a{color:#e8d8a0}
     const cancel=document.createElement("button");cancel.className="btn btn-red";cancel.textContent="Cancel unpaid order";cancel.addEventListener("click",()=>cancelUnpaidOrder(order.id));actions.appendChild(cancel);
    }
    card.appendChild(actions);
-   if(order.payment_status!=="paid"){const warning=document.createElement("p");warning.className="order-meta";warning.style.color="#e6b75c";warning.textContent="Payment is not confirmed. Do not dispatch this order.";card.appendChild(warning);save.disabled=true;select.disabled=true;}
+   if(order.payment_status!=="paid"){const warning=document.createElement("p");warning.className="order-meta";warning.style.color="#e6b75c";warning.textContent=order.payment_status==="processing"?"Paystack verification is pending. Automatic cancellation allows up to 24 hours from the latest payment attempt for confirmation. Do not dispatch until payment is confirmed.":"Payment is not confirmed. Do not dispatch this order.";card.appendChild(warning);save.disabled=true;select.disabled=true;}
    if(order.status==="cancelled" && order.cancellation_reason){const reason=document.createElement("p");reason.className="order-meta";reason.style.color="#ed9298";reason.textContent="Cancellation: "+order.cancellation_reason;card.appendChild(reason);}
    $("orderList").appendChild(card);
   });
@@ -590,12 +590,13 @@ a{color:#e8d8a0}
  function updateOrderCountdowns(){
   document.querySelectorAll("#orderList .order-countdown[data-deadline]").forEach(node=>{
    const remaining=new Date(node.dataset.deadline).getTime()-Date.now();
-   if(!Number.isFinite(remaining)){node.textContent="Payment deadline unavailable";return;}
-   if(remaining<=0){node.textContent="Payment time expired — automatic cancellation is being processed.";node.classList.add("expired");return;}
+   const label=node.dataset.countdownLabel||"Time left to pay";
+   if(!Number.isFinite(remaining)){node.textContent=label+": deadline unavailable";return;}
+   if(remaining<=0){node.textContent=label+" expired — automatic cancellation is being processed.";node.classList.add("expired");return;}
    const total=Math.floor(remaining/1000);
    const days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
    const parts=[];if(days)parts.push(days+"d");if(days||hours)parts.push(hours+"h");parts.push(minutes+"m",seconds+"s");
-   node.textContent="Time left to pay: "+parts.join(" ");
+   node.textContent=label+": "+parts.join(" ");
   });
  }
  async function cancelUnpaidOrder(id){
