@@ -251,7 +251,7 @@
 
     let query = db
       .from("products")
-      .select("id,seller_id,title,category,condition,price_ngn,stock,status,created_at")
+      .select("id,seller_id,title,category,condition,price_ngn,stock,status,created_at,listing_details")
       .order("created_at", { ascending: false })
       .limit(300);
 
@@ -270,6 +270,9 @@
           <td>
             ${escapeHTML(product.title)}
             <br><small>${escapeHTML(product.id)}</small>
+            ${product.listing_details?.noble_moderation?.status === "needs_review"
+              ? `<br><small style="display:inline-block;margin-top:7px;padding:6px 8px;border-radius:7px;background:#fff0d6;color:#8a5700;white-space:normal">⚠ Keyword check: manual review recommended — ${escapeHTML((product.listing_details.noble_moderation.matched_terms || []).join(", ") || "Potentially restricted wording")}</small>`
+              : ""}
           </td>
           <td>${escapeHTML(product.category)}</td>
           <td>${money(product.price_ngn)}</td>
