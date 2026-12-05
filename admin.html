@@ -19,7 +19,7 @@ button{cursor:pointer}
 .login-card{width:100%;max-width:410px;background:#111a15;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 25px 90px #0008}
 .password-wrap{position:relative;width:100%;margin:12px 0}
 .password-wrap .field{display:block;box-sizing:border-box;width:100%;margin:0;padding:14px 58px 14px 14px}
-.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;display:grid;place-items:center;cursor:pointer;z-index:2}
+.password-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:42px;height:42px;padding:9px;border:0;border-radius:50%;background:transparent;color:#75658f;display:grid;place-items:center;cursor:pointer;z-index:5;line-height:1}.password-toggle svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.password-wrap .field{padding-right:62px!important}
 .logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--green);color:#06140d;font-weight:900;font-size:22px}
 .brand{font-size:23px;font-weight:800;letter-spacing:-1px;margin-top:20px}
 .brand span{color:var(--green)}
@@ -1280,26 +1280,36 @@ a{color:#e8d8a0}
  }
 
  async function signIn(){
-  const email=$("email").value.trim();
-  const password=$("password").value;
-  if(!email||!password){
-   loginMessage("Enter your email and password.",true);
-   return;
+  const button=$("loginButton");
+  try{
+   const email=$("email").value.trim();
+   const password=$("password").value;
+   if(!email||!password){
+    loginMessage("Enter your email and password.",true);
+    return;
+   }
+   if(!db){
+    loginMessage("Admin login is not connected yet. Refresh the page and try again.",true);
+    return;
+   }
+   button.disabled=true;
+   loginMessage("Verifying administrator access...");
+   const {data,error}=await db.auth.signInWithPassword({email,password});
+   if(error){
+    loginMessage(error.message||"Sign-in failed. Please check your details and connection.",true);
+    return;
+   }
+   if(!(await verifyAdmin()))return;
+   adminUserId=data.user.id;
+   $("adminEmail").textContent=data.user.email||"Administrator";
+   showApp(true);
+   navigate("overview");
+   await loadProducts();
+  }catch(error){
+   loginMessage("Unable to sign in: "+(error?.message||"Please check your connection and try again."),true);
+  }finally{
+   button.disabled=false;
   }
-  $("loginButton").disabled=true;
-  loginMessage("Verifying administrator access...");
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  $("loginButton").disabled=false;
-  if(error){
-   loginMessage(error.message,true);
-   return;
-  }
-  if(!(await verifyAdmin()))return;
-  adminUserId=data.user.id;
-  $("adminEmail").textContent=data.user.email||"Administrator";
-  showApp(true);
-  navigate("overview");
-  await loadProducts();
  }
 
  async function logout(){
@@ -1321,11 +1331,8 @@ a{color:#e8d8a0}
  }
 
  async function start(){
-  if(!url||!key||!window.supabase){
-   loginMessage("Supabase configuration missing. Check config.js.");
-   return;
-  }
-  db=window.supabase.createClient(url,key);
+  // Bind the login and password controls before any asynchronous setup so they
+  // remain responsive even when Supabase configuration or startup fails.
   $("loginButton").addEventListener("click",signIn);
   $("togglePassword").addEventListener("click",()=>{
    const passwordField=$("password");
@@ -1333,8 +1340,20 @@ a{color:#e8d8a0}
    passwordField.type=show?"text":"password";
    $("togglePassword").setAttribute("aria-label",show?"Hide password":"Show password");
    $("togglePassword").setAttribute("aria-pressed",String(show));
-   $("togglePassword").textContent=show?"◉":"⊘";
+   $("togglePassword").innerHTML=show
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5 0 8.5 4.5 9.5 7a11.7 11.7 0 01-3.1 4.3M6.2 6.2C3.9 7.7 2.8 10 2.5 12c.5 1.3 1.7 3.1 3.8 4.6A10.6 10.6 0 0012 19c1.1 0 2.1-.2 3-.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/></svg>';
   });
+  if(!url||!key||!window.supabase){
+   loginMessage("Supabase configuration is missing. Check the admin connection settings.",true);
+   return;
+  }
+  try{
+   db=window.supabase.createClient(url,key);
+  }catch(error){
+   loginMessage("Could not connect to the sign-in service: "+(error?.message||"Please refresh and try again."),true);
+   return;
+  }
   $("logoutButton").addEventListener("click",logout);
   $("refreshButton").addEventListener("click",refreshAll);
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
