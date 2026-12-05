@@ -496,6 +496,12 @@
       <p class="eyebrow seller-centre-kicker">NOBLE SELLER CENTRE</p>
       <h2 id="sellerTitle" class="seller-centre-title">Your seller workspace</h2>
       <p id="sellerAccessMessage" class="muted" role="status">Checking your seller account…</p>
+        <section class="seller-panel" id="sellerPushPanel" style="margin:14px 0;padding:16px;border:1px solid #ddd5ed;border-radius:14px">
+          <strong>Seller notifications</strong>
+          <p class="muted">Get alerts for new paid orders, buyer messages and product approval decisions.</p>
+          <button id="sellerEnableNotifications" class="primary-btn" type="button">Enable notifications</button>
+          <p id="sellerNotificationStatus" class="muted" role="status" aria-live="polite">Checking notification support…</p>
+        </section>
 
       <div id="sellerDashboardContent" class="hidden">
         <div class="seller-intro" id="sellerOverviewIntro">
@@ -697,6 +703,7 @@
   <script src="chat-widget.js"></script>
   <script src="seller-settlement.js"></script>
   <script src="pwa.js"></script>
+  <script src="seller-notifications.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded",()=>{
       const toggle=document.getElementById("sellerMenuToggle");
