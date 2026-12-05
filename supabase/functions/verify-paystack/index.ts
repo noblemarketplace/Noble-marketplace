@@ -1,8 +1,28 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = new Set([
+  "https://noblemarketplace.name.ng",
+  "https://www.noblemarketplace.name.ng",
   "https://noblemarketplace.github.io",
   "https://noble-marketplace-preview.vercel.app",
 ]);
+
+async function notifySellersOfPaidOrder(orderId: string, supabaseUrl: string) {
+  try {
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) {
+      try { serviceKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; } catch { /* missing legacy key */ }
+    }
+    if (!serviceKey) return;
+    const response = await fetch(supabaseUrl + "/functions/v1/noble-push-notify", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + serviceKey, "apikey": serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "order_paid", entity_id: orderId }),
+    });
+    if (!response.ok) console.warn("Seller order push notification returned:", response.status);
+  } catch (error) {
+    console.warn("Seller order push notification failed:", error);
+  }
+}
 
 function makeCorsHeaders(origin: string) {
   const headers: Record<string, string> = {
@@ -119,17 +139,10 @@ Deno.serve(async (req: Request) => {
         success: false,
         paid: false,
         needs_review: true,
-        error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + ". Do not pay again."
+        error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + "."
       }, 409);
     }
-    if (finalOrder.payment_status !== "paid") {
-      return respond(req, {
-        success: false,
-        paid: false,
-        needs_review: true,
-        error: "Paystack received your payment, but the item needs a stock and order review. Do not pay again. Contact Noble support with reference " + reference + "."
-      }, 409);
-    }
+    if (finalOrder.payment_status === "paid") await notifySellersOfPaidOrder(tx.order_id, url!);
     return respond(req, { success: true, paid: true, order_id: tx.order_id });
   } catch (error) { return errorResponse(error, req); }
 });
