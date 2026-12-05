@@ -41,6 +41,7 @@
       <section class="checkout-panel">
         <h2>Delivery information</h2>
         <p class="checkout-intro">Please provide a phone number we can use to contact you about delivery.</p>
+<div id="savedDeliveryTools" class="saved-delivery-tools"><label for="savedAddressChoice">Use an address saved to your account<select id="savedAddressChoice"><option value="">Choose a saved address (sign in first)</option><option value="home">Home address</option><option value="work">Work address</option></select></label><button id="checkoutUseLocation" class="location-fill-btn" type="button">◎ Use my current location</button><p id="checkoutLocationMessage" class="checkout-message" role="status"></p></div>
         <form id="deliveryForm" novalidate>
           <label for="deliveryName">Full name
             <input id="deliveryName" name="fullName" type="text" autocomplete="name" maxlength="100" required>
@@ -108,7 +109,7 @@
               <input id="checkoutEmail" type="email" autocomplete="email" required>
             </label>
             <label for="checkoutPassword">Password
-              <input id="checkoutPassword" type="password" autocomplete="current-password" minlength="6" required>
+              <div class="checkout-password-wrap"><input id="checkoutPassword" type="password" autocomplete="current-password" minlength="6" required><button id="checkoutTogglePassword" class="market-password-toggle" type="button" aria-label="Show password">◉</button></div>
             </label>
             <button id="checkoutSignIn" class="secondary-btn full" type="button">Sign in</button>
             <p id="checkoutAuthHint" class="muted">New to Noble? Choose Create account above. It only takes a moment.</p>
