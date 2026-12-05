@@ -46,7 +46,7 @@ async function getContext(req: Request) {
 function errorResponse(error: unknown, req: Request) {
   const code = error instanceof Error ? error.message : "";
   if (code === "AUTH_REQUIRED") return respond(req, { error: "Please sign in again before continuing." }, 401);
-  if (code === "SUPABASE_NOT_CONFIGURED") return respond(req, { error: "Payment service is not fully configured yet. Your order has not been charged." }, 503);
+  if (code === "SUPABASE_NOT_CONFIGURED") return respond(req, { error: "Payment verification is temporarily unavailable. Check My Orders or contact Noble support before trying to pay again." }, 503);
   return respond(req, { error: "We couldn't process this payment request. Please try again." }, 500);
 }
 Deno.serve(async (req: Request) => {
