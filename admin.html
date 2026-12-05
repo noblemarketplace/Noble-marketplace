@@ -235,6 +235,7 @@ a{color:#e8d8a0}
    <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
    <a class="nav-btn" href="partner-admin.html"><span class="nav-icon">♧</span> Partner management</a>
    <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
+   <button class="nav-btn" data-view="reviews"><span class="nav-icon">★</span> Buyer reviews</button>
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
    <button class="nav-btn" data-view="categories"><span class="nav-icon">▦</span> Categories & commissions</button>
    <button class="nav-btn" data-view="support"><span class="nav-icon">✉</span> Customer support</button>
@@ -319,6 +320,13 @@ a{color:#e8d8a0}
     </select></div>
     <p class="sub">Payment status is displayed separately and cannot be changed here. Only dispatch orders after payment is confirmed.</p>
     <div id="orderList"><div class="empty">Loading orders...</div></div>
+   </div>
+  </section>
+  <section id="reviewsView" class="hidden">
+   <div class="panel">
+    <div class="section-head"><h2>Verified buyer reviews</h2><span class="sub" id="reviewCount">Loading reviews...</span></div>
+    <p class="sub">Reviews come from paid and delivered order items after the buyer confirms receipt. Noble Admin can remove abusive, fraudulent or policy-violating reviews.</p>
+    <div id="reviewList" class="review-admin-list"><div class="empty">Loading buyer reviews...</div></div>
    </div>
   </section>
   <section id="payoutsView" class="hidden">
@@ -443,6 +451,40 @@ a{color:#e8d8a0}
   renderProducts();
   renderRecent();
   message("Marketplace products updated.");
+ }
+
+
+ async function loadReviews(){
+  const list=$("reviewList");list.textContent="Loading verified buyer reviews…";
+  const {data,error}=await db.from("reviews")
+   .select("id,buyer_id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,created_at")
+   .not("order_item_id","is",null).order("created_at",{ascending:false}).limit(300);
+  if(error){list.textContent="Could not load reviews: "+error.message;message("Buyer reviews could not be loaded.",true);return;}
+  const reviews=data||[];$("reviewCount").textContent=reviews.length+" verified review"+(reviews.length===1?"":"s");
+  list.replaceChildren();
+  if(!reviews.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No verified-purchase reviews have been submitted yet.";list.append(empty);return;}
+  for(const review of reviews){
+   const card=document.createElement("article");card.className="review-admin-card";
+   const header=document.createElement("div");header.className="review-admin-header";
+   const title=document.createElement("strong");title.textContent="Product rating: "+review.rating+"/5";
+   const badge=document.createElement("span");badge.className="verified-badge";badge.textContent="✓ Verified purchase";
+   header.append(title,badge);
+   const product=document.createElement("p");product.textContent="Product ID: "+review.product_id+" · Buyer ID: "+review.buyer_id;
+   const experience=document.createElement("p");experience.textContent="Seller service: "+review.service_rating+"/5 · Delivery: "+review.delivery_rating+"/5";
+   const comment=document.createElement("p");comment.textContent=review.comment||"No product comment.";
+   card.append(header,product,experience,comment);
+   if(review.seller_comment){const sellerComment=document.createElement("p");sellerComment.textContent="Seller/delivery comment: "+review.seller_comment;card.append(sellerComment);}
+   const date=document.createElement("small");date.textContent=new Date(review.created_at).toLocaleString("en-NG");card.append(date);
+   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-dark";remove.textContent="Remove review";
+   remove.addEventListener("click",async()=>{
+    if(!confirm("Remove this buyer review from Noble Marketplace? This cannot be undone."))return;
+    remove.disabled=true;remove.textContent="Removing…";
+    const {error:deleteError}=await db.from("reviews").delete().eq("id",review.id);
+    if(deleteError){message("Could not remove this review: "+deleteError.message,true);remove.disabled=false;remove.textContent="Remove review";return;}
+    message("Buyer review removed.");await loadReviews();
+   });
+   card.append(remove);list.append(card);
+  }
  }
 
  async function loadOrders(){
@@ -1199,13 +1241,14 @@ a{color:#e8d8a0}
  }
 
  function navigate(view){
-  const views=["overview","products","sellers","orders","payouts","categories","support","ai"];
+  const views=["overview","products","sellers","orders","reviews","payouts","categories","support","ai"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
    products:["Product review","Review listings and manage what appears in your marketplace."],
    sellers:["Seller management","Review seller applications and view approved seller accounts."],
    orders:["Order management","Review customer orders, payment status and delivery details."],
+   reviews:["Buyer reviews","Moderate verified-purchase product ratings and seller feedback."],
    payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
    categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."],
    support:["Customer support","Read and reply to buyer and seller support requests."],
@@ -1219,6 +1262,7 @@ a{color:#e8d8a0}
   if(view==="sellers")loadSellers();
   if(view==="products")renderProducts();
   if(view==="orders")loadOrders();
+  if(view==="reviews")loadReviews();
   if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
   if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
   if(view==="support")loadSupportInbox();
@@ -1262,6 +1306,7 @@ a{color:#e8d8a0}
   await loadProducts();
   await loadSellers();
   if(!$("payoutsView").classList.contains("hidden")){await loadPayoutEligibleOrders();await loadPayouts();}
+  if(!$("reviewsView").classList.contains("hidden"))await loadReviews();
  }
 
  async function start(){

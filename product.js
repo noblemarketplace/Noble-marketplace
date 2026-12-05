@@ -58,6 +58,38 @@
     }
   }
 
+
+  async function loadProductReviews(db,productId){
+    const summary=$("productReviewSummary"),list=$("productReviewList");
+    summary.textContent="Loading verified-purchase reviews…";list.replaceChildren();
+    const {data,error}=await db.from("reviews")
+      .select("id,rating,comment,service_rating,delivery_rating,seller_comment,order_item_id,created_at")
+      .eq("product_id",productId).not("order_item_id","is",null)
+      .order("created_at",{ascending:false}).limit(50);
+    if(error){summary.textContent="Reviews are temporarily unavailable.";return;}
+    const reviews=data||[];
+    if(!reviews.length){summary.textContent="No verified-purchase reviews yet. Be the first buyer to share your experience after a completed purchase.";return;}
+    const average=reviews.reduce((sum,review)=>sum+Number(review.rating||0),0)/reviews.length;
+    const serviceAverage=reviews.reduce((sum,review)=>sum+Number(review.service_rating||0),0)/reviews.length;
+    const deliveryAverage=reviews.reduce((sum,review)=>sum+Number(review.delivery_rating||0),0)/reviews.length;
+    summary.textContent=average.toFixed(1)+" / 5 product rating · "+reviews.length+" verified review"+(reviews.length===1?"":"s")+" · Seller service "+serviceAverage.toFixed(1)+" / 5 · Delivery "+deliveryAverage.toFixed(1)+" / 5";
+    reviews.forEach(review=>{
+      const card=document.createElement("article");card.className="product-review-card";
+      const top=document.createElement("div");top.className="product-review-top";
+      const badge=document.createElement("span");badge.className="verified-badge";badge.textContent="✓ Verified purchase";
+      const time=document.createElement("time");const created=new Date(review.created_at);time.textContent=Number.isNaN(created.getTime())?"":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(created);
+      top.append(badge,time);
+      const rating=document.createElement("strong");rating.className="product-review-stars";rating.textContent="★".repeat(Number(review.rating))+"☆".repeat(5-Number(review.rating))+" "+review.rating+"/5";
+      const comment=document.createElement("p");comment.className="product-review-comment";comment.textContent=review.comment||"No product comment supplied.";
+      card.append(top,rating,comment);
+      const experience=document.createElement("p");experience.className="product-review-experience";
+      experience.textContent="Seller service: "+(review.service_rating||"—")+"/5 · Delivery: "+(review.delivery_rating||"—")+"/5";
+      card.append(experience);
+      if(review.seller_comment){const sellerComment=document.createElement("p");sellerComment.className="product-review-seller-comment";sellerComment.textContent="Seller and delivery comment: "+review.seller_comment;card.append(sellerComment);}
+      list.append(card);
+    });
+  }
+
   async function loadProduct() {
     const params = new URLSearchParams(window.location.search);
     const productId = params.get("id");
@@ -154,6 +186,7 @@
     }
     document.title = `${product.title || "Product"} | Noble Marketplace`;
     setGallery(photos, product.title);
+    await loadProductReviews(db,product.id);
 
     $("detailStatus").classList.add("hidden");
     $("productDetail").classList.remove("hidden");

@@ -169,7 +169,7 @@
     }
 
     const ratingMap=new Map();
-    const {data:reviewRows}=await supabase.from("reviews").select("product_id,rating").in("product_id",data.map(product=>product.id));
+    const {data:reviewRows}=await supabase.from("reviews").select("product_id,rating").not("order_item_id","is",null).in("product_id",data.map(product=>product.id));
     (reviewRows||[]).forEach(review=>{const value=Number(review.rating);if(value<1||value>5)return;const stats=ratingMap.get(review.product_id)||{total:0,count:0};stats.total+=value;stats.count+=1;ratingMap.set(review.product_id,stats);});
     window.NobleProductCache=new Map(data.map(product=>[product.id,{id:product.id,title:product.title,price_ngn:product.price_ngn,image:product.image_urls?.[0]||product.image_url,category:product.category,condition:product.condition,stock:product.stock}]));
     status.textContent=`Showing ${data.length} product${data.length===1?"":"s"}`;
