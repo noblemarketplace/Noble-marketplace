@@ -845,7 +845,7 @@
         throw new Error("We couldn't verify your seller settlement agreement. Please try again.");
       }
       if (!feeAgreement) {
-        throw new Error("Before listing products, please open Seller Settlement, read the processing-fee policy, and accept the current seller terms.");
+        throw new Error("Please open Earnings & Settlements, read the Seller Commission & Settlement Terms, tick the confirmation box and accept them before submitting a product.");
       }
 
       const imageUrls = [];
