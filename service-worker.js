@@ -1,4 +1,4 @@
-const CACHE_NAME = "noble-marketplace-shell-v3";
+const CACHE_NAME = "noble-marketplace-shell-v4";
 const SHELL_FILES = [
   "./",
   "index.html",
@@ -57,7 +57,7 @@ self.addEventListener("push", event => {
     badge: new URL("noble-icon.svg", self.registration.scope).toString(),
     tag: data.tag || "noble-support-message",
     renotify: true,
-    data: { url: data.url || "admin.html" }
+    data: { url: data.url || "vendor-hub.html" }
   };
 
   // iOS web apps require a visible notification for each received push.
@@ -66,7 +66,7 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "admin.html", self.registration.scope).toString();
+  const target = new URL(event.notification.data?.url || "vendor-hub.html", self.registration.scope).toString();
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {
