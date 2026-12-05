@@ -1,6 +1,8 @@
 /* Noble Seller Centre — unified seller workspace */
 .vendor-hub-page #sellerModal .seller-shell{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr);background:#f4f6fc;color:#18223a}
 .vendor-hub-page #sellerModal .seller-sidebar{position:sticky;top:0;height:100vh;box-sizing:border-box;background:linear-gradient(180deg,#111d39,#0d1730);padding:25px 14px;color:#fff;display:flex;flex-direction:column;z-index:2}
+.vendor-hub-page #sellerModal .seller-sidebar .seller-sidebar-close{position:static;align-self:flex-start;display:grid;place-items:center;width:34px;height:34px;min-width:34px;margin:0 0 14px 0;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:25px;line-height:1;cursor:pointer;flex-shrink:0}
+.vendor-hub-page #sellerModal .seller-sidebar .seller-sidebar-close:hover{background:rgba(255,255,255,.18)}
 .vendor-hub-page #sellerModal .seller-brand{display:flex;align-items:center;gap:12px;padding:0 12px 28px;color:#fff;text-decoration:none;font-size:20px;font-weight:800;line-height:1.05}
 .vendor-hub-page #sellerModal .seller-brand-mark{display:grid;place-items:center;width:44px;height:48px;border-radius:12px;background:#f6a51a;color:#101b35;font-size:30px;font-weight:900}
 .vendor-hub-page #sellerModal .seller-nav{display:grid;gap:7px}

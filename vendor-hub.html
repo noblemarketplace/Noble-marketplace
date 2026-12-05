@@ -448,7 +448,6 @@
       <!-- Sign-in / create-account modal -->
   <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="modal-card">
-      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
       <p class="eyebrow">NOBLE ACCOUNT</p>
       <h2 id="authTitle">Welcome back</h2>
       <div class="tabs">
@@ -471,10 +470,13 @@
     <div class="modal-card seller-modal-card">
       <div class="seller-shell">
         <aside class="seller-sidebar">
+          <button class="close-btn seller-sidebar-close" data-close type="button" aria-label="Close seller dashboard">×</button>
           <a class="seller-brand" href="vendor-hub.html"><span class="seller-brand-mark">N</span><span>Noble<br>Marketplace</span></a>
           <nav class="seller-nav" aria-label="Seller workspace navigation">
             <a class="active" href="#sellerOverview" data-seller-nav><span>⌂</span>Seller Dashboard</a>
-            <a href="#productForm" data-seller-nav><span>▣</span>My Products</a>
+            <a href="#productForm" data-seller-nav><span>＋</span>Add Product</a>
+            <a href="#sellerProductsSection" data-seller-nav><span>▣</span>My Products</a>
+            <a href="messages.html" data-seller-nav><span>✉</span>Messages</a>
             <a href="#sellerOrdersHeading" data-seller-nav><span>▤</span>Orders</a>
             <a href="#sellerEarningsSection" data-seller-nav><span>▥</span>Earnings</a>
             <a href="#sellerBankCard" data-seller-nav><span>▦</span>Settlement &amp; Payouts</a>
@@ -488,7 +490,6 @@
           <header class="seller-topbar"><button class="menu-toggle" type="button" aria-label="Toggle seller menu" id="sellerMenuToggle">☰</button><div class="topbar-right"><span class="notification-icon">♧</span><div class="seller-profile"><span class="profile-avatar">N</span><span><strong id="sellerWorkspaceName">Seller account</strong><small>Seller</small></span></div><button class="seller-exit-button" type="button" id="sellerWorkspaceExit">Sign out</button></div></header>
           <main class="settlement-main seller-workspace-main">
             <div class="page-heading" id="sellerOverview"><div class="heading-symbol">✓</div><div><h1>Seller Dashboard</h1><p>Manage your products, customer orders, earnings and shop in one place.</p></div></div>
-      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
       <p class="eyebrow seller-centre-kicker">NOBLE SELLER CENTRE</p>
       <h2 id="sellerTitle" class="seller-centre-title">Your seller workspace</h2>
       <p id="sellerAccessMessage" class="muted" role="status">Checking your seller account…</p>
