@@ -1,0 +1,26 @@
+/* Noble Marketplace verified-purchase reviews */
+.product-reviews{margin:38px 0 56px;padding:clamp(20px,4vw,32px);border:1px solid rgba(212,175,55,.22);border-radius:18px;background:rgba(36,22,61,.82);color:#fff}
+.product-reviews-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:18px;align-items:end;margin-bottom:22px}
+.product-reviews-heading h2{margin:5px 0 0;font:700 clamp(23px,3vw,30px) 'Space Grotesk',sans-serif}
+.product-review-summary{margin:0;color:#d8cce8;font-size:13px;line-height:1.7}
+.product-review-list,.review-admin-list{display:grid;gap:13px}
+.product-review-card,.review-admin-card{padding:17px;border:1px solid rgba(212,175,55,.17);border-radius:13px;background:rgba(19,11,36,.62)}
+.product-review-top,.review-admin-header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.verified-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:30px;background:rgba(212,175,55,.14);color:#f0d77f;font-size:11px;font-weight:800}
+.product-review-top time,.review-admin-card small{color:#bcb0cd;font-size:11px}
+.product-review-stars{display:block;margin:11px 0;color:#f0d77f;letter-spacing:.04em}
+.product-review-comment,.product-review-experience,.product-review-seller-comment,.review-admin-card p{margin:8px 0;color:#eee8f5;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.product-review-experience{color:#f0d77f;font-weight:700}
+.product-review-seller-comment{padding:11px;border-radius:9px;background:rgba(255,255,255,.045)}
+.verified-review-form{display:grid;gap:12px;margin:14px 0 7px;padding:16px;border:1px solid rgba(212,175,55,.3);border-radius:13px;background:rgba(36,22,61,.76);color:#fff}
+.verified-review-form>strong{font-size:15px}
+.review-form-note,.review-status{margin:0;color:#d5c7e7;font-size:12px;line-height:1.6}
+.review-status{padding:10px 12px;border-radius:9px;background:rgba(212,175,55,.1);color:#f0d77f}
+.review-field{display:grid;gap:7px;color:#f4edf9;font-size:12px;font-weight:700}
+.review-field select,.review-field textarea{width:100%;padding:11px 12px;border:1px solid rgba(255,255,255,.17);border-radius:9px;background:#170d2b;color:#fff;font:inherit}
+.review-field textarea{resize:vertical;min-height:82px;line-height:1.55}
+.review-field select:focus,.review-field textarea:focus{outline:2px solid rgba(212,175,55,.45);border-color:#d4af37}
+.review-form-message{min-height:18px;margin:0;color:#ffb0b0;font-size:12px}
+.review-admin-card{display:grid;gap:8px}
+.review-admin-card .btn{justify-self:start}
+@media(max-width:640px){.product-reviews-heading{grid-template-columns:1fr}.verified-review-form{padding:13px}.product-review-card{padding:14px}}
