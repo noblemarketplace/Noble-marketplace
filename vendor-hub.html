@@ -624,6 +624,14 @@
         </section>
         <section class="seller-panel seller-settings-panel" id="sellerEarningsSection">
           <div class="seller-panel-heading"><div><p class="eyebrow">SELLER FINANCES</p><h2>Earnings &amp; Settlements</h2><p>Review sales, Noble commission, fees and seller proceeds.</p></div></div>
+          <section id="settlementAcceptance" class="settlement-card hidden" aria-labelledby="settlementAcceptanceTitle">
+            <h2 id="settlementAcceptanceTitle">Action required: review seller terms</h2>
+            <p class="settlement-note">Before submitting products, please read Noble Marketplace’s current Seller Commission &amp; Settlement Terms. Noble deducts the published category commission from seller proceeds and absorbs Paystack processing fees as a Noble operating expense.</p>
+            <p><a class="policy-link" href="seller-settlement-terms.html" target="_blank" rel="noopener">Read Seller Commission &amp; Settlement Terms — version 2026-12-04-v2</a></p>
+            <label class="vendor-commission-accept"><input id="settlementAcceptCheck" type="checkbox"><span>I have read and agree to the current Seller Commission &amp; Settlement Terms, version 2026-12-04-v2.</span></label>
+            <button id="settlementAcceptButton" class="settlement-button" type="button">Accept terms and continue</button>
+            <p id="settlementAcceptMessage" class="settlement-message" role="status" aria-live="polite"></p>
+          </section>
           <div class="settlement-stats">
 <article><span class="stat-icon">▣</span><div><small>Gross product sales</small><strong id="settlementGross">₦0.00</strong><em>Paid eligible orders</em></div></article>
 <article><span class="stat-icon">🛒</span><div><small>Noble commission</small><strong id="settlementCommission">₦0.00</strong><em>Marketplace commission</em></div></article>
