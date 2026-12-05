@@ -997,12 +997,7 @@
     }
 
     if (data.session?.user) {
-      if (document.body.classList.contains("vendor-hub-page")) {
-        await openSellerDashboard();
-        window.NobleLoadSellerSettlement?.();
-      } else {
-        showToast("You're already signed in. Your account is still active.");
-      }
+      await openAccountProfile(data.session.user);
       return;
     }
 
@@ -1024,6 +1019,7 @@
     button.addEventListener("click", () => {
       authModal.classList.add("hidden");
       sellerModal.classList.add("hidden");
+      $("accountModal")?.classList.add("hidden");
       document.body.classList.remove("seller-menu-open");
       // Closing a dialog only hides it; it never signs the user out.
     });
@@ -1072,6 +1068,83 @@
       $("shop").scrollIntoView({ behavior: "smooth" });
       loadProducts();
     });
+  });
+
+  async function openAccountProfile(userOverride) {
+    if (!supabase) { openAuth("login"); return; }
+    const user = userOverride || (await supabase.auth.getUser()).data.user;
+    if (!user) { openAuth("login"); return; }
+    currentUser = user;
+    const metadata = user.user_metadata || {};
+    $("accountDisplayName").textContent = metadata.full_name || "Marketplace buyer";
+    $("accountProfileName").value = metadata.full_name || "";
+    $("accountProfilePhone").value = metadata.phone || "";
+    $("accountProfileEmail").value = user.email || "";
+    $("accountMemberSince").textContent = user.created_at
+      ? "Member since " + new Date(user.created_at).toLocaleDateString("en-NG", {day:"numeric",month:"long",year:"numeric"})
+      : "Noble Marketplace member";
+    $("accountProfileMessage").textContent = "";
+    $("accountEmailMessage").textContent = "";
+    $("accountModal").classList.remove("hidden");
+    authModal.classList.add("hidden");
+    sellerModal.classList.add("hidden");
+  }
+
+  $("accountProfileForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentUser || !supabase) { $("accountProfileMessage").textContent = "Please sign in again."; return; }
+    const fullName = $("accountProfileName").value.trim();
+    const phone = $("accountProfilePhone").value.trim();
+    const digits = phone.replace(/[\s()+-]/g, "");
+    if (!fullName) { $("accountProfileMessage").textContent = "Enter your full name."; return; }
+    if (!/^(?:0\d{10}|234\d{10})$/.test(digits)) { $("accountProfileMessage").textContent = "Enter a valid Nigerian phone number, for example 08012345678."; return; }
+    const button = $("accountProfileSave"); button.disabled = true; button.textContent = "Saving…";
+    try {
+      const { data, error } = await supabase.auth.updateUser({ data: { full_name: fullName, phone: digits } });
+      if (error) throw error;
+      currentUser = data.user || currentUser;
+      $("accountDisplayName").textContent = fullName;
+      $("accountProfilePhone").value = digits;
+      $("accountProfileMessage").textContent = "Your name and phone number have been saved.";
+      await updateAccountButton({user: currentUser});
+    } catch (error) {
+      $("accountProfileMessage").textContent = error.message || "Could not save your details. Please try again.";
+    } finally { button.disabled = false; button.textContent = "Save personal details"; }
+  });
+
+  $("accountEmailForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentUser || !supabase) { $("accountEmailMessage").textContent = "Please sign in again."; return; }
+    const email = $("accountProfileEmail").value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("accountEmailMessage").textContent = "Enter a valid email address."; return; }
+    if (email.toLowerCase() === String(currentUser.email || "").toLowerCase()) { $("accountEmailMessage").textContent = "This is already your account email."; return; }
+    const button = $("accountEmailSave"); button.disabled = true; button.textContent = "Requesting change…";
+    try {
+      const { error } = await supabase.auth.updateUser({ email });
+      if (error) throw error;
+      $("accountEmailMessage").textContent = "Confirmation requested. Check the new email inbox and follow the verification link. Your current email stays active until confirmation.";
+    } catch (error) {
+      $("accountEmailMessage").textContent = error.message || "Could not update your email. Please try again.";
+    } finally { button.disabled = false; button.textContent = "Update email address"; }
+  });
+
+  $("accountSignOut").addEventListener("click", async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) { $("accountEmailMessage").textContent = error.message || "Could not sign out."; return; }
+    currentUser = null;
+    $("accountModal").classList.add("hidden");
+    await updateAccountButton(null);
+    showToast("You have signed out.");
+  });
+
+  $("marketTogglePassword").addEventListener("click", () => {
+    const field = $("password");
+    const reveal = field.type === "password";
+    field.type = reveal ? "text" : "password";
+    $("marketTogglePassword").setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    $("marketTogglePassword").setAttribute("aria-pressed", String(reveal));
+    $("marketTogglePassword").textContent = reveal ? "◎" : "◉";
   });
 
   $("authForm").addEventListener("submit", async (event) => {
