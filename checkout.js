@@ -176,7 +176,7 @@
     const password = $("checkoutPassword").value;
     const fullName = $("checkoutFullName").value.trim();
     const accountPhone = $("checkoutAccountPhone").value.trim();
-    const accountPhoneDigits = accountPhone.replace(/[\\s()+-]/g, "");
+    const accountPhoneDigits = accountPhone.replace(/[\s()+-]/g, "");
     if (!email || !password) {
       setOrderMessage("Enter your email address and password.", true);
       return;
@@ -190,7 +190,7 @@
       $("checkoutFullName").focus();
       return;
     }
-    if (authMode === "signup" && !/^(?:0\\d{10}|234\\d{10})$/.test(accountPhoneDigits)) {
+    if (authMode === "signup" && !/^(?:0\d{10}|234\d{10})$/.test(accountPhoneDigits)) {
       setOrderMessage("Enter a valid Nigerian phone number, for example 08012345678.", true);
       $("checkoutAccountPhone").focus();
       return;
@@ -283,57 +283,94 @@
 
       let paymentUrl = null;
       let paymentConfirmed = false;
+      let paymentFailure = "";
+
       try {
         const { data: paymentData, error: paymentError } = await db.functions.invoke("initialize-paystack", {
           body: { order_id: data.order.order_id }
         });
-        if (!paymentError && paymentData?.success && paymentData?.paid) {
-          paymentConfirmed = true;
-        } else if (!paymentError && paymentData?.success && paymentData?.authorization_url) {
-          paymentUrl = paymentData.authorization_url;
+
+        if (paymentError) {
+          let message = paymentData?.error || paymentError.message || "We couldn't start secure payment.";
+          if (paymentError.context && typeof paymentError.context.json === "function") {
+            try {
+              const body = await paymentError.context.json();
+              if (body?.error) message = body.error;
+            } catch (_) {}
+          }
+          throw new Error(message);
         }
-      } catch (_) {
-        // The order remains safely pending if Paystack is not configured yet.
+
+        if (paymentData?.success && paymentData?.paid) {
+          paymentConfirmed = true;
+        } else if (paymentData?.success && paymentData?.authorization_url) {
+          paymentUrl = paymentData.authorization_url;
+        } else {
+          throw new Error(paymentData?.error || "Paystack did not return a secure payment link.");
+        }
+      } catch (error) {
+        paymentFailure = error?.message || "Secure payment could not be started.";
       }
 
+      // An order now exists in My Orders, so clear the cart to prevent a
+      // second order being created for the same items. Unpaid orders can be
+      // retried safely from the existing order card in My Orders.
       localStorage.removeItem("noble_marketplace_cart_v1");
       localStorage.removeItem(DELIVERY_STORAGE_KEY);
       window.NobleCart?.updateBadge?.();
       $("checkoutLayout").classList.add("hidden");
       $("checkoutEmpty").classList.remove("hidden");
-      $("checkoutEmpty").innerHTML = "";
+      $("checkoutEmpty").replaceChildren();
+
       const heading = document.createElement("h2");
-      heading.textContent = paymentConfirmed ? "Payment confirmed!" : paymentUrl ? "Your order is ready for payment" : "Your order has been placed!";
+      heading.textContent = paymentConfirmed
+        ? "Payment confirmed!"
+        : paymentUrl
+          ? "Your order is ready for payment"
+          : "Your order has been created";
+
       const paragraph = document.createElement("p");
       paragraph.className = "muted";
-      paragraph.textContent = "Your order reference: " + data.order.order_id;
+      paragraph.textContent = "Order reference: " + data.order.order_id;
+
+      const amount = document.createElement("p");
+      amount.className = "checkout-order-amount";
+      amount.textContent = "Product total: " + formatNaira(Number(data.order.total_ngn || 0));
+
       const status = document.createElement("p");
       status.textContent = paymentConfirmed
-        ? "Your payment has already been verified. Your order is now marked as paid."
+        ? "Paystack has confirmed your payment. Your order is marked as paid."
         : paymentUrl
-          ? "Continue securely to Paystack to complete your payment."
-          : "Order status: Pending. Paystack is not configured yet, so no payment has been collected.";
+          ? "Continue to Paystack to complete your secure payment."
+          : "Your order is saved, but payment has not been completed. " +
+            "Payment setup message: " + paymentFailure +
+            " Open My Orders and use “Continue to secure payment” to retry this same order. Do not place the order again.";
+
       const ordersLink = document.createElement("a");
       ordersLink.className = "primary-btn";
       ordersLink.href = "my-orders.html";
-      ordersLink.textContent = "View my orders →";
+      ordersLink.textContent = paymentUrl ? "View my orders →" : "Open My Orders to retry payment →";
       ordersLink.style.marginRight = "10px";
-      const link = document.createElement("a");
-      link.className = "secondary-btn";
-      link.href = "index.html#shop";
-      link.textContent = "Continue browsing";
-      $("checkoutEmpty").append(heading, paragraph, status);
+
+      const browseLink = document.createElement("a");
+      browseLink.className = "secondary-btn";
+      browseLink.href = "index.html#shop";
+      browseLink.textContent = "Continue browsing";
+
+      $("checkoutEmpty").append(heading, paragraph, amount, status);
+
       if (paymentUrl) {
         const payLink = document.createElement("a");
         payLink.className = "primary-btn";
         payLink.href = paymentUrl;
         payLink.textContent = "Continue to secure payment →";
         payLink.style.marginRight = "10px";
-        $("checkoutEmpty").append(payLink, ordersLink, link);
+        $("checkoutEmpty").append(payLink, ordersLink, browseLink);
         window.location.assign(paymentUrl);
       } else {
-        $("checkoutEmpty").append(ordersLink, link);
+        $("checkoutEmpty").append(ordersLink, browseLink);
       }
+
       $("checkoutEmpty").classList.remove("hidden");
       $("checkoutEmpty").scrollIntoView({behavior:"smooth", block:"start"});
     } catch (error) {
