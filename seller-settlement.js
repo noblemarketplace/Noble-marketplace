@@ -5,7 +5,7 @@ let user=null;
 const money=v=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v||0));
 function msg(t,bad=false){$("settlementMessage").textContent=t;$("settlementMessage").style.color=bad?"#b42332":"#6844c4";}
 function bankMsg(t,bad=false){$("sellerBankMessage").textContent=t;$("sellerBankMessage").style.color=bad?"#b42332":"#6844c4";}
-function show(id,on){$(id).classList.toggle("hidden",!on);}
+function show(id,on){const element=$(id);if(element)element.classList.toggle("hidden",!on);}
 async function bankAction(payload){const{data,error}=await db.functions.invoke("seller-bank-account",{body:payload});if(error)throw error; if(data?.error)throw new Error(data.error);return data;}
 async function loadBankSettings(){
  const select=$("sellerBankSelect");
@@ -24,11 +24,11 @@ async function loadBankSettings(){
  }
 }
 async function load(){
- if(!user)return;
- show("settlementSignIn",false);
- const{data:agreement}=await db.from("seller_fee_agreements").select("accepted_at").eq("user_id",user.id).eq("terms_version","2026-12-04-v2").maybeSingle();
- if(!agreement){show("settlementAcceptance",true);show("settlementDashboard",false);return;}
- show("settlementAcceptance",false);show("settlementDashboard",true);
+ if(!user){show("settlementAcceptance",false);return;}
+ const{data:agreement,error:agreementError}=await db.from("seller_fee_agreements").select("accepted_at").eq("user_id",user.id).eq("terms_version","2026-12-04-v2").maybeSingle();
+ if(agreementError){show("settlementAcceptance",true);$("settlementAcceptMessage").textContent="We could not verify your seller terms acceptance. Please refresh and try again.";return;}
+ if(!agreement){show("settlementAcceptance",true);$("settlementAcceptMessage").textContent="Please read the policy, tick the confirmation box and accept the terms before submitting a product.";return;}
+ show("settlementAcceptance",false);
  await loadBankSettings();
  const{data:items,error}=await db.from("order_items").select("id,order_id,quantity,unit_price_ngn,commission_percent,commission_amount_ngn,seller_processing_fee_ngn,seller_net_ngn,orders!inner(status,payment_status,created_at)").eq("seller_id",user.id).eq("orders.payment_status","paid").neq("orders.status","cancelled").neq("orders.status","refunded").order("order_id",{ascending:false}).limit(300);
  if(error){msg("We couldn't load your order settlement details. "+error.message,true);return;}
@@ -48,6 +48,19 @@ async function load(){
  if(!payouts?.length){root.textContent="No payout records yet.";return;}
  payouts.forEach(p=>{const line=document.createElement("div");line.className="settlement-row";const a=document.createElement("strong");a.textContent=p.order_id.slice(0,8)+"… · "+p.status;const b=document.createElement("span");b.textContent=money(p.amount_ngn);const c=document.createElement("span");c.textContent=p.payout_reference||"Reference not recorded";line.append(a,b,c);root.append(line);});
 }
+$("settlementAcceptButton")?.addEventListener("click",async()=>{
+ const button=$("settlementAcceptButton"),check=$("settlementAcceptCheck"),message=$("settlementAcceptMessage");
+ if(!user){message.textContent="Please sign in to your approved seller account first.";return;}
+ if(!check?.checked){message.textContent="Please read the policy and tick the confirmation box before accepting.";return;}
+ button.disabled=true;button.textContent="Saving acceptance…";message.textContent="";
+ try{
+  const{error}=await db.rpc("accept_seller_fee_terms",{p_terms_version:"2026-12-04-v2"});
+  if(error)throw error;
+  await load();
+  msg("Your seller terms acceptance has been saved. You can now submit products for review.");
+ }catch(error){message.textContent=error?.message||"We could not save your acceptance. Please try again.";}
+ finally{button.disabled=false;button.textContent="Accept terms and continue";}
+});
 $("sellerBankForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("sellerBankVerifyButton");button.disabled=true;button.textContent="Verifying account…";bankMsg("");
  try{
@@ -76,8 +89,7 @@ if (!db) {
   }
   if(event==="SIGNED_OUT"){
    user=null;
-   show("settlementDashboard",false);
-   show("settlementSignIn",true);
+   show("settlementAcceptance",false);
   }
  });
  db.auth.getSession().then(async({data,error})=>{
