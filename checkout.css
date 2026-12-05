@@ -44,3 +44,10 @@
 .checkout-auth label{display:block;font-size:12px;color:#d5e0d8;margin:13px 0}
 .checkout-auth input{display:block;width:100%;padding:13px;margin-top:7px;background:#071a12;border:1px solid var(--line);border-radius:7px;color:white;outline:none;font:inherit}
 .checkout-auth input:focus{border-color:var(--lime)}
+
+.saved-delivery-tools{margin:0 0 14px;padding:14px;border:1px solid rgba(212,175,55,.3);border-radius:10px;background:rgba(212,175,55,.06)}
+.saved-delivery-tools label{display:block;font-size:12px;color:#f1e8c5}
+.saved-delivery-tools select{display:block;width:100%;padding:12px;margin-top:7px;background:#071a12;border:1px solid var(--line);border-radius:7px;color:#fff}
+.checkout-password-wrap{position:relative}
+.checkout-password-wrap input{padding-right:50px}
+.checkout-password-wrap .market-password-toggle{top:7px;right:7px}
