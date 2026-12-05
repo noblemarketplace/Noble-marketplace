@@ -609,6 +609,10 @@
   }
 
   async function openSellerDashboard() {
+    // Always start the seller workspace with its mobile navigation closed.
+    document.body.classList.remove("seller-menu-open");
+    document.getElementById("sellerMenuToggle")?.setAttribute("aria-expanded","false");
+
     sellerModal.classList.remove("hidden");
     authModal.classList.add("hidden");
 

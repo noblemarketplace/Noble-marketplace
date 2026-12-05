@@ -266,6 +266,9 @@
 
 
   </style>
+<style>
+@media(max-width:720px){.vendor-hub-page #sellerModal .seller-sidebar{position:fixed!important;top:0;bottom:0;left:0;z-index:10030}.vendor-hub-page #sellerModal .seller-topbar{position:sticky;top:0;z-index:10025}}
+</style>
 </head>
 <body class="vendor-hub-page">
   <header class="topbar">
@@ -482,7 +485,7 @@
             <a href="#sellerBankCard" data-seller-nav><span>▦</span>Settlement &amp; Payouts</a>
             <a href="#sellerShopSettings" data-seller-nav><span>⚙</span>Shop Settings</a>
             <a href="#sellerSecurityCard" data-seller-nav><span>⬡</span>Security</a>
-            <a href="mailto:support@noblemarketplace.com"><span>◉</span>Help &amp; Support</a>
+            <a href="mailto:support@noblemarketplace.com" data-seller-nav><span>◉</span>Help &amp; Support</a>
           </nav>
           <div class="sidebar-security"><div class="sidebar-shield">♙</div><strong>Your Security<br>Our Priority</strong><p>Your seller account and payout details deserve careful protection.</p><span class="sidebar-check">✓</span></div>
         </aside>
@@ -697,13 +700,15 @@
   <script>
     document.addEventListener("DOMContentLoaded",()=>{
       const toggle=document.getElementById("sellerMenuToggle");
-      toggle?.addEventListener("click",()=>document.body.classList.toggle("seller-menu-open"));
+      toggle?.addEventListener("click",()=>{const isOpen=document.body.classList.toggle("seller-menu-open");toggle.setAttribute("aria-expanded",String(isOpen));});
       document.getElementById("sellerWorkspaceExit")?.addEventListener("click",()=>window.NobleSignOutSeller?.());
       document.querySelectorAll("[data-seller-nav]").forEach(link=>link.addEventListener("click",()=>{
         document.querySelectorAll("[data-seller-nav]").forEach(item=>item.classList.toggle("active",item===link));
-        const target=document.querySelector(link.getAttribute("href"));
+        const href=link.getAttribute("href")||"";
+        const target=href.startsWith("#")?document.querySelector(href):null;
         if(target) setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),0);
         document.body.classList.remove("seller-menu-open");
+        toggle?.setAttribute("aria-expanded","false");
       }));
       if(location.hash==="#settlement"||location.hash==="#seller-settlement"){
         window.setTimeout(()=>window.NobleOpenSellerWorkspace?.(),350);

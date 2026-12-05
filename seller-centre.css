@@ -51,3 +51,13 @@
 .vendor-hub-page #sellerModal .seller-sales-column small{font-size:10px;color:#68738d}
 @media(max-width:900px){.vendor-hub-page #sellerModal .seller-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.vendor-hub-page #sellerModal .seller-metric-card{padding:14px}.vendor-hub-page #sellerModal .seller-sales-chart{gap:5px;padding-left:0;padding-right:0}.vendor-hub-page #sellerModal .seller-sales-column strong{font-size:8px}.vendor-hub-page #sellerModal .seller-insight-heading>span{font-size:14px}}
+
+
+/* Mobile seller workspace: keep navigation tucked away until requested. */
+@media(max-width:720px){
+.vendor-hub-page #sellerModal .seller-sidebar{left:0;transform:translateX(-105%);width:min(280px,86vw);max-width:280px;height:100dvh;overflow-y:auto;overscroll-behavior:contain;transition:transform .22s ease;box-shadow:12px 0 34px rgba(20,12,38,.22)}
+.vendor-hub-page.seller-menu-open #sellerModal .seller-sidebar{left:0;transform:translateX(0)}
+.vendor-hub-page #sellerModal .seller-topbar{position:sticky;top:0;z-index:10025;min-height:62px}
+.vendor-hub-page #sellerModal .menu-toggle{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#f4f0fa;color:#452080;font-size:25px;line-height:1;flex-shrink:0}
+.vendor-hub-page #sellerModal .seller-workspace-main{width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+}
