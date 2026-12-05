@@ -61,3 +61,56 @@
 .vendor-hub-page #sellerModal .menu-toggle{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#f4f0fa;color:#452080;font-size:25px;line-height:1;flex-shrink:0}
 .vendor-hub-page #sellerModal .seller-workspace-main{width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
 }
+
+
+/* Keep seller navigation controls visible while scrolling any workspace section. */
+@media(max-width:720px){
+  .vendor-hub-page #sellerModal{
+    align-items:stretch!important;
+    justify-items:stretch!important;
+    padding:0!important;
+  }
+  .vendor-hub-page #sellerModal .seller-modal-card{
+    width:100%!important;
+    max-width:none!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    padding:0!important;
+    border-radius:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    overscroll-behavior:contain;
+  }
+  .vendor-hub-page #sellerModal .seller-shell{
+    min-height:100%;
+    display:block!important;
+  }
+  .vendor-hub-page #sellerModal .seller-workspace{
+    min-height:100%;
+    overflow:visible!important;
+  }
+  .vendor-hub-page #sellerModal .seller-topbar{
+    position:sticky!important;
+    top:0!important;
+    z-index:10025!important;
+    width:100%;
+    height:62px!important;
+    min-height:62px!important;
+    background:#fff!important;
+    box-shadow:0 3px 12px rgba(20,30,55,.08);
+  }
+  .vendor-hub-page #sellerModal .menu-toggle{
+    position:relative!important;
+    z-index:10026!important;
+    display:grid!important;
+    place-items:center!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+  }
+  .vendor-hub-page #sellerModal .seller-workspace-main{
+    overflow:visible!important;
+    min-height:calc(100dvh - 62px);
+  }
+}
