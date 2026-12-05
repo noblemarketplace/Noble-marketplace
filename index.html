@@ -159,10 +159,38 @@
         <label id="nameLabel" class="hidden" for="fullName">Full name<input id="fullName" name="full_name" type="text" autocomplete="name"></label>
         <label id="phoneLabel" class="hidden" for="accountPhone">Phone number<input id="accountPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" maxlength="20"></label>
         <label for="email">Email address<input id="email" name="email" type="email" autocomplete="email" required></label>
-        <label for="password">Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+        <label for="password">Password<div class="market-password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" required><button id="marketTogglePassword" class="market-password-toggle" type="button" aria-label="Show password" aria-pressed="false">◉</button></div></label>
         <button id="authSubmit" class="primary-btn full" type="submit">Sign in →</button>
       </form>
       <p id="authMessage" class="form-message" role="status"></p>
+    </div>
+  </div>
+
+  <!-- Buyer account profile -->
+  <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="modal-card account-modal-card">
+      <button class="close-btn" data-close type="button" aria-label="Close">×</button>
+      <p class="eyebrow">NOBLE MARKETPLACE</p>
+      <h2 id="accountTitle">My account</h2>
+      <p class="muted">Manage the personal details connected to your buyer account.</p>
+      <div class="account-summary">
+        <span class="account-avatar" aria-hidden="true">N</span>
+        <div><strong id="accountDisplayName">Marketplace buyer</strong><small id="accountMemberSince">Noble Marketplace member</small></div>
+      </div>
+      <form id="accountProfileForm">
+        <label for="accountProfileName">Full name<input id="accountProfileName" type="text" autocomplete="name" maxlength="120" required></label>
+        <label for="accountProfilePhone">Phone number<input id="accountProfilePhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="e.g. 08012345678" required></label>
+        <button id="accountProfileSave" class="primary-btn full" type="submit">Save personal details</button>
+      </form>
+      <p id="accountProfileMessage" class="form-message" role="status"></p>
+      <div class="account-divider"></div>
+      <form id="accountEmailForm">
+        <label for="accountProfileEmail">Email address<input id="accountProfileEmail" type="email" autocomplete="email" required></label>
+        <button id="accountEmailSave" class="secondary-btn full" type="submit">Update email address</button>
+      </form>
+      <p id="accountEmailMessage" class="form-message" role="status"></p>
+      <p class="fine-print">For security, a new email address may require confirmation before it becomes active. Your password is never displayed here.</p>
+      <button id="accountSignOut" class="account-signout" type="button">Sign out of Noble Marketplace</button>
     </div>
   </div>
 
