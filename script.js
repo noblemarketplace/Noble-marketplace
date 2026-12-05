@@ -54,6 +54,7 @@
     $("signupTab").classList.toggle("active", authMode === "signup");
     $("nameLabel").classList.toggle("hidden", authMode === "login");
     $("phoneLabel").classList.toggle("hidden", authMode === "login");
+    $("signupAddresses").classList.toggle("hidden", authMode === "login");
     $("fullName").required = authMode === "signup";
     $("accountPhone").required = authMode === "signup";
     $("authTitle").textContent =
@@ -1070,6 +1071,27 @@
     });
   });
 
+
+  async function nobleReverseGeocode(latitude,longitude){
+    const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=18&addressdetails=1",{headers:{"Accept":"application/json"}});
+    if(!response.ok)throw new Error("Address lookup is unavailable. Please enter your address manually.");
+    const result=await response.json(),a=result.address||{};
+    const city=a.city||a.town||a.village||a.municipality||a.county||"",state=a.state||a.region||"";
+    const street=[a.house_number,a.road||a.pedestrian||a.residential].filter(Boolean).join(" ");
+    const area=[a.suburb||a.neighbourhood||a.quarter,a.city_district].filter(Boolean).join(", ");
+    return {address:[street,area].filter(Boolean).join(", ")||result.display_name||"",city,state};
+  }
+  function nobleLocateAndFill(type,prefix,status){
+    if(!navigator.geolocation){status.textContent="Location is not supported. Please enter the address manually.";return;}
+    status.textContent="Requesting your location permission…";
+    navigator.geolocation.getCurrentPosition(async position=>{
+      status.textContent="Finding the address…";
+      try{const p=await nobleReverseGeocode(position.coords.latitude,position.coords.longitude),cap=type[0].toUpperCase()+type.slice(1);$(prefix+cap+"Address").value=p.address;$(prefix+cap+"City").value=p.city;$(prefix+cap+"State").value=p.state;status.textContent="Location filled in. Please check it and add a landmark if needed.";}
+      catch(e){status.textContent=e.message||"Could not find the address. Enter it manually.";}
+    },e=>{status.textContent=e.code===1?"Location permission was denied. Allow location access in browser settings or enter it manually.":"Could not detect your location. Please enter it manually.";},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  }
+  document.querySelectorAll("[data-geolocate]").forEach(b=>b.addEventListener("click",()=>nobleLocateAndFill(b.dataset.geolocate,"account",$("accountProfileMessage"))));
+
   async function openAccountProfile(userOverride) {
     if (!supabase) { openAuth("login"); return; }
     const user = userOverride || (await supabase.auth.getUser()).data.user;
@@ -1080,6 +1102,8 @@
     $("accountProfileName").value = metadata.full_name || "";
     $("accountProfilePhone").value = metadata.phone || "";
     $("accountProfileEmail").value = user.email || "";
+    const savedAddresses = metadata.buyer_addresses || {};
+    ["home","work"].forEach(type => { const a=savedAddresses[type]||{}; const cap=type[0].toUpperCase()+type.slice(1); $("account"+cap+"Address").value=a.address||""; $("account"+cap+"City").value=a.city||""; $("account"+cap+"State").value=a.state||""; $("account"+cap+"Notes").value=a.notes||""; });
     $("accountMemberSince").textContent = user.created_at
       ? "Member since " + new Date(user.created_at).toLocaleDateString("en-NG", {day:"numeric",month:"long",year:"numeric"})
       : "Noble Marketplace member";
@@ -1100,12 +1124,13 @@
     if (!/^(?:0\d{10}|234\d{10})$/.test(digits)) { $("accountProfileMessage").textContent = "Enter a valid Nigerian phone number, for example 08012345678."; return; }
     const button = $("accountProfileSave"); button.disabled = true; button.textContent = "Saving…";
     try {
-      const { data, error } = await supabase.auth.updateUser({ data: { full_name: fullName, phone: digits } });
+      const buyerAddresses = {home:{address:$("accountHomeAddress").value.trim(),city:$("accountHomeCity").value.trim(),state:$("accountHomeState").value.trim(),notes:$("accountHomeNotes").value.trim()},work:{address:$("accountWorkAddress").value.trim(),city:$("accountWorkCity").value.trim(),state:$("accountWorkState").value.trim(),notes:$("accountWorkNotes").value.trim()}};
+      const { data, error } = await supabase.auth.updateUser({ data: { full_name: fullName, phone: digits, buyer_addresses: buyerAddresses } });
       if (error) throw error;
       currentUser = data.user || currentUser;
       $("accountDisplayName").textContent = fullName;
       $("accountProfilePhone").value = digits;
-      $("accountProfileMessage").textContent = "Your name and phone number have been saved.";
+      $("accountProfileMessage").textContent = "Your personal details and saved delivery addresses have been saved.";
       await updateAccountButton({user: currentUser});
     } catch (error) {
       $("accountProfileMessage").textContent = error.message || "Could not save your details. Please try again.";
@@ -1185,7 +1210,7 @@
           email,
           password,
           options: {
-            data: { full_name: fullName, phone: digits }
+            data: {full_name:fullName,phone:digits,buyer_addresses:{home:{address:$("signupHomeAddress").value.trim(),city:$("signupHomeCity").value.trim(),state:$("signupHomeState").value.trim(),notes:""},work:{address:$("signupWorkAddress").value.trim(),city:$("signupWorkCity").value.trim(),state:$("signupWorkState").value.trim(),notes:""}}}
           }
         });
 
