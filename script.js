@@ -10,6 +10,7 @@
   let authMode = "login";
   let selectedCategory = "";
   let currentUser = null;
+  let productLoadVersion = 0;
 
   const authModal = $("authModal");
   const sellerModal = $("sellerModal");
@@ -130,6 +131,7 @@
     info.append(category,titleLink,detail,ratingLine,footer,actions);card.append(image,info);return card;
   }
   async function loadProducts() {
+    const loadVersion = ++productLoadVersion;
     const grid = $("productGrid");
     const status = $("productStatus");
     grid.replaceChildren();
@@ -178,6 +180,7 @@
     else query = query.order("created_at", { ascending: false });
 
     const { data, error } = await query.limit(60);
+    if (loadVersion !== productLoadVersion) return;
 
     if (error) {
       status.textContent =
@@ -185,18 +188,23 @@
       return;
     }
 
-    if (!data || data.length === 0) {
+    const uniqueProducts = Array.from(
+      new Map((data || []).filter(product => product?.id).map(product => [product.id, product])).values()
+    );
+
+    if (uniqueProducts.length === 0) {
       status.textContent =
         "No products match those filters. Try changing your search or clearing a filter.";
       return;
     }
 
     const ratingMap=new Map();
-    const {data:reviewRows}=await supabase.from("reviews").select("product_id,rating").not("order_item_id","is",null).in("product_id",data.map(product=>product.id));
+    const {data:reviewRows}=await supabase.from("reviews").select("product_id,rating").not("order_item_id","is",null).in("product_id",uniqueProducts.map(product=>product.id));
+    if (loadVersion !== productLoadVersion) return;
     (reviewRows||[]).forEach(review=>{const value=Number(review.rating);if(value<1||value>5)return;const stats=ratingMap.get(review.product_id)||{total:0,count:0};stats.total+=value;stats.count+=1;ratingMap.set(review.product_id,stats);});
-    window.NobleProductCache=new Map(data.map(product=>[product.id,{id:product.id,title:product.title,price_ngn:product.price_ngn,image:product.image_urls?.[0]||product.image_url,category:product.category,condition:product.condition,stock:product.stock}]));
-    status.textContent=`Showing ${data.length} product${data.length===1?"":"s"}`;
-    data.forEach(product=>{const stats=ratingMap.get(product.id);grid.appendChild(makeProductCard(product,stats?{average:stats.total/stats.count,count:stats.count}:null));});
+    window.NobleProductCache=new Map(uniqueProducts.map(product=>[product.id,{id:product.id,title:product.title,price_ngn:product.price_ngn,image:product.image_urls?.[0]||product.image_url,category:product.category,condition:product.condition,stock:product.stock}]));
+    status.textContent=`Showing ${uniqueProducts.length} product${uniqueProducts.length===1?"":"s"}`;
+    uniqueProducts.forEach(product=>{const stats=ratingMap.get(product.id);grid.appendChild(makeProductCard(product,stats?{average:stats.total/stats.count,count:stats.count}:null));});
   }
 
   async function updateAccountButton(sessionOverride) {
