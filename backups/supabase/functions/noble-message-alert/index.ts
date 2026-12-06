@@ -17,7 +17,7 @@ Deno.serve(async (req: Request) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
     const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Noble Marketplace <onboarding@resend.dev>";
-    const recipients = ["uthmankayode3@gmail.com"];
+    const recipients = ["support@noblemarketplace.name.ng"];
     if (!url || !secretKeysRaw || !resendKey) return respond({ error: "Email alerts are not configured." }, 503);
     const secretKey = JSON.parse(secretKeysRaw).default;
     if (!secretKey) return respond({ error: "Notification service is not configured." }, 503);
