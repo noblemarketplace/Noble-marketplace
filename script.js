@@ -698,6 +698,9 @@
       return;
     }
 
+    const sellerTopbar = document.querySelector(".seller-topbar");
+    if (sellerTopbar) sellerTopbar.style.display = "";
+
     showSellerView("dashboard");
 
     // Ensure the current seller terms acceptance panel is checked whenever the dashboard opens.
