@@ -205,7 +205,7 @@
       full_name: $("deliveryName").value.trim(),
       phone: digits,
       address: deliveryMethod === "pickup"
-        ? "Customer pickup requested — seller to confirm pickup location"
+        ? ($("deliveryAddress").value.trim() || "Customer pickup requested — seller to confirm pickup location")
         : $("deliveryAddress").value.trim(),
       city: $("deliveryCity").value.trim(),
       state: $("deliveryState").value,
