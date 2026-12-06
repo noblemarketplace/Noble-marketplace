@@ -289,7 +289,7 @@
 
     const { data, error } = await supabase
       .from("orders")
-      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at)")
+      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at)")
       .eq("order_items.seller_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -374,9 +374,18 @@
         tracking.appendChild(title);
         const info = document.createElement("p");
         info.textContent = "Status: " + String(shipment.status || "processing").replaceAll("_", " ") +
-          (shipment.courier_name ? " • Courier: " + shipment.courier_name : "") +
+          (shipment.courier_name ? " • Delivery provider: " + shipment.courier_name : "") +
           (shipment.tracking_number ? " • Tracking: " + shipment.tracking_number : "");
         tracking.appendChild(info);
+        if (shipment.dispatch_notes) {
+          const dispatchNote = document.createElement("p");
+          dispatchNote.textContent = "Dispatch note: " + shipment.dispatch_notes;
+          tracking.appendChild(dispatchNote);
+        }
+        const deliveryRule = document.createElement("p");
+        deliveryRule.className = "muted";
+        deliveryRule.textContent = "You can update processing and dispatch progress here. Only Noble Marketplace or a verified courier update can confirm delivery.";
+        tracking.appendChild(deliveryRule);
 
         if (shipment.tracking_url) {
           const trackingLink = document.createElement("a");
@@ -426,6 +435,12 @@
           urlInput.value = shipment.tracking_url || "";
           updateForm.appendChild(urlInput);
 
+          const dispatchNotesInput = document.createElement("input");
+          dispatchNotesInput.placeholder = "Dispatch note for the buyer (optional)";
+          dispatchNotesInput.maxLength = 500;
+          dispatchNotesInput.value = shipment.dispatch_notes || "";
+          updateForm.appendChild(dispatchNotesInput);
+
           const saveUpdate = document.createElement("button");
           saveUpdate.type = "submit";
           saveUpdate.textContent = "Update shipment";
@@ -444,6 +459,7 @@
               courier_name: courierInput.value.trim() || null,
               tracking_number: numberInput.value.trim() || null,
               tracking_url: urlInput.value.trim() || null,
+              dispatch_notes: dispatchNotesInput.value.trim() || null,
               updated_at: new Date().toISOString()
             };
             if (statusSelect.value === "shipped" && !shipment.dispatched_at) {
@@ -474,14 +490,17 @@
         const form = document.createElement("form");
         form.style.cssText = "display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid rgba(25,189,117,.35);border-radius:10px";
         const heading = document.createElement("strong");
-        heading.textContent = "Record delivery for your products";
+        heading.textContent = "Set up a manual shipment";
+        const explanation = document.createElement("p");
+        explanation.textContent = "This creates a courier-independent delivery record. You can add a delivery company and tracking details now; Noble can connect a courier service to this same record later. Sellers cannot mark an order delivered.";
+        form.appendChild(explanation);
         form.appendChild(heading);
         const method = document.createElement("select");
         method.required = true;
         method.innerHTML = '<option value="seller_arranged">I arranged delivery</option><option value="noble_arranged">Noble arranged delivery</option>';
         form.appendChild(method);
         const courier = document.createElement("input");
-        courier.placeholder = "Courier / delivery company";
+        courier.placeholder = "Delivery company / courier (optional)";
         courier.maxLength = 100;
         form.appendChild(courier);
         const trackingNumber = document.createElement("input");
@@ -493,7 +512,7 @@
         trackingUrl.type = "url";
         form.appendChild(trackingUrl);
         const dispatchNotes = document.createElement("input");
-        dispatchNotes.placeholder = "Dispatch note (optional)";
+        dispatchNotes.placeholder = "Dispatch note for the buyer (optional)";
         dispatchNotes.maxLength = 500;
         form.appendChild(dispatchNotes);
         const submit = document.createElement("button");
