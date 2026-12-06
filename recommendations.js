@@ -89,8 +89,22 @@
     return card;
   }
 
+  // A product should appear only once across the homepage recommendation shelves.
+  // This keeps overlapping collections from showing the same listing repeatedly.
+  const renderedProductIds = new Set();
+
   function renderRow(title, description, products, badgeText) {
-    if (!products?.length) return;
+    if (!Array.isArray(products) || !products.length) return;
+
+    const distinctProducts = [];
+    for (const product of products) {
+      if (!product?.id || renderedProductIds.has(product.id)) continue;
+      renderedProductIds.add(product.id);
+      distinctProducts.push(product);
+      if (distinctProducts.length === 8) break;
+    }
+    if (!distinctProducts.length) return;
+
     const section = document.createElement("section");
     section.className = "recommendation-row";
     const heading = document.createElement("div");
@@ -104,7 +118,7 @@
     heading.append(copy);
     const grid = document.createElement("div");
     grid.className = "recommendation-products";
-    products.slice(0, 8).forEach((product) => grid.appendChild(createCard(product, badgeText)));
+    distinctProducts.forEach((product) => grid.appendChild(createCard(product, badgeText)));
     section.append(heading, grid);
     root.appendChild(section);
   }
