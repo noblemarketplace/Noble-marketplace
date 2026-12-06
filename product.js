@@ -63,7 +63,7 @@
     const summary=$("productReviewSummary"),list=$("productReviewList");
     summary.textContent="Loading verified-purchase reviews…";list.replaceChildren();
     const {data,error}=await db.from("reviews")
-      .select("id,rating,comment,service_rating,delivery_rating,seller_comment,order_item_id,created_at")
+      .select("id,rating,comment,service_rating,delivery_rating,seller_comment,photo_paths,order_item_id,created_at")
       .eq("product_id",productId).not("order_item_id","is",null)
       .order("created_at",{ascending:false}).limit(50);
     if(error){summary.textContent="Reviews are temporarily unavailable.";return;}
@@ -86,6 +86,15 @@
       experience.textContent="Seller service: "+(review.service_rating||"—")+"/5 · Delivery: "+(review.delivery_rating||"—")+"/5";
       card.append(experience);
       if(review.seller_comment){const sellerComment=document.createElement("p");sellerComment.className="product-review-seller-comment";sellerComment.textContent="Seller and delivery comment: "+review.seller_comment;card.append(sellerComment);}
+      if(Array.isArray(review.photo_paths)&&review.photo_paths.length){
+        const photos=document.createElement("div");photos.className="product-review-photos";
+        review.photo_paths.slice(0,4).forEach(path=>{
+          const {data}=db.storage.from("noble-review-photos").getPublicUrl(path);
+          if(!data?.publicUrl)return;
+          const img=document.createElement("img");img.src=data.publicUrl;img.alt="Customer photo of the received product";img.loading="lazy";photos.append(img);
+        });
+        if(photos.childElementCount)card.append(photos);
+      }
       list.append(card);
     });
   }
