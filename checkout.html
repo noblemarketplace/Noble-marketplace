@@ -40,7 +40,29 @@
     <div id="checkoutLayout" class="checkout-layout hidden">
       <section class="checkout-panel">
         <h2>Delivery information</h2>
-        <p class="checkout-intro">Please provide a phone number we can use to contact you about delivery.</p>
+        <p class="checkout-intro">Choose how you would like to receive your order. Pickup and independent courier arrangements must be confirmed with the seller before dispatch.</p>
+        <fieldset class="delivery-choice-group">
+          <legend>Choose your delivery method</legend>
+          <label class="delivery-choice">
+            <input type="radio" name="deliveryMethod" value="pickup" checked>
+            <span><strong>Customer pickup</strong><small>Request to collect directly from the seller. The seller must confirm pickup availability, location and time.</small></span>
+            <em>Available by seller agreement</em>
+          </label>
+          <label class="delivery-choice">
+            <input type="radio" name="deliveryMethod" value="independent_courier">
+            <span><strong>Choose my own courier</strong><small>Tell us which courier you prefer. You and the seller must agree on the service, fee and handover before dispatch.</small></span>
+            <em>Arrange with seller</em>
+          </label>
+          <div class="delivery-choice delivery-choice-disabled" aria-disabled="true">
+            <span class="delivery-choice-icon">⌛</span>
+            <span><strong>Integrated courier delivery</strong><small>Courier integration is being arranged and will be available soon.</small></span>
+            <em>Coming soon</em>
+          </div>
+          <label id="preferredCourierWrap" class="preferred-courier hidden" for="preferredCourier">Preferred courier service
+            <input id="preferredCourier" type="text" maxlength="80" placeholder="Enter the courier service you prefer">
+          </label>
+          <p class="delivery-choice-note">These options are currently for orders within Nigeria. Do not travel to collect an order until the seller confirms the pickup details.</p>
+        </fieldset>
 <div id="savedDeliveryTools" class="saved-delivery-tools"><label for="savedAddressChoice">Use an address saved to your account<select id="savedAddressChoice"><option value="">Choose a saved address (sign in first)</option><option value="home">Home address</option><option value="work">Work address</option></select></label><button id="checkoutUseLocation" class="location-fill-btn" type="button">◎ Use my current location</button><p id="checkoutLocationMessage" class="checkout-message" role="status"></p></div>
         <form id="deliveryForm" novalidate>
           <label for="deliveryName">Full name
@@ -49,7 +71,7 @@
           <label for="deliveryPhone">Phone number
             <input id="deliveryPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" maxlength="20" required>
           </label>
-          <label for="deliveryAddress">Full delivery address
+          <label for="deliveryAddress"><span id="deliveryAddressLabel">Pickup area or address (optional for pickup)</span>
             <textarea id="deliveryAddress" name="address" rows="3" maxlength="500" autocomplete="street-address" required></textarea>
           </label>
           <div class="checkout-two">
@@ -84,7 +106,8 @@
           <dl>
             <div><dt>Full name</dt><dd id="reviewName"></dd></div>
             <div><dt>Phone</dt><dd id="reviewPhone"></dd></div>
-            <div><dt>Address</dt><dd id="reviewAddress"></dd></div>
+            <div><dt>Receiving method</dt><dd id="reviewMethod"></dd></div>
+            <div><dt>Address / pickup area</dt><dd id="reviewAddress"></dd></div>
             <div><dt>City and state</dt><dd id="reviewLocation"></dd></div>
             <div id="reviewNotesRow" class="hidden"><dt>Delivery notes</dt><dd id="reviewNotes"></dd></div>
           </dl>
@@ -126,7 +149,7 @@
         <div class="checkout-total"><span>Subtotal</span><strong id="checkoutSubtotal">₦0</strong></div>
         <div class="checkout-total"><span>Delivery fee</span><span class="delivery-pending">Not included — confirmed separately</span></div>
         <div class="checkout-grand-total"><span>Product total (delivery excluded)</span><strong id="checkoutTotal">₦0</strong></div>
-        <p class="checkout-footnote">Prices may be displayed in your selected local currency for convenience, but Paystack charges the verified product total in Nigerian naira (NGN). Delivery fees are not included in this payment and must be confirmed separately before dispatch. International payment and delivery options are not enabled yet.</p>
+        <p class="checkout-footnote">Prices may be displayed in your selected local currency for convenience, but Paystack charges the verified product total in Nigerian naira (NGN). Delivery or independent courier charges are not included in this payment and must be agreed separately with the seller. Integrated courier delivery is coming soon.</p>
       </aside>
     </div>
   </main>
