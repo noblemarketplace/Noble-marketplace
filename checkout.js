@@ -12,6 +12,7 @@
   let deliveryDetails = null;
   let submitting = false;
   let authMode = "login";
+  let deliveryMethod = "pickup";
   const DELIVERY_STORAGE_KEY = "noble_checkout_delivery_v1";
 
   $("year").textContent = new Date().getFullYear();
@@ -46,6 +47,25 @@
     setOrderMessage("");
   }
 
+  function updateDeliveryChoiceView() {
+    const pickup = deliveryMethod === "pickup";
+    $("preferredCourierWrap").classList.toggle("hidden", pickup);
+    $("deliveryAddress").required = !pickup;
+    $("deliveryAddressLabel").textContent = pickup ? "Pickup area or address (optional)" : "Full delivery address";
+    $("deliveryAddress").placeholder = pickup
+      ? "Optional: add your preferred pickup area or landmark"
+      : "Enter the address where you want the order delivered";
+  }
+
+  document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      deliveryMethod = input.value;
+      updateDeliveryChoiceView();
+    });
+  });
+  updateDeliveryChoiceView();
+
   function saveDeliveryDetails(details) {
     try { localStorage.setItem(DELIVERY_STORAGE_KEY, JSON.stringify(details)); } catch (_) {}
   }
@@ -53,17 +73,25 @@
   function restoreDeliveryDetails() {
     try {
       const saved = JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY) || "null");
-      if (!saved || !saved.full_name || !saved.phone || !saved.address || !saved.city || !saved.state) return;
+      if (!saved || !saved.full_name || !saved.phone || !saved.city || !saved.state) return;
+      deliveryMethod = saved.delivery_method === "independent_courier" ? "independent_courier" : "pickup";
       deliveryDetails = saved;
+      const savedMethod = document.querySelector('input[name="deliveryMethod"][value="' + deliveryMethod + '"]');
+      if (savedMethod) savedMethod.checked = true;
+      $("preferredCourier").value = saved.preferred_courier || "";
+      updateDeliveryChoiceView();
       $("deliveryName").value = saved.full_name;
       $("deliveryPhone").value = saved.phone;
-      $("deliveryAddress").value = saved.address;
+      $("deliveryAddress").value = saved.address || "";
+      $("deliveryAddress").required = deliveryMethod !== "pickup";
+      $("deliveryAddressLabel").textContent = deliveryMethod === "pickup" ? "Pickup area or address (optional)" : "Full delivery address";
       $("deliveryCity").value = saved.city;
       $("deliveryState").value = saved.state;
       $("deliveryNotes").value = saved.notes || "";
       $("reviewName").textContent = saved.full_name;
       $("reviewPhone").textContent = saved.phone;
-      $("reviewAddress").textContent = saved.address;
+      $("reviewMethod").textContent = deliveryMethod === "pickup" ? "Customer pickup requested — seller confirmation required" : "Independent courier requested: " + (saved.preferred_courier || "to be agreed with seller");
+      $("reviewAddress").textContent = saved.address || "Pickup location to be confirmed by seller";
       $("reviewLocation").textContent = saved.city + ", " + saved.state;
       $("reviewNotes").textContent = saved.notes || "";
       $("reviewNotesRow").classList.toggle("hidden", !saved.notes);
@@ -158,6 +186,12 @@
 
     const form = $("deliveryForm");
     if (!form.reportValidity()) return;
+    const preferredCourier = $("preferredCourier").value.trim();
+    if (deliveryMethod === "independent_courier" && !preferredCourier) {
+      $("checkoutMessage").textContent = "Enter the courier service you would like to use.";
+      $("preferredCourier").focus();
+      return;
+    }
 
     const phone = $("deliveryPhone").value.trim();
     const digits = phone.replace(/[\s()+-]/g, "");
@@ -170,16 +204,30 @@
     deliveryDetails = {
       full_name: $("deliveryName").value.trim(),
       phone: digits,
-      address: $("deliveryAddress").value.trim(),
+      address: deliveryMethod === "pickup"
+        ? "Customer pickup requested — seller to confirm pickup location"
+        : $("deliveryAddress").value.trim(),
       city: $("deliveryCity").value.trim(),
       state: $("deliveryState").value,
-      notes: $("deliveryNotes").value.trim()
+      notes: [
+        deliveryMethod === "pickup"
+          ? "DELIVERY PREFERENCE: CUSTOMER PICKUP REQUESTED. Seller must confirm availability, pickup address and time before collection."
+          : "DELIVERY PREFERENCE: BUYER-ARRANGED COURIER. Preferred service: " + preferredCourier + ". Buyer and seller must agree on availability, fee and handover before dispatch.",
+        $("deliveryNotes").value.trim()
+      ].filter(Boolean).join(" | ").slice(0, 300),
+      delivery_method: deliveryMethod,
+      preferred_courier: deliveryMethod === "independent_courier" ? preferredCourier : ""
     };
     saveDeliveryDetails(deliveryDetails);
 
     $("reviewName").textContent = deliveryDetails.full_name;
     $("reviewPhone").textContent = phone;
-    $("reviewAddress").textContent = deliveryDetails.address;
+    $("reviewMethod").textContent = deliveryMethod === "pickup"
+      ? "Customer pickup requested — seller confirmation required"
+      : "Independent courier requested: " + preferredCourier;
+    $("reviewAddress").textContent = deliveryMethod === "pickup"
+      ? ( $("deliveryAddress").value.trim() || "Pickup location to be confirmed by seller" )
+      : deliveryDetails.address;
     $("reviewLocation").textContent = deliveryDetails.city + ", " + deliveryDetails.state;
     $("reviewNotes").textContent = deliveryDetails.notes;
     $("reviewNotesRow").classList.toggle("hidden", !deliveryDetails.notes);
@@ -448,6 +496,7 @@
   window.addEventListener("noble:currencychange", renderOrder);
   renderOrder();
   restoreDeliveryDetails();
+  updateDeliveryChoiceView();
   updateAuthView();
   setAuthMode("login");
   window.addEventListener("storage", (event) => {
