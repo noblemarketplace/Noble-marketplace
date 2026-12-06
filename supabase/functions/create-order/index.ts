@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
+  "https://noblemarketplace.name.ng",
+  "https://www.noblemarketplace.name.ng",
   "https://noblemarketplace.github.io",
   "https://noble-marketplace-preview.vercel.app",
 ]);
@@ -24,13 +26,6 @@ function respond(req: Request, body: unknown, status = 200) {
   });
 }
 
-function respond(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
@@ -47,14 +42,16 @@ Deno.serve(async (req: Request) => {
     if (!tokenMatch) return respond(req, { error: "Please sign in before placing an order." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
-    const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
-    if (!url || !secretKeysRaw) {
+    let secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!secretKey) {
+      const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+      if (secretKeysRaw) {
+        try { secretKey = JSON.parse(secretKeysRaw).default ?? ""; } catch { /* invalid legacy secret */ }
+      }
+    }
+    if (!url || !secretKey) {
       return respond(req, { error: "Order service is not configured. Please try again later." }, 503);
     }
-
-    const secretKeys = JSON.parse(secretKeysRaw);
-    const secretKey = secretKeys.default;
-    if (!secretKey) return respond(req, { error: "Order service is not configured." }, 503);
 
     const admin = createClient(url, secretKey, {
       auth: { autoRefreshToken: false, persistSession: false },
