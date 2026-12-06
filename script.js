@@ -319,7 +319,7 @@
 
     const { data, error } = await supabase
       .from("orders")
-      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at)")
+      .select("id,status,payment_status,created_at,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items!inner(id,seller_id,quantity,unit_price_ngn,commission_percent,seller_net_ngn,products(title,category)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,dispatch_photo_path,delivery_photo_path)")
       .eq("order_items.seller_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -407,6 +407,76 @@
           (shipment.courier_name ? " • Delivery provider: " + shipment.courier_name : "") +
           (shipment.tracking_number ? " • Tracking: " + shipment.tracking_number : "");
         tracking.appendChild(info);
+
+        const appendEvidencePhotoControl = (kind, label, existingPath) => {
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "display:grid;gap:7px;margin-top:12px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px";
+          const caption = document.createElement("strong");
+          caption.textContent = label;
+          wrap.appendChild(caption);
+          if (existingPath) {
+            const saved = document.createElement("p");
+            saved.textContent = "Photo uploaded and saved to this shipment.";
+            wrap.appendChild(saved);
+            supabase.storage.from("noble-delivery-evidence").createSignedUrl(existingPath, 3600).then(({ data: signed }) => {
+              if (!signed?.signedUrl) return;
+              const preview = document.createElement("img");
+              preview.src = signed.signedUrl;
+              preview.alt = label;
+              preview.loading = "lazy";
+              preview.style.cssText = "width:100%;max-width:240px;max-height:190px;object-fit:contain;border-radius:8px";
+              wrap.appendChild(preview);
+            });
+          } else {
+            const hint = document.createElement("small");
+            hint.textContent = kind === "dispatch"
+              ? "Upload a clear photo of the packed item before dispatch."
+              : "Upload a clear photo taken at the actual buyer handover. Do not photograph people without consent.";
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = "image/jpeg,image/png,image/webp";
+            input.setAttribute("aria-label", label);
+            input.addEventListener("change", async () => {
+              const file = input.files?.[0];
+              if (!file) return;
+              if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                setSellerMessage("Choose a JPG, PNG or WebP image no larger than 5 MB.", true);
+                input.value = "";
+                return;
+              }
+              input.disabled = true;
+              hint.textContent = "Uploading secure evidence photo…";
+              const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+              const unique = (window.crypto?.randomUUID?.() || (Date.now() + "-" + Math.random().toString(36).slice(2)));
+              const objectPath = order.id + "/" + shipment.id + "/" + kind + "/" + unique + "." + extension;
+              const { error: uploadError } = await supabase.storage.from("noble-delivery-evidence").upload(objectPath, file, { contentType: file.type, upsert: false });
+              if (uploadError) {
+                input.disabled = false;
+                hint.textContent = "Upload failed. Please try again.";
+                setSellerMessage(uploadError.message || "Could not upload shipment evidence.", true);
+                return;
+              }
+              const updateValues = {};
+              updateValues[kind + "_photo_path"] = objectPath;
+              updateValues[kind + "_photo_uploaded_at"] = new Date().toISOString();
+              const { error: saveError } = await supabase.from("order_shipments").update(updateValues).eq("id", shipment.id).eq("seller_id", userId);
+              if (saveError) {
+                input.disabled = false;
+                hint.textContent = "Photo uploaded, but the shipment record could not be updated. Contact Noble support.";
+                setSellerMessage(saveError.message || "Could not save the shipment photo record.", true);
+                return;
+              }
+              setSellerMessage(label + " saved securely.");
+              await loadSellerOrders(userId);
+            });
+            wrap.append(hint, input);
+          }
+          tracking.appendChild(wrap);
+        };
+
+        appendEvidencePhotoControl("dispatch", "Dispatch package photo", shipment.dispatch_photo_path);
+        appendEvidencePhotoControl("delivery", "Proof-of-delivery photo", shipment.delivery_photo_path);
+
         if (shipment.dispatch_notes) {
           const dispatchNote = document.createElement("p");
           dispatchNote.textContent = "Dispatch note: " + shipment.dispatch_notes;
