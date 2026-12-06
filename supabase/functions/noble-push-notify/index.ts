@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
   if (!privateKey) return reply(origin, { success: false, sent: 0, configured: false, error: "Push delivery key is missing." }, 503);
   if (!recipientIds.size) return reply(origin, { success: true, sent: 0, configured: true });
 
-  webpush.setVapidDetails("mailto:support@noblemarketplace.com", publicKey, privateKey);
+  webpush.setVapidDetails("mailto:support@noblemarketplace.name.ng", publicKey, privateKey);
   const { data: subscriptions, error: subError } = await admin.from("noble_push_subscriptions")
     .select("id,user_id,subscription").in("user_id", [...recipientIds]);
   if (subError) return reply(origin, { error: "Could not load notification subscriptions." }, 500);
