@@ -24,3 +24,7 @@
 .review-admin-card{display:grid;gap:8px}
 .review-admin-card .btn{justify-self:start}
 @media(max-width:640px){.product-reviews-heading{grid-template-columns:1fr}.verified-review-form{padding:13px}.product-review-card{padding:14px}}
+
+.product-review-photos{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.product-review-photos img{width:clamp(76px,18vw,124px);height:clamp(76px,18vw,124px);object-fit:cover;border-radius:10px;border:1px solid rgba(212,175,55,.22)}
+.shipment-evidence{margin-top:10px}
