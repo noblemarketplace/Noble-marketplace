@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const ready=window.NOBLE_SUPABASE_URL&&window.NOBLE_SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient;
 const db=ready?window.supabase.createClient(window.NOBLE_SUPABASE_URL,window.NOBLE_SUPABASE_PUBLISHABLE_KEY):null;
 let user=null;
+let ordersLoadVersion=0;
 let buyerReviewsByItem=new Map();
 let buyerReviewsByProduct=new Map();
 const money=v=>window.NobleCurrency?.formatNgn?window.NobleCurrency.formatNgn(v):new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
@@ -214,19 +215,26 @@ function updateOrderCountdowns(){
  });
 }
 async function load(){
+ const loadVersion=++ordersLoadVersion;
+ const buyerId=user?.id;
+ if(!buyerId)return;
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",buyerId).order("created_at",{ascending:false});
+ if(loadVersion!==ordersLoadVersion||user?.id!==buyerId)return;
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
+ const uniqueOrders=[...new Map((data||[]).filter(order=>order?.id).map(order=>[order.id,order])).values()];
  buyerReviewsByItem=new Map();buyerReviewsByProduct=new Map();
- const purchasedProductIds=[...new Set((data||[]).flatMap(order=>(order.order_items||[]).map(item=>item.product_id).filter(Boolean)))];
+ const purchasedProductIds=[...new Set(uniqueOrders.flatMap(order=>(order.order_items||[]).map(item=>item.product_id).filter(Boolean)))];
  if(purchasedProductIds.length){
-  const {data:buyerReviews}=await db.from("reviews").select("id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,created_at").eq("buyer_id",user.id).in("product_id",purchasedProductIds);
+  const {data:buyerReviews}=await db.from("reviews").select("id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,created_at").eq("buyer_id",buyerId).in("product_id",purchasedProductIds);
+  if(loadVersion!==ordersLoadVersion||user?.id!==buyerId)return;
   (buyerReviews||[]).forEach(review=>{if(review.order_item_id)buyerReviewsByItem.set(review.order_item_id,review);if(review.product_id)buyerReviewsByProduct.set(review.product_id,review);});
  }
+ if(loadVersion!==ordersLoadVersion||user?.id!==buyerId)return;
  $("ordersSignOut").classList.remove("hidden");
- if(!data?.length){const empty=document.createElement("div");empty.className="orders-panel orders-empty";text(empty,"h2","No orders yet");text(empty,"p","When you place an order on Noble Marketplace, it will appear here.");const a=document.createElement("a");a.className="primary-btn";a.href="index.html#shop";a.textContent="Explore products →";empty.append(a);$("ordersList").append(empty);return}
- data.forEach(order=>$("ordersList").append(render(order)));
+ if(!uniqueOrders.length){const empty=document.createElement("div");empty.className="orders-panel orders-empty";text(empty,"h2","No orders yet");text(empty,"p","When you place an order on Noble Marketplace, it will appear here.");const a=document.createElement("a");a.className="primary-btn";a.href="index.html#shop";a.textContent="Explore products →";empty.append(a);$("ordersList").append(empty);return}
+ uniqueOrders.forEach(order=>$("ordersList").append(render(order)));
 }
 async function sync(){
  if(!db){$("ordersLoading").textContent="Marketplace configuration is unavailable. Please try again later.";return}
