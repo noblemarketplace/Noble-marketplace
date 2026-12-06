@@ -495,7 +495,7 @@ a{color:#e8d8a0}
 
  async function loadOrders(){
   const filter=$("orderStatusFilter").value;
-  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),payment_transactions(status,created_at),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,order_id,buyer_id,amount_ngn,reason,details,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").order("created_at",{ascending:false}).limit(100);
+  let query=db.from("orders").select("id,buyer_id,total_ngn,status,payment_status,payment_method,created_at,auto_cancel_at,cancelled_at,cancellation_reason,delivery_full_name,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_notes,order_items(id,quantity,unit_price_ngn,products(title)),payment_transactions(status,created_at),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,dispatch_photo_path,delivery_photo_path,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,order_id,buyer_id,amount_ngn,reason,details,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").order("created_at",{ascending:false}).limit(100);
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
@@ -541,6 +541,16 @@ a{color:#e8d8a0}
     tracking.textContent="Shipment "+(index+1)+": "+String(shipment.status||"processing").replaceAll("_"," ")+" · "+(shipment.courier_name||"Courier not specified")+" · Tracking: "+(shipment.tracking_number||"Not provided")+" · Seller: "+shipment.seller_id;
     card.appendChild(tracking);
     if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open courier tracking";link.style.display="inline-block";link.style.margin="4px 0 10px";card.appendChild(link);}
+    [["dispatch_photo_path","Dispatch package photo"],["delivery_photo_path","Proof-of-delivery photo"]].forEach(([field,label])=>{
+     if(!shipment[field])return;
+     const evidence=document.createElement("div");evidence.className="order-meta";evidence.textContent=label+":";
+     db.storage.from("noble-delivery-evidence").createSignedUrl(shipment[field],3600).then(({data})=>{
+      if(!data?.signedUrl)return;
+      const image=document.createElement("img");image.src=data.signedUrl;image.alt=label;image.loading="lazy";image.style.cssText="display:block;width:100%;max-width:260px;max-height:200px;object-fit:contain;margin-top:7px;border-radius:8px";
+      evidence.appendChild(image);
+     });
+     card.appendChild(evidence);
+    });
     (shipment.shipment_feedback||[]).forEach(feedback=>{
      const report=document.createElement("div");report.className="order-meta";report.style.marginTop="9px";report.style.padding="10px";report.style.background="#1b2921";report.style.borderRadius="8px";
      report.textContent=feedback.feedback_type==="delivery_confirmation"?"BUYER CONFIRMED RECEIPT · "+new Date(feedback.created_at).toLocaleString("en-NG"):"BUYER DELIVERY REPORT · "+(feedback.message||"No details provided")+" · "+String(feedback.status||"open").replaceAll("_"," ")+" · "+new Date(feedback.created_at).toLocaleString("en-NG");
@@ -565,7 +575,8 @@ a{color:#e8d8a0}
      [["processing","Processing"],["shipped","Shipped / dispatched"],["out_for_delivery","Out for delivery"],["delivered","Delivered"],["delivery_issue","Delivery issue"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;option.selected=shipment.status===value;shipmentStatus.appendChild(option);});
      const shipmentSave=document.createElement("button");shipmentSave.className="btn btn-green";shipmentSave.textContent="Update shipment";
      shipmentSave.addEventListener("click",async()=>{
-      if(!confirm("Update this shipment to "+shipmentStatus.value.replaceAll("_"," ")+"?"))return;
+      if(shipmentStatus.value==="delivered"&&!shipment.delivery_photo_path){message("A proof-of-delivery photo must be uploaded in Seller Centre before this shipment can be marked delivered.",true);return;}
+       if(!confirm("Update this shipment to "+shipmentStatus.value.replaceAll("_"," ")+"?"))return;
       shipmentSave.disabled=true;shipmentSave.textContent="Saving…";
       const values={status:shipmentStatus.value,updated_at:new Date().toISOString()};
       if(shipmentStatus.value==="shipped"&&!shipment.dispatched_at)values.dispatched_at=new Date().toISOString();
