@@ -15,11 +15,33 @@
   const sellerModal = $("sellerModal");
 
   const isConfigured = () =>
-    url && key &&
-    !url.includes("PASTE_") &&
-    !key.includes("PASTE_") &&
-    window.supabase &&
-    typeof window.supabase.createClient === "function";
+    Boolean(
+      window.NOBLE_SUPABASE_URL &&
+      window.NOBLE_SUPABASE_PUBLISHABLE_KEY &&
+      !window.NOBLE_SUPABASE_URL.includes("PASTE_") &&
+      !window.NOBLE_SUPABASE_PUBLISHABLE_KEY.includes("PASTE_") &&
+      window.supabase &&
+      typeof window.supabase.createClient === "function"
+    );
+
+  function initializeSupabaseClient() {
+    if (supabase) return true;
+    const projectUrl = window.NOBLE_SUPABASE_URL || url;
+    const publishableKey = window.NOBLE_SUPABASE_PUBLISHABLE_KEY || key;
+    if (
+      !projectUrl ||
+      !publishableKey ||
+      !window.supabase ||
+      typeof window.supabase.createClient !== "function"
+    ) return false;
+    try {
+      supabase = window.supabase.createClient(projectUrl, publishableKey);
+      return true;
+    } catch (error) {
+      console.error("Noble Supabase client could not be initialized:", error);
+      return false;
+    }
+  }
 
   function showToast(message) {
     const toast = $("cartToast");
@@ -643,9 +665,12 @@
 
     setSellerMessage("");
 
-    if (!supabase) {
-      $("sellerAccessMessage").textContent =
-        "The website is not connected to Supabase. Please check config.js.";
+    if (!initializeSupabaseClient()) {
+      openAuth("login");
+      setAuthMessage(
+        "The sign-in service could not start. Please refresh this page and try again. If the problem continues, contact Noble support.",
+        true
+      );
       return;
     }
 
@@ -1197,9 +1222,9 @@
   $("authForm").addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!supabase) {
+    if (!initializeSupabaseClient()) {
       setAuthMessage(
-        "The website is not connected. Check the Supabase details in config.js.",
+        "The sign-in service could not start. Please refresh this page and try again.",
         true
       );
       return;
@@ -1291,9 +1316,7 @@
   updateListingFields();
   $("productForm").addEventListener("submit", submitProduct);
 
-  if (isConfigured()) {
-    supabase = window.supabase.createClient(url, key);
-
+  if (initializeSupabaseClient()) {
     supabase.auth.onAuthStateChange((_event, session) => {
       currentUser = session?.user || null;
       updateAccountButton(session || null);
