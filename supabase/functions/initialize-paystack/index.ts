@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = new Set([
+  "https://noblemarketplace.name.ng",
+  "https://www.noblemarketplace.name.ng",
   "https://noblemarketplace.github.io",
   "https://noble-marketplace-preview.vercel.app",
 ]);
@@ -21,9 +23,6 @@ function respond(req: Request, body: unknown, status = 200) {
     status,
     headers: { ...makeCorsHeaders(origin), "Content-Type": "application/json" },
   });
-}
-function respond(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 async function getContext(req: Request) {
   const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\s+(.+)$/i);
@@ -137,7 +136,7 @@ Deno.serve(async (req: Request) => {
     }
     const callbackOrigin = ALLOWED_ORIGINS.has(origin)
       ? origin
-      : "https://noble-marketplace-preview.vercel.app";
+      : "https://noblemarketplace.name.ng";
     const callbackPath = callbackOrigin === "https://noblemarketplace.github.io"
       ? "/Noble-marketplace/payment-callback.html"
       : "/payment-callback.html";
