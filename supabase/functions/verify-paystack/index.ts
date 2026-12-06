@@ -42,9 +42,6 @@ function respond(req: Request, body: unknown, status = 200) {
     headers: { ...makeCorsHeaders(origin), "Content-Type": "application/json" },
   });
 }
-function respond(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-}
 async function getContext(req: Request) {
   const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("AUTH_REQUIRED");
@@ -142,7 +139,7 @@ Deno.serve(async (req: Request) => {
         error: "Paystack received this payment after the order had closed. Noble has recorded it for manual refund/reconciliation. Contact support with reference " + reference + "."
       }, 409);
     }
-    if (finalOrder.payment_status === "paid") await notifySellersOfPaidOrder(tx.order_id, url!);
+    if (finalOrder.payment_status === "paid") await notifySellersOfPaidOrder(tx.order_id, Deno.env.get("SUPABASE_URL")!);
     return respond(req, { success: true, paid: true, order_id: tx.order_id });
   } catch (error) { return errorResponse(error, req); }
 });
