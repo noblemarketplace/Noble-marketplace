@@ -39,7 +39,7 @@ jobs:
           if not orders_js_path.is_file():
               raise SystemExit("FAIL: My Orders script is missing.")
           orders_js = orders_js_path.read_text(encoding="utf-8")
-          expected_nested_feedback = "order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback("
+          expected_nested_feedback = "order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,shipment_feedback("
           if expected_nested_feedback not in orders_js:
               raise SystemExit("FAIL: Shipment feedback must be nested under order_shipments.")
           if "),shipment_feedback(" in orders_js:
