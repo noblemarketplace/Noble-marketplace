@@ -51,3 +51,18 @@
 .checkout-password-wrap{position:relative}
 .checkout-password-wrap input{padding-right:50px}
 .checkout-password-wrap .market-password-toggle{top:7px;right:7px}
+
+
+.delivery-choice-group{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px;background:#0b2017}
+.delivery-choice-group legend{padding:0 7px;color:#d5e0d8;font-size:13px;font-weight:700}
+.delivery-choice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:13px 10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#10271d;cursor:pointer}
+.delivery-choice input{margin:3px 0 0;accent-color:var(--lime)}
+.delivery-choice span strong,.delivery-choice span small{display:block}
+.delivery-choice span strong{font-size:13px;color:#f5f8f3}
+.delivery-choice span small{font-size:11px;line-height:1.5;color:var(--muted);margin-top:4px}
+.delivery-choice em{grid-column:2;font-size:10px;font-style:normal;color:#d6c58c}
+.delivery-choice-disabled{grid-template-columns:auto minmax(0,1fr);opacity:.75;cursor:not-allowed}
+.delivery-choice-icon{font-size:18px}
+.delivery-choice-note{font-size:11px;line-height:1.6;color:#d6c58c;margin:12px 2px 2px}
+.preferred-courier{display:block;font-size:12px;color:#d5e0d8;margin:12px 0}
+.preferred-courier input{display:block;width:100%;padding:12px;margin-top:7px;background:#071a12;border:1px solid var(--line);border-radius:7px;color:white;font:inherit}
