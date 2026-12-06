@@ -32,24 +32,42 @@ function renderVerifiedReviewForm(item){
  const commentLabel=document.createElement("label");commentLabel.className="review-field";commentLabel.textContent="Your product review";
  const comment=document.createElement("textarea");comment.name="comment";comment.required=true;comment.minLength=10;comment.maxLength=2000;comment.rows=4;comment.placeholder="What was the product like when it arrived? Share an honest review (at least 10 characters).";
  commentLabel.append(comment);
+ const photoLabel=document.createElement("label");photoLabel.className="review-field";photoLabel.textContent="Photos of the product you actually received (up to 4)";
+ const photoInput=document.createElement("input");photoInput.type="file";photoInput.accept="image/jpeg,image/png,image/webp";photoInput.multiple=true;
+ const photoHint=document.createElement("small");photoHint.textContent="JPG, PNG or WebP · maximum 5 MB each. Only your buyer account can submit these review photos.";
+ photoLabel.append(photoInput,photoHint);
  const sellerCommentLabel=document.createElement("label");sellerCommentLabel.className="review-field";sellerCommentLabel.textContent="Comment about the seller and delivery (optional)";
  const sellerComment=document.createElement("textarea");sellerComment.name="seller_comment";sellerComment.maxLength=2000;sellerComment.rows=3;sellerComment.placeholder="How was the seller's communication and the delivery experience?";
  sellerCommentLabel.append(sellerComment);
  const note=document.createElement("p");note.className="review-form-message";note.setAttribute("role","status");
  const submit=document.createElement("button");submit.type="submit";submit.className="primary-btn";submit.textContent="Submit verified review";
- form.append(productRating,serviceRating,deliveryRating,commentLabel,sellerCommentLabel,note,submit);
+ form.append(productRating,serviceRating,deliveryRating,commentLabel,photoLabel,sellerCommentLabel,note,submit);
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const productText=comment.value.trim(),sellerText=sellerComment.value.trim();
   if(productText.length<10){note.textContent="Please write at least 10 characters about the product.";return;}
-  submit.disabled=true;submit.textContent="Submitting review…";note.textContent="";
+  const selectedPhotos=Array.from(photoInput.files||[]);
+  if(selectedPhotos.length>4){note.textContent="Choose no more than 4 photos.";return;}
+  if(selectedPhotos.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){note.textContent="Each photo must be JPG, PNG or WebP and no larger than 5 MB.";return;}
+  submit.disabled=true;submit.textContent="Uploading photos…";note.textContent="";
+  const photoPaths=[];
+  for(const file of selectedPhotos){
+   const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const unique=(window.crypto?.randomUUID?.()||(Date.now()+"-"+Math.random().toString(36).slice(2)));
+   const path=user.id+"/"+item.id+"/"+unique+"."+extension;
+   const {error:uploadError}=await db.storage.from("noble-review-photos").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError){note.textContent=uploadError.message||"A review photo could not be uploaded.";submit.disabled=false;submit.textContent="Submit verified review";return;}
+   photoPaths.push(path);
+  }
+  submit.textContent="Submitting review…";
   const {error}=await db.rpc("submit_product_review",{
    p_order_item_id:item.id,
    p_rating:Number(productRating.querySelector("select").value),
    p_comment:productText,
    p_service_rating:Number(serviceRating.querySelector("select").value),
    p_delivery_rating:Number(deliveryRating.querySelector("select").value),
-   p_seller_comment:sellerText||null
+   p_seller_comment:sellerText||null,
+   p_photo_paths:photoPaths
   });
   if(error){note.textContent=error.message||"We couldn't submit your review. Please try again.";submit.disabled=false;submit.textContent="Submit verified review";return;}
   msg("Your verified-purchase review has been published.");
@@ -137,6 +155,7 @@ function render(order){
    const status=document.createElement("p");status.className="review-status";
    status.textContent="✓ You have already reviewed this product"+(existingReview.rating?" · "+existingReview.rating+"/5 stars":"")+".";
    items.append(status);
+   (existingReview.photo_paths||[]).forEach(path=>{const {data}=db.storage.from("noble-review-photos").getPublicUrl(path);if(data?.publicUrl){const img=document.createElement("img");img.src=data.publicUrl;img.alt="Your submitted product review photo";img.loading="lazy";img.style.cssText="width:88px;height:88px;object-fit:cover;border-radius:8px;margin:6px 6px 0 0";items.append(img);}});
   }else if(order.payment_status==="paid"&&order.status==="delivered"&&matchingShipment?.status==="delivered"&&confirmedReceipt){
    items.append(renderVerifiedReviewForm(item));
   }else if(order.payment_status==="paid"&&order.status==="delivered"&&matchingShipment?.status==="delivered"&&!confirmedReceipt){
@@ -160,6 +179,17 @@ function render(order){
    if(shipment.dispatched_at)text(block,"p","Dispatched: "+date(shipment.dispatched_at));
    if(shipment.dispatch_notes)text(block,"p","Seller update: "+shipment.dispatch_notes);
    if(shipment.delivered_at)text(block,"p","Delivered: "+date(shipment.delivered_at));
+   [["dispatch_photo_path","Dispatch package photo"],["delivery_photo_path","Proof-of-delivery photo"]].forEach(([field,label])=>{
+    if(!shipment[field])return;
+    const evidence=document.createElement("div");evidence.className="shipment-evidence";
+    text(evidence,"p",label,"shipment-feedback-note");
+    db.storage.from("noble-delivery-evidence").createSignedUrl(shipment[field],3600).then(({data})=>{
+     if(!data?.signedUrl)return;
+     const img=document.createElement("img");img.src=data.signedUrl;img.alt=label;img.loading="lazy";img.style.cssText="width:100%;max-width:220px;max-height:180px;object-fit:contain;border-radius:8px";
+     evidence.append(img);
+    });
+    block.append(evidence);
+   });
    const feedback=shipment.shipment_feedback||[];
    const confirmation=feedback.find(item=>item.feedback_type==="delivery_confirmation");
    if(confirmation){
@@ -219,7 +249,7 @@ async function load(){
  const buyerId=user?.id;
  if(!buyerId)return;
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",buyerId).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,dispatch_photo_path,delivery_photo_path,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",buyerId).order("created_at",{ascending:false});
  if(loadVersion!==ordersLoadVersion||user?.id!==buyerId)return;
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
@@ -227,7 +257,7 @@ async function load(){
  buyerReviewsByItem=new Map();buyerReviewsByProduct=new Map();
  const purchasedProductIds=[...new Set(uniqueOrders.flatMap(order=>(order.order_items||[]).map(item=>item.product_id).filter(Boolean)))];
  if(purchasedProductIds.length){
-  const {data:buyerReviews}=await db.from("reviews").select("id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,created_at").eq("buyer_id",buyerId).in("product_id",purchasedProductIds);
+  const {data:buyerReviews}=await db.from("reviews").select("id,product_id,order_item_id,rating,comment,service_rating,delivery_rating,seller_comment,photo_paths,created_at").eq("buyer_id",buyerId).in("product_id",purchasedProductIds);
   if(loadVersion!==ordersLoadVersion||user?.id!==buyerId)return;
   (buyerReviews||[]).forEach(review=>{if(review.order_item_id)buyerReviewsByItem.set(review.order_item_id,review);if(review.product_id)buyerReviewsByProduct.set(review.product_id,review);});
  }
