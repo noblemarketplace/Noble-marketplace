@@ -157,6 +157,7 @@ function render(order){
    if(shipment.tracking_number)text(block,"p","Tracking number: "+shipment.tracking_number);
    if(shipment.tracking_url){const link=document.createElement("a");link.href=shipment.tracking_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Track shipment";block.append(link)}
    if(shipment.dispatched_at)text(block,"p","Dispatched: "+date(shipment.dispatched_at));
+   if(shipment.dispatch_notes)text(block,"p","Seller update: "+shipment.dispatch_notes);
    if(shipment.delivered_at)text(block,"p","Delivered: "+date(shipment.delivered_at));
    const feedback=shipment.shipment_feedback||[];
    const confirmation=feedback.find(item=>item.feedback_type==="delivery_confirmation");
@@ -214,7 +215,7 @@ function updateOrderCountdowns(){
 }
 async function load(){
  $("ordersLoading").textContent="Loading your orders…";$("ordersLoading").classList.remove("hidden");$("ordersList").replaceChildren();
- const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders").select("id,status,payment_status,total_ngn,delivery_fee_ngn,delivery_address,created_at,auto_cancel_at,order_items(id,seller_id,product_id,quantity,unit_price_ngn,products(title,category,condition,image_url)),order_shipments(id,seller_id,delivery_method,courier_name,tracking_number,tracking_url,status,dispatch_notes,dispatched_at,delivered_at,shipment_feedback(id,buyer_id,feedback_type,message,status,created_at,updated_at)),refund_requests(id,reason,details,amount_ngn,status,admin_note,refund_reference,created_at,updated_at,resolved_at)").eq("buyer_id",user.id).order("created_at",{ascending:false});
  $("ordersLoading").classList.add("hidden");
  if(error){$("ordersList").textContent="We couldn't load your orders. Please refresh and try again.";return}
  buyerReviewsByItem=new Map();buyerReviewsByProduct=new Map();
