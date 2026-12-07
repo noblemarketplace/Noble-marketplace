@@ -1151,41 +1151,6 @@
     openAuth("login");
   });
 
-  // Preview-only visual access to the buyer account. This never authenticates
-  // a user and is disabled on the production domain.
-  const isWalletVisualPreview =
-    window.location.hostname.startsWith("noble-marketplace-preview-") &&
-    window.location.hostname.endsWith(".vercel.app");
-
-  if (isWalletVisualPreview) {
-    const previewButton = $("accountPreviewBtn");
-    previewButton?.classList.remove("hidden");
-    previewButton?.addEventListener("click", () => {
-      const modal = $("accountModal");
-      if (!modal) return;
-
-      $("accountDisplayName").textContent = "Preview buyer";
-      $("accountMemberSince").textContent = "Visual preview — not signed in";
-      $("accountProfileName").value = "Preview buyer";
-      $("accountProfilePhone").value = "08000000000";
-      $("accountProfileEmail").value = "preview@example.invalid";
-
-      // Keep the preview read-only so no demo information can be saved.
-      $("accountProfileForm")?.querySelectorAll("input").forEach((field) => {
-        field.readOnly = true;
-      });
-      $("accountProfileForm")?.querySelectorAll("button").forEach((button) => {
-        button.hidden = true;
-      });
-      $("accountEmailForm")?.setAttribute("hidden", "");
-      $("accountEmailMessage")?.setAttribute("hidden", "");
-      $("accountSignOut")?.setAttribute("hidden", "");
-      $("accountProfileMessage").textContent = "Preview mode only. Sign-in and account changes are disabled.";
-      modal.classList.remove("hidden");
-      document.body.classList.add("modal-open");
-    });
-  }
-
   $("refreshSellerOrders")?.addEventListener("click", async () => {
     if (currentUser?.id) await loadSellerOrders(currentUser.id);
   });
