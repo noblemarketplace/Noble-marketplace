@@ -778,3 +778,7 @@ nav a:hover,.back-link:hover{color:#D4AF37}
   .account-wallet-preview{padding:11px 12px}
   .account-wallet-balance strong{font-size:23px}
 }
+
+/* Temporary account preview button — visible only on isolated Vercel previews */
+.account-preview-nav{border:1px solid rgba(212,175,55,.65)!important;color:#E6C75B!important}
+.account-modal-card [hidden]{display:none!important}
