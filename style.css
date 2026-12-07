@@ -712,3 +712,32 @@ nav a:hover,.back-link:hover{color:#D4AF37}
 .account-address-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .location-fill-btn{width:100%;padding:11px 12px;border:1px solid #D4AF37;border-radius:8px;background:rgba(212,175,55,.1);color:#E6C75B;font-weight:700;cursor:pointer}
 @media(max-width:420px){.account-address-grid{grid-template-columns:1fr;gap:0}}
+
+
+/* Official Noble Marketplace motto */
+.topbar .brand .brand-motto{
+  display:block;
+  max-width:340px;
+  margin-top:5px;
+  color:#E6C75B;
+  font:500 10px/1.35 'DM Sans',sans-serif;
+  letter-spacing:0;
+  text-transform:none;
+}
+.footer-motto{
+  color:#D4AF37;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.5;
+}
+@media(max-width:800px){
+  .topbar{height:auto;min-height:78px;padding-top:10px;padding-bottom:10px}
+  .topbar .brand{flex:1;max-width:calc(100% - 52px);white-space:normal}
+  .topbar .brand>span:last-child{min-width:0}
+  .topbar .brand .brand-motto{max-width:100%;font-size:9px;line-height:1.3}
+  .topbar nav{top:calc(100% - 1px)}
+}
+@media(max-width:520px){
+  .topbar{min-height:78px}
+  .topbar .brand .brand-motto{font-size:8px}
+}
