@@ -474,6 +474,13 @@
           tracking.appendChild(wrap);
         };
 
+        const evidenceHeading = document.createElement("strong");
+        evidenceHeading.textContent = "Photos for delivery verification";
+        evidenceHeading.style.cssText = "display:block;margin-top:14px";
+        const evidenceHelp = document.createElement("p");
+        evidenceHelp.className = "muted";
+        evidenceHelp.textContent = "Upload a clear photo of the packed product before dispatch, then a photo showing the product handover. These photos are stored securely with this order.";
+        tracking.append(evidenceHeading, evidenceHelp);
         appendEvidencePhotoControl("dispatch", "Dispatch package photo", shipment.dispatch_photo_path);
         appendEvidencePhotoControl("delivery", "Proof-of-delivery photo", shipment.delivery_photo_path);
 
@@ -550,6 +557,10 @@
             event.preventDefault();
             if (urlInput.value.trim() && !/^https?:\/\//i.test(urlInput.value.trim())) {
               setSellerMessage("Tracking links must start with http:// or https://.", true);
+              return;
+            }
+            if (statusSelect.value === "shipped" && !shipment.dispatch_photo_path) {
+              setSellerMessage("Upload the dispatch package photo before marking this order as shipped.", true);
               return;
             }
             saveUpdate.disabled = true;
@@ -779,23 +790,33 @@
       $("sellerSettingsPhone").textContent = sellerApplication.phone || "Not provided";
     }
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role,seller_status")
-      .eq("id", user.id)
-      .maybeSingle();
+    // Seller profile creation/approval can briefly lag behind Auth sign-in.
+    // Keep the workspace in its "Checking" state and retry before showing a rejection.
+    let profile = null;
+    let profileError = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const result = await supabase
+        .from("profiles")
+        .select("role,seller_status")
+        .eq("id", user.id)
+        .maybeSingle();
+      profile = result.data;
+      profileError = result.error;
+      if (!profileError && profile?.role === "seller" && profile.seller_status === "approved") {
+        break;
+      }
+      if (attempt < 3) {
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+      }
+    }
 
     if (profileError) {
       $("sellerAccessMessage").textContent =
-        "We couldn't verify your seller approval. Please check that your profiles table allows a signed-in user to read their own profile. No product upload has been enabled.";
+        "We couldn't verify your seller approval after several attempts. Please refresh or contact Noble support. Product uploads remain disabled until verification succeeds.";
       return;
     }
 
-    if (
-      !profile ||
-      profile.role !== "seller" ||
-      profile.seller_status !== "approved"
-    ) {
+    if (!profile || profile.role !== "seller" || profile.seller_status !== "approved") {
       $("sellerAccessMessage").textContent =
         "Your account is not currently marked as an approved seller. Product uploads are only available after an administrator approves your seller profile.";
       return;
