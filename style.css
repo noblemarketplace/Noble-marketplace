@@ -741,3 +741,43 @@ nav a:hover,.back-link:hover{color:#D4AF37}
   .topbar{min-height:78px}
   .topbar .brand .brand-motto{font-size:8px}
 }
+
+
+/* Compact buyer wallet preview inside My account */
+.account-wallet-preview{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin:12px 0 18px;
+  padding:12px 15px;
+  border:1px solid rgba(212,175,55,.42);
+  border-radius:11px;
+  background:#f4f0fc;
+  color:#30234e;
+}
+.account-wallet-balance{display:flex;flex-direction:column;gap:2px}
+.account-wallet-balance strong{
+  color:#24133f;
+  font:700 25px/1.1 'Space Grotesk',sans-serif;
+  letter-spacing:-.03em;
+}
+.account-wallet-balance span{font-size:12px;font-weight:700;color:#51436d}
+.account-wallet-status{
+  flex:none;
+  padding:7px 10px;
+  border:1px solid rgba(118,82,214,.22);
+  border-radius:20px;
+  background:#e9e1f5;
+  color:#6844c4;
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+@media(max-width:380px){
+  .account-wallet-preview{padding:11px 12px}
+  .account-wallet-balance strong{font-size:23px}
+}
+
+/* Temporary account preview button — visible only on isolated Vercel previews */
+.account-modal-card [hidden]{display:none!important}

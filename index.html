@@ -182,6 +182,13 @@
       <form id="accountProfileForm">
         <label for="accountProfileName">Full name<input id="accountProfileName" type="text" autocomplete="name" maxlength="120" required></label>
         <label for="accountProfilePhone">Phone number<input id="accountProfilePhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="e.g. 08012345678" required></label>
+        <section class="account-wallet-preview" aria-label="Buyer wallet">
+          <div class="account-wallet-balance">
+            <strong>₦0</strong>
+            <span>Credit balance</span>
+          </div>
+          <span class="account-wallet-status">Coming soon</span>
+        </section>
 <div class="account-address-section"><h3>Saved delivery addresses</h3><p class="muted">Save both places once. At checkout, choose where you want the order delivered.</p><div class="account-address-block"><h4>Home address</h4><label for="accountHomeAddress">Street address<input id="accountHomeAddress" type="text" autocomplete="street-address" placeholder="House number, street and area"></label><div class="account-address-grid"><label for="accountHomeCity">City<input id="accountHomeCity" type="text"></label><label for="accountHomeState">State<input id="accountHomeState" type="text"></label></div><label for="accountHomeNotes">Landmark / delivery instructions<input id="accountHomeNotes" type="text" maxlength="300" placeholder="Nearby landmark, gate colour, etc."></label><button class="location-fill-btn" type="button" data-geolocate="home">◎ Use my current location for home</button></div><div class="account-address-block"><h4>Work address</h4><label for="accountWorkAddress">Street address<input id="accountWorkAddress" type="text" placeholder="Office, building, street and area"></label><div class="account-address-grid"><label for="accountWorkCity">City<input id="accountWorkCity" type="text"></label><label for="accountWorkState">State<input id="accountWorkState" type="text"></label></div><label for="accountWorkNotes">Landmark / delivery instructions<input id="accountWorkNotes" type="text" maxlength="300" placeholder="Office name, floor, reception, etc."></label><button class="location-fill-btn" type="button" data-geolocate="work">◎ Use my current location for work</button></div></div>
         <button id="accountProfileSave" class="primary-btn full" type="submit">Save personal details</button>
       </form>
