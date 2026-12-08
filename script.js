@@ -996,6 +996,7 @@
     );
 
     const uploadedPaths = [];
+    let listingSaved = false;
 
     try {
       const { data: profile, error: profileError } = await supabase
@@ -1096,6 +1097,7 @@
         throw insertError;
       }
 
+      listingSaved = true;
       submissionStage = "refreshing seller listings";
       $("productForm").reset();
 
@@ -1109,17 +1111,21 @@
       await loadProducts();
 
     } catch (error) {
-      if (uploadedPaths.length) {
+      if (!listingSaved && uploadedPaths.length) {
         await supabase.storage
           .from("product-images")
           .remove(uploadedPaths);
       }
 
       const detail = error?.message ? String(error.message) : "No further error details were returned.";
-      setSellerMessage(
-        `Listing was not submitted while ${submissionStage}${currentPhotoName ? " (" + currentPhotoName + ")" : ""}. Your entered details have been kept. ${detail}`,
-        true
-      );
+      if (listingSaved) {
+        setSellerMessage("Your product was saved successfully and is pending review. The seller list could not refresh; please refresh this page to see it. " + detail);
+      } else {
+        setSellerMessage(
+          `Listing was not submitted while ${submissionStage}${currentPhotoName ? " (" + currentPhotoName + ")" : ""}. Your entered details have been kept. ${detail}`,
+          true
+        );
+      }
 
     } finally {
       productSubmissionInProgress = false;
@@ -1449,6 +1455,8 @@
   $("productCategory").addEventListener("change", updateListingFields);
   $("propertyListingType").addEventListener("change", updateListingFields);
   updateListingFields();
+  // Direct click handling prevents an unintended native form navigation on mobile Safari.
+  $("productSubmit").addEventListener("click", () => submitProduct({ preventDefault() {} }));
   $("productForm").addEventListener("submit", submitProduct);
 
   if (initializeSupabaseClient()) {
