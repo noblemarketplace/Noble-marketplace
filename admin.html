@@ -724,7 +724,7 @@ a{color:#e8d8a0}
 
    const actions=document.createElement("div");actions.className="order-actions";
    const statusSelect=document.createElement("select");
-   const transitions={pending:["pending","approved","rejected"],approved:["approved","processing","rejected"],processing:["processing","paid","rejected"],paid:["paid"],rejected:["rejected"]};
+   const transitions={pending:["pending","approved","rejected"],approved:["approved","processing","paid","rejected"],processing:["processing","paid","rejected"],paid:["paid"],rejected:["rejected"]};
    (transitions[payout.status]||[payout.status]).forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===payout.status;statusSelect.appendChild(option);});
    statusSelect.setAttribute("aria-label","Payout status");
    const reference=document.createElement("input");reference.className="field";reference.style.margin="0";reference.placeholder="Bank transfer reference";reference.value=payout.payout_reference||"";
@@ -738,7 +738,7 @@ a{color:#e8d8a0}
     if(error){save.disabled=false;save.textContent="Update payout";message("Could not update payout: "+error.message,true);return;}
     message("Seller payout record updated. This action does not initiate a bank transfer.");await loadPayouts();
    });
-   actions.append(statusSelect,reference,note,save);card.appendChild(actions);list.appendChild(card);
+   if(payout.status==="paid"){const completed=document.createElement("div");completed.className="order-meta";completed.style.cssText="margin-top:12px;padding:11px 12px;border:1px solid #3b8b63;border-radius:9px;color:#8fe0b1;font-weight:700";completed.textContent="✓ Payout completed — this record is locked and cannot be edited.";card.appendChild(completed);}else{actions.append(statusSelect,reference,note,save);card.appendChild(actions);}list.appendChild(card);
   });
  }
  async function loadSellers(){
