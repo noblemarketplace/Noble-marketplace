@@ -553,7 +553,7 @@ a{color:#e8d8a0}
     });
     (shipment.shipment_feedback||[]).forEach(feedback=>{
      const report=document.createElement("div");report.className="order-meta";report.style.marginTop="9px";report.style.padding="10px";report.style.background="#1b2921";report.style.borderRadius="8px";
-     report.textContent=feedback.feedback_type==="delivery_confirmation"?"BUYER CONFIRMED RECEIPT · "+new Date(feedback.created_at).toLocaleString("en-NG"):"BUYER DELIVERY REPORT · "+(feedback.message||"No details provided")+" · "+String(feedback.status||"open").replaceAll("_"," ")+" · "+new Date(feedback.created_at).toLocaleString("en-NG");
+     report.textContent=feedback.feedback_type==="delivery_confirmation"?"BUYER CONFIRMED RECEIPT · "+new Date(feedback.created_at).toLocaleString("en-NG"):feedback.feedback_type==="delivery_feedback"?"BUYER POSITIVE DELIVERY FEEDBACK · "+(feedback.message||"No details provided")+" · "+new Date(feedback.created_at).toLocaleString("en-NG"):"BUYER DELIVERY REPORT · "+(feedback.message||"No details provided")+" · "+String(feedback.status||"open").replaceAll("_"," ")+" · "+new Date(feedback.created_at).toLocaleString("en-NG");
      card.appendChild(report);
      if(feedback.feedback_type==="delivery_issue"){
       const feedbackActions=document.createElement("div");feedbackActions.className="order-actions";
