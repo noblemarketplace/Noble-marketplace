@@ -1302,7 +1302,7 @@
     sellerModal.classList.add("hidden");
   }
 
-  $("accountProfileForm").addEventListener("submit", async (event) => {
+  if ($("accountProfileForm")) $("accountProfileForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!currentUser || !supabase) { $("accountProfileMessage").textContent = "Please sign in again."; return; }
     const fullName = $("accountProfileName").value.trim();
@@ -1325,7 +1325,7 @@
     } finally { button.disabled = false; button.textContent = "Save personal details"; }
   });
 
-  $("accountEmailForm").addEventListener("submit", async (event) => {
+  if ($("accountEmailForm")) $("accountEmailForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!currentUser || !supabase) { $("accountEmailMessage").textContent = "Please sign in again."; return; }
     const email = $("accountProfileEmail").value.trim();
@@ -1341,7 +1341,7 @@
     } finally { button.disabled = false; button.textContent = "Update email address"; }
   });
 
-  $("accountSignOut").addEventListener("click", async () => {
+  if ($("accountSignOut")) $("accountSignOut").addEventListener("click", async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) { $("accountEmailMessage").textContent = error.message || "Could not sign out."; return; }
@@ -1351,7 +1351,7 @@
     showToast("You have signed out.");
   });
 
-  $("marketTogglePassword").addEventListener("click", () => {
+  if ($("marketTogglePassword")) $("marketTogglePassword").addEventListener("click", () => {
     const field = $("password");
     const reveal = field.type === "password";
     field.type = reveal ? "text" : "password";
