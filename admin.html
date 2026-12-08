@@ -673,25 +673,15 @@ a{color:#e8d8a0}
    return;
   }
 
-  // Enrich payout rows with their matching order, seller profile, seller application
-  // and order-item commission values. These are read-only lookups; no money moves here.
-  const orderIds=[...new Set(payouts.map(item=>item.order_id).filter(Boolean))];
-  const sellerIds=[...new Set(payouts.map(item=>item.seller_id).filter(Boolean))];
-  const [orderResult,profileResult,applicationResult,itemResult]=await Promise.all([
-   orderIds.length?db.from("orders").select("id,total_ngn").in("id",orderIds):Promise.resolve({data:[],error:null}),
-   sellerIds.length?db.from("profiles").select("id,full_name,phone").in("id",sellerIds):Promise.resolve({data:[],error:null}),
-   sellerIds.length?db.from("seller_applications").select("user_id,full_name,business_name").in("user_id",sellerIds).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
-   orderIds.length?db.from("order_items").select("order_id,seller_id,commission_amount_ngn").in("order_id",orderIds):Promise.resolve({data:[],error:null})
-  ]);
-  const orderMap=new Map((orderResult.data||[]).map(item=>[item.id,item]));
-  const profileMap=new Map((profileResult.data||[]).map(item=>[item.id,item]));
-  const applicationMap=new Map();
-  (applicationResult.data||[]).forEach(item=>{if(!applicationMap.has(item.user_id))applicationMap.set(item.user_id,item);});
-  const commissionMap=new Map();
-  (itemResult.data||[]).forEach(item=>{
-   const key=item.order_id+"|"+item.seller_id;
-   commissionMap.set(key,(commissionMap.get(key)||0)+Number(item.commission_amount_ngn||0));
-  });
+  // Fetch payout display data through an admin-only database function.
+  // This avoids browser-side table permission/RLS failures that left the detail cards blank.
+  const detailResult=await db.rpc("admin_get_seller_payout_details",{p_payout_ids:payouts.map(item=>item.id)});
+  const detailMap=new Map();
+  if(detailResult.error){
+   console.error("Seller payout detail lookup failed:",detailResult.error);
+  }else{
+   (detailResult.data||[]).forEach(item=>detailMap.set(item.payout_id,item));
+  }
 
   payouts.forEach(payout=>{
    const card=document.createElement("article");card.className="order-card";
@@ -701,13 +691,11 @@ a{color:#e8d8a0}
    heading.style.fontSize="19px";heading.style.marginBottom="12px";
    card.appendChild(heading);
 
-   const order=orderMap.get(payout.order_id);
-   const profile=profileMap.get(payout.seller_id);
-   const application=applicationMap.get(payout.seller_id);
-   const sellerName=profile?.full_name||application?.full_name||"Seller name unavailable";
-   const businessName=application?.business_name||"Business name not provided";
-   const commissionKey=payout.order_id+"|"+payout.seller_id;
-   const commission=commissionMap.has(commissionKey)?commissionMap.get(commissionKey):null;
+   const detail=detailMap.get(payout.id)||{};
+   const sellerName=detail.seller_name||"Seller details unavailable";
+   const businessName=detail.business_name||"Business name unavailable";
+   const orderTotal=detail.order_total_ngn===null||detail.order_total_ngn===undefined?"Unavailable":money(detail.order_total_ngn);
+   const commission=detail.noble_commission_ngn===null||detail.noble_commission_ngn===undefined?"Unavailable":money(detail.noble_commission_ngn);
 
    const details=document.createElement("div");
    details.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:8px 0 12px";
