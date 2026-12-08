@@ -174,6 +174,12 @@ body{background:var(--bg);color:var(--white)}
 .order-countdown{background:#fff5df;color:#91651a}
 .order-countdown.expired{background:#fde9eb;color:#a43e4a}
 .order-countdown.safe{background:#e4f7ed;color:#23794d}
+.order-payout-panel{margin:12px 0;padding:12px 14px;border:1px solid #d4af37;border-radius:10px;background:rgba(212,175,55,.09)}
+.order-payout-panel>strong{display:block;color:#f0d36f;font-size:11px;letter-spacing:.6px;margin-bottom:8px}
+.order-payout-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0}
+.order-payout-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#4a3b25;color:#f3d978;font-size:10px;font-weight:850;letter-spacing:.4px}
+.order-payout-status.paid{background:#e4f7ed;color:#23794d}
+.order-payout-line>strong{color:var(--white);font-size:14px}
 
 
 .support-admin-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:16px}
@@ -499,7 +505,18 @@ a{color:#e8d8a0}
   if(filter!=="all")query=query.eq("status",filter);
   const {data,error}=await query;
   if(error){message("Could not load orders: "+error.message,true);return;}
-  orders=data||[];renderOrders();message("Customer orders updated.");
+  orders=data||[];
+  const orderIds=orders.map(order=>order.id);
+  if(orderIds.length){
+   const {data:payoutRows,error:payoutError}=await db.from("seller_payouts").select("order_id,seller_id,amount_ngn,status,payout_reference,paid_at").in("order_id",orderIds);
+   if(payoutError){message("Orders loaded, but seller payout status could not be checked: "+payoutError.message,true);}
+   else{
+    const payoutsByOrder=new Map();
+    (payoutRows||[]).forEach(payout=>{if(!payoutsByOrder.has(payout.order_id))payoutsByOrder.set(payout.order_id,[]);payoutsByOrder.get(payout.order_id).push(payout);});
+    orders.forEach(order=>{order.sellerPayouts=payoutsByOrder.get(order.id)||[];});
+   }
+  }
+  renderOrders();if(!error)message("Customer orders updated.");
  }
  function renderOrders(){
   $("orderList").innerHTML="";$("orderCount").textContent=orders.length+" orders";
@@ -508,6 +525,22 @@ a{color:#e8d8a0}
    const card=document.createElement("article");card.className="order-card";
    const title=document.createElement("h3");title.textContent="Order "+order.id.slice(0,8)+" · "+money(order.total_ngn);card.appendChild(title);
    const meta=document.createElement("div");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString("en-NG")+" · Buyer ID: "+order.buyer_id+" · Payment: "+(order.payment_status||"unknown")+" · Method: "+(order.payment_method||"not selected");card.appendChild(meta);
+   const payoutRecords=order.sellerPayouts||[];
+   if(payoutRecords.length){
+    const payoutPanel=document.createElement("section");payoutPanel.className="order-payout-panel";
+    const payoutHeading=document.createElement("strong");payoutHeading.textContent="SELLER PAYOUT SETTLEMENT";payoutPanel.appendChild(payoutHeading);
+    payoutRecords.forEach(payout=>{
+     const line=document.createElement("div");line.className="order-payout-line";
+     const state=document.createElement("span");state.className="order-payout-status"+(payout.status==="paid"?" paid":"");state.textContent=String(payout.status||"pending").replaceAll("_"," ").toUpperCase();
+     const amount=document.createElement("strong");amount.textContent=money(payout.amount_ngn);
+     line.append(state,amount);payoutPanel.appendChild(line);
+     if(payout.paid_at){const paidAt=document.createElement("div");paidAt.className="order-meta";paidAt.textContent="Paid at: "+new Date(payout.paid_at).toLocaleString("en-NG");payoutPanel.appendChild(paidAt);}
+     if(payout.payout_reference){const reference=document.createElement("div");reference.className="order-meta";reference.textContent="Bank transfer reference: "+payout.payout_reference;payoutPanel.appendChild(reference);}
+    });
+    card.appendChild(payoutPanel);
+   }else{
+    const payoutNote=document.createElement("div");payoutNote.className="order-meta";payoutNote.textContent="Seller payout: Not yet prepared or paid.";card.appendChild(payoutNote);
+   }
    const countdown=document.createElement("div");countdown.className="order-countdown";const latestPaymentAttempt=(order.payment_transactions||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0];if(order.payment_status==="paid"||order.status==="cancelled"||order.status==="delivered"){countdown.textContent="Automatic cancellation: not applicable";}else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="awaiting_verification"){countdown.classList.add("safe");countdown.textContent="Payment needs manual reconciliation. Automatic cancellation is disabled while this charge is being reviewed. Do not dispatch."; }else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="successful"){countdown.classList.add("safe");countdown.textContent="Payment provider reports success. Await payment confirmation update before dispatching."; }else if(order.payment_status==="processing"&&latestPaymentAttempt?.status==="pending"){const verificationDeadline=new Date(new Date(latestPaymentAttempt.created_at).getTime()+24*60*60*1000);countdown.classList.add("safe");countdown.dataset.deadline=verificationDeadline.toISOString();countdown.dataset.countdownLabel="Payment verification grace remaining";countdown.textContent="Payment verification grace remaining: calculating…";}else if(order.auto_cancel_at){countdown.dataset.deadline=order.auto_cancel_at;countdown.dataset.countdownLabel="Time left to pay";countdown.textContent="Time left to pay: calculating…";}else{countdown.textContent="No countdown — this order was placed before automatic cancellation was enabled."; }card.appendChild(countdown);
    const delivery=document.createElement("div");delivery.className="order-meta";delivery.textContent="Deliver to: "+(order.delivery_full_name||"Name unavailable")+" · "+(order.delivery_phone||"No phone")+" · "+[order.delivery_address,order.delivery_city,order.delivery_state].filter(Boolean).join(", ");card.appendChild(delivery);
    if(order.delivery_notes){const notes=document.createElement("div");notes.className="order-meta";notes.textContent="Delivery notes: "+order.delivery_notes;card.appendChild(notes);}
@@ -574,6 +607,7 @@ a{color:#e8d8a0}
      const shipmentStatus=document.createElement("select");
      [["processing","Processing"],["shipped","Shipped / dispatched"],["out_for_delivery","Out for delivery"],["delivered","Delivered"],["delivery_issue","Delivery issue"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;option.selected=shipment.status===value;shipmentStatus.appendChild(option);});
      const shipmentSave=document.createElement("button");shipmentSave.className="btn btn-green";shipmentSave.textContent="Update shipment";
+     if(shipment.status==="delivered"){shipmentStatus.disabled=true;shipmentSave.disabled=true;shipmentSave.textContent="Delivery completed";}
      shipmentSave.addEventListener("click",async()=>{
       if(shipmentStatus.value==="delivered"&&!shipment.delivery_photo_path){message("A proof-of-delivery photo must be uploaded in Seller Centre before this shipment can be marked delivered.",true);return;}
        if(!confirm("Update this shipment to "+shipmentStatus.value.replaceAll("_"," ")+"?"))return;
@@ -586,6 +620,7 @@ a{color:#e8d8a0}
       message("Shipment status updated.");await loadOrders();
      });
      shipmentActions.appendChild(shipmentStatus);shipmentActions.appendChild(shipmentSave);card.appendChild(shipmentActions);
+     if(shipment.status==="delivered"){const completed=document.createElement("p");completed.className="order-meta";completed.textContent="Delivery is complete. Shipment status is locked here to prevent accidental changes.";card.appendChild(completed);}
     }else{
      const locked=document.createElement("p");locked.className="order-meta";locked.textContent="Shipment updates are locked until payment is confirmed.";card.appendChild(locked);
     }
@@ -593,8 +628,11 @@ a{color:#e8d8a0}
    const actions=document.createElement("div");actions.className="order-actions";
    const select=document.createElement("select");select.setAttribute("aria-label","Update fulfilment status for order "+order.id);
    ["pending","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=order.status===value;select.appendChild(option);});
-   const save=document.createElement("button");save.className="btn btn-green";save.textContent="Save status";save.addEventListener("click",()=>updateOrder(order.id,select.value));
+   const save=document.createElement("button");save.className="btn btn-green";save.textContent="Save status";
+   if(order.status==="delivered"){select.disabled=true;save.disabled=true;save.textContent="Order completed";}
+   else save.addEventListener("click",()=>updateOrder(order.id,select.value));
    actions.appendChild(select);actions.appendChild(save);
+   if(order.status==="delivered"){const completed=document.createElement("p");completed.className="order-meta";completed.textContent="This order is completed. Its fulfilment status is locked to protect the delivery and payout history.";card.appendChild(completed);}
    if(!order.auto_cancel_at && order.payment_status!=="paid" && order.payment_status!=="processing" && order.status!=="cancelled" && order.status!=="delivered"){
     const cancel=document.createElement("button");cancel.className="btn btn-red";cancel.textContent="Cancel unpaid order";cancel.addEventListener("click",()=>cancelUnpaidOrder(order.id));actions.appendChild(cancel);
    }
