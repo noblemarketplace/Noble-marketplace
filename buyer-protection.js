@@ -29,10 +29,11 @@ function decorateRows(){
   panel.style.background="#faf8ff";
   panel.style.color="#302541";
   row.append(panel);
-  loadExistingOrButton(row,panel);
+  const completed=row.dataset.receiptConfirmed==="yes"&&row.dataset.reviewSubmitted==="yes";
+  loadExistingOrButton(row,panel,completed);
  });
 }
-async function loadExistingOrButton(row,panel){
+async function loadExistingOrButton(row,panel,completed=false){
  const {data:report,error}=await db.from("buyer_reports")
   .select("id,reason,status,resolution,created_at")
   .eq("order_item_id",row.dataset.orderItemId)
@@ -40,6 +41,7 @@ async function loadExistingOrButton(row,panel){
   .maybeSingle();
  if(error){panel.textContent="Buyer protection is temporarily unavailable. Please refresh later.";return;}
  if(report){renderExisting(panel,report);return;}
+ if(completed){panel.remove();return;}
  const button=node("button","Report a product problem","secondary-btn");
  button.type="button";
  button.style.marginTop="4px";
