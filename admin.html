@@ -711,9 +711,9 @@ a{color:#e8d8a0}
    addDetail("Seller",sellerName);
    addDetail("Business",businessName);
    addDetail("Order number","#"+payout.order_id.slice(0,8));
-   addDetail("Order total",order?money(order.total_ngn):"Unavailable");
+   addDetail("Order total",orderTotal);
    addDetail("Seller payout",money(payout.amount_ngn),true);
-   addDetail("Noble commission",commission===null?"Unavailable":money(commission));
+   addDetail("Noble commission",commission);
 
    card.appendChild(details);
    const meta=document.createElement("div");meta.className="order-meta";
