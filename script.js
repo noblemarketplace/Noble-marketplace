@@ -849,8 +849,14 @@
   }
   window.NobleOpenSellerWorkspace = openSellerDashboard;
 
+  let productSubmissionInProgress = false;
+
   async function submitProduct(event) {
     event.preventDefault();
+    if (productSubmissionInProgress) {
+      setSellerMessage("Your listing is already being submitted. Please wait for the result.");
+      return;
+    }
 
     if (!supabase) {
       setSellerMessage(
@@ -959,7 +965,30 @@
     }
 
     const submitButton = $("productSubmit");
+    productSubmissionInProgress = true;
+    let submissionStage = "checking seller permissions";
+    let currentPhotoName = "";
+    const form = $("productForm");
+    const formControls = Array.from(form.querySelectorAll("input, textarea, select, button"));
+    const previousDisabledStates = formControls.map(control => control.disabled);
+    formControls.forEach(control => { control.disabled = true; });
     submitButton.disabled = true;
+    const preventLeave = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", preventLeave);
+    const sellerModal = $("sellerModal");
+    const guardSellerExit = (event) => {
+      if (!productSubmissionInProgress) return;
+      const exitControl = event.target.closest(".seller-exit-button, .close-btn, [data-close]");
+      if (exitControl) {
+        event.preventDefault();
+        event.stopPropagation();
+        setSellerMessage("Please wait. Your listing is still being submitted.");
+      }
+    };
+    sellerModal?.addEventListener("click", guardSellerExit, true);
     submitButton.textContent = "Uploading product…";
 
     setSellerMessage(
@@ -1006,6 +1035,8 @@
       const imageUrls = [];
 
       for (const file of files) {
+        currentPhotoName = file.name;
+        submissionStage = "uploading photo";
         const safeName = file.name
           .toLowerCase()
           .replace(/[^a-z0-9._-]/g, "-")
@@ -1039,6 +1070,7 @@
         imageUrls.push(publicData.publicUrl);
       }
 
+      submissionStage = "saving listing details";
       const { error: insertError } = await supabase
         .from("products")
         .insert({
@@ -1064,6 +1096,7 @@
         throw insertError;
       }
 
+      submissionStage = "refreshing seller listings";
       $("productForm").reset();
 
       setSellerMessage(
@@ -1082,16 +1115,19 @@
           .remove(uploadedPaths);
       }
 
+      const detail = error?.message ? String(error.message) : "No further error details were returned.";
       setSellerMessage(
-        error?.message ||
-        "We couldn't submit the product. Please try again.",
+        `Listing was not submitted while ${submissionStage}${currentPhotoName ? " (" + currentPhotoName + ")" : ""}. Your entered details have been kept. ${detail}`,
         true
       );
 
     } finally {
+      productSubmissionInProgress = false;
+      window.removeEventListener("beforeunload", preventLeave);
+      sellerModal?.removeEventListener("click", guardSellerExit, true);
+      formControls.forEach((control, index) => { control.disabled = previousDisabledStates[index]; });
       submitButton.disabled = false;
-      submitButton.textContent =
-        "Submit product for review →";
+      submitButton.textContent = "Submit product for review →";
     }
   }
 
