@@ -217,7 +217,9 @@ function render(order){
     block.append(confirmButton);
    }
    const issueReports=feedback.filter(item=>item.feedback_type==="delivery_issue");
-   issueReports.forEach(report=>text(block,"p","Delivery report: "+(report.message||"")+" · "+String(report.status||"open").replaceAll("_"," ")+" · "+date(report.created_at),"shipment-feedback-note"));
+   issueReports.forEach(report=>text(block,"p","Delivery problem report: "+(report.message||"")+" · "+String(report.status||"open").replaceAll("_"," ")+" · "+date(report.created_at),"shipment-feedback-note"));
+   const positiveFeedback=feedback.filter(item=>item.feedback_type==="delivery_feedback");
+   positiveFeedback.forEach(entry=>text(block,"p","Your positive delivery feedback: "+(entry.message||"")+" · "+date(entry.created_at),"shipment-feedback-note"));
    const activeIssue=issueReports.some(report=>report.status!=="resolved");
    if(order.payment_status==="paid"&&shipment.status!=="delivered"&&!activeIssue){
     const issueForm=document.createElement("form");issueForm.className="shipment-feedback-form";
@@ -233,6 +235,21 @@ function render(order){
      msg("Your delivery problem has been sent to Noble Marketplace support.");await load();
     });
     block.append(issueForm);
+   }
+   if(order.payment_status==="paid"&&shipment.status==="delivered"&&!feedback.some(item=>item.feedback_type==="delivery_feedback")){
+    const positiveForm=document.createElement("form");positiveForm.className="shipment-feedback-form";
+    const positiveLabel=document.createElement("label");positiveLabel.textContent="Share positive delivery feedback";positiveLabel.htmlFor="shipmentPraise"+shipment.id;
+    const positiveInput=document.createElement("textarea");positiveInput.id="shipmentPraise"+shipment.id;positiveInput.required=true;positiveInput.minLength=10;positiveInput.maxLength=2000;positiveInput.rows=3;positiveInput.placeholder="Tell us what went well (at least 10 characters)…";
+    const positiveButton=document.createElement("button");positiveButton.type="submit";positiveButton.className="secondary-btn";positiveButton.textContent="Send positive feedback";
+    positiveForm.append(positiveLabel,positiveInput,positiveButton);
+    positiveForm.addEventListener("submit",async event=>{
+     event.preventDefault();const note=positiveInput.value.trim();if(note.length<10)return msg("Please enter at least 10 characters.",true);
+     positiveButton.disabled=true;positiveButton.textContent="Sending…";
+     const {error}=await db.from("shipment_feedback").insert({shipment_id:shipment.id,buyer_id:user.id,feedback_type:"delivery_feedback",message:note,status:"resolved"});
+     if(error){msg(error.message,true);positiveButton.disabled=false;positiveButton.textContent="Send positive feedback";return;}
+     msg("Your positive delivery feedback has been recorded.");await load();
+    });
+    block.append(positiveForm);
    }
    shipmentBox.append(block);
   });
