@@ -99,6 +99,13 @@ function render(order){
   });
   card.append(payButton);
  }
+ const orderItemsForCompletion=order.order_items||[];
+ const allItemsReviewedAndConfirmed=orderItemsForCompletion.length>0&&orderItemsForCompletion.every(item=>{
+  const shipment=(order.order_shipments||[]).find(s=>String(s.seller_id)===String(item.seller_id));
+  const confirmed=(shipment?.shipment_feedback||[]).some(f=>f.buyer_id===user?.id&&f.feedback_type==="delivery_confirmation");
+  const reviewed=buyerReviewsByItem.has(item.id)||buyerReviewsByProduct.has(item.product_id);
+  return order.payment_status==="paid"&&order.status==="delivered"&&shipment?.status==="delivered"&&confirmed&&reviewed;
+ });
  const refund=Array.isArray(order.refund_requests)?order.refund_requests[0]:null;
  if(refund){
   const panel=document.createElement("section");panel.className="order-shipment";
@@ -109,7 +116,7 @@ function render(order){
   if(refund.status==="refunded"&&refund.refund_reference)text(panel,"p","Refund reference: "+refund.refund_reference);
   if(refund.status==="approved")text(panel,"p","Approved. The refund is not complete until the actual transfer is processed and recorded.");
   card.append(panel);
- }else if(order.payment_status==="paid"&&order.status!=="cancelled"&&order.status!=="refunded"){
+ }else if(order.payment_status==="paid"&&order.status!=="cancelled"&&order.status!=="refunded"&&!allItemsReviewedAndConfirmed){
   const form=document.createElement("form");form.className="shipment-feedback-form";
   text(form,"strong","Request a refund");
   const reason=document.createElement("select");reason.required=true;
@@ -151,6 +158,8 @@ function render(order){
   const matchingShipment=(order.order_shipments||[]).find(shipment=>String(shipment.seller_id)===String(item.seller_id));
   const confirmedReceipt=(matchingShipment?.shipment_feedback||[]).some(feedback=>feedback.buyer_id===user?.id&&feedback.feedback_type==="delivery_confirmation");
   const existingReview=buyerReviewsByItem.get(item.id)||buyerReviewsByProduct.get(item.product_id);
+  row.dataset.receiptConfirmed=confirmedReceipt?"yes":"no";
+  row.dataset.reviewSubmitted=existingReview?"yes":"no";
   if(existingReview){
    const status=document.createElement("p");status.className="review-status";
    status.textContent="✓ You have already reviewed this product"+(existingReview.rating?" · "+existingReview.rating+"/5 stars":"")+".";
