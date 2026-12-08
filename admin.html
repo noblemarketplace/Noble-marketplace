@@ -705,7 +705,7 @@ a{color:#e8d8a0}
     const caption=document.createElement("small");caption.textContent=label;
     caption.style.cssText="display:block;color:var(--muted);font-size:11px;margin-bottom:5px";
     const amount=document.createElement("strong");amount.textContent=value;
-    amount.style.cssText="display:block;font-size:14px;overflow-wrap:anywhere"+(emphasize?";color:#e8d8a0":"");
+    amount.style.cssText="display:block;font-size:14px;overflow-wrap:anywhere;color:"+(emphasize?"#b88700":"#302541")+";font-weight:700";
     cell.append(caption,amount);details.appendChild(cell);
    };
    addDetail("Seller",sellerName);
