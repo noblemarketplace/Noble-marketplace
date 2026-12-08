@@ -667,13 +667,73 @@ a{color:#e8d8a0}
    .order("created_at",{ascending:false}).limit(300);
   if(error){message("Could not load seller payouts: "+error.message,true);return;}
   payouts=data||[];$("payoutCount").textContent=payouts.length+" records";
-  const list=$("payoutList");list.innerHTML="";
-  if(!payouts.length){list.innerHTML='<div class="empty"><strong>No seller payouts prepared</strong>Eligible orders will create records here after you prepare them.</div>';return;}
+  const list=$("payoutList");list.replaceChildren();
+  if(!payouts.length){
+   list.innerHTML='<div class="empty"><strong>No seller payouts prepared</strong>Eligible orders will create records here after you prepare them.</div>';
+   return;
+  }
+
+  // Enrich payout rows with their matching order, seller profile, seller application
+  // and order-item commission values. These are read-only lookups; no money moves here.
+  const orderIds=[...new Set(payouts.map(item=>item.order_id).filter(Boolean))];
+  const sellerIds=[...new Set(payouts.map(item=>item.seller_id).filter(Boolean))];
+  const [orderResult,profileResult,applicationResult,itemResult]=await Promise.all([
+   orderIds.length?db.from("orders").select("id,total_ngn").in("id",orderIds):Promise.resolve({data:[],error:null}),
+   sellerIds.length?db.from("profiles").select("id,full_name,phone").in("id",sellerIds):Promise.resolve({data:[],error:null}),
+   sellerIds.length?db.from("seller_applications").select("user_id,full_name,business_name").in("user_id",sellerIds).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+   orderIds.length?db.from("order_items").select("order_id,seller_id,commission_amount_ngn").in("order_id",orderIds):Promise.resolve({data:[],error:null})
+  ]);
+  const orderMap=new Map((orderResult.data||[]).map(item=>[item.id,item]));
+  const profileMap=new Map((profileResult.data||[]).map(item=>[item.id,item]));
+  const applicationMap=new Map();
+  (applicationResult.data||[]).forEach(item=>{if(!applicationMap.has(item.user_id))applicationMap.set(item.user_id,item);});
+  const commissionMap=new Map();
+  (itemResult.data||[]).forEach(item=>{
+   const key=item.order_id+"|"+item.seller_id;
+   commissionMap.set(key,(commissionMap.get(key)||0)+Number(item.commission_amount_ngn||0));
+  });
+
   payouts.forEach(payout=>{
    const card=document.createElement("article");card.className="order-card";
-   const heading=document.createElement("h3");heading.textContent=money(payout.amount_ngn)+" · "+String(payout.status||"pending").toUpperCase();card.appendChild(heading);
-   const meta=document.createElement("div");meta.className="order-meta";meta.textContent="Payout ID: "+payout.id+" · Order: "+payout.order_id+" · Seller: "+payout.seller_id+" · Created: "+new Date(payout.created_at).toLocaleString("en-NG");card.appendChild(meta);
+   card.style.borderLeft="4px solid "+(payout.status==="paid"?"#2e9d68":payout.status==="rejected"?"#c84d60":"#D4AF37");
+   const heading=document.createElement("h3");
+   heading.textContent=money(payout.amount_ngn)+" · "+String(payout.status||"pending").toUpperCase();
+   heading.style.fontSize="19px";heading.style.marginBottom="12px";
+   card.appendChild(heading);
+
+   const order=orderMap.get(payout.order_id);
+   const profile=profileMap.get(payout.seller_id);
+   const application=applicationMap.get(payout.seller_id);
+   const sellerName=profile?.full_name||application?.full_name||"Seller name unavailable";
+   const businessName=application?.business_name||"Business name not provided";
+   const commissionKey=payout.order_id+"|"+payout.seller_id;
+   const commission=commissionMap.has(commissionKey)?commissionMap.get(commissionKey):null;
+
+   const details=document.createElement("div");
+   details.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:8px 0 12px";
+   const addDetail=(label,value,emphasize=false)=>{
+    const cell=document.createElement("div");
+    cell.style.cssText="padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.035);min-width:0";
+    const caption=document.createElement("small");caption.textContent=label;
+    caption.style.cssText="display:block;color:var(--muted);font-size:11px;margin-bottom:5px";
+    const amount=document.createElement("strong");amount.textContent=value;
+    amount.style.cssText="display:block;font-size:14px;overflow-wrap:anywhere"+(emphasize?";color:#e8d8a0":"");
+    cell.append(caption,amount);details.appendChild(cell);
+   };
+   addDetail("Seller",sellerName);
+   addDetail("Business",businessName);
+   addDetail("Order number","#"+payout.order_id.slice(0,8));
+   addDetail("Order total",order?money(order.total_ngn):"Unavailable");
+   addDetail("Seller payout",money(payout.amount_ngn),true);
+   addDetail("Noble commission",commission===null?"Unavailable":money(commission));
+
+   card.appendChild(details);
+   const meta=document.createElement("div");meta.className="order-meta";
+   meta.textContent="Payout ID: "+payout.id+" · Seller ID: "+payout.seller_id+" · Created: "+new Date(payout.created_at).toLocaleString("en-NG");
+   card.appendChild(meta);
    if(payout.paid_at){const paid=document.createElement("div");paid.className="order-meta";paid.textContent="Paid at: "+new Date(payout.paid_at).toLocaleString("en-NG");card.appendChild(paid);}
+   if(payout.payout_reference){const referenceMeta=document.createElement("div");referenceMeta.className="order-meta";referenceMeta.textContent="Bank transfer reference: "+payout.payout_reference;card.appendChild(referenceMeta);}
+
    const actions=document.createElement("div");actions.className="order-actions";
    const statusSelect=document.createElement("select");
    const transitions={pending:["pending","approved","rejected"],approved:["approved","processing","rejected"],processing:["processing","paid","rejected"],paid:["paid"],rejected:["rejected"]};
