@@ -638,7 +638,13 @@ a{color:#e8d8a0}
    .order("created_at",{ascending:false})
    .limit(100);
   if(error){message("Could not load eligible orders: "+error.message,true);return;}
-  payoutEligibleOrders=data||[];
+  // A prepared order already has its seller payout records. The creation RPC
+  // inserts all seller records atomically, so any existing record means this
+  // order must leave the preparation queue.
+  const {data:preparedRows,error:preparedError}=await db.from("seller_payouts").select("order_id");
+  if(preparedError){message("Could not check existing payout records: "+preparedError.message,true);return;}
+  const preparedOrderIds=new Set((preparedRows||[]).map(item=>item.order_id));
+  payoutEligibleOrders=(data||[]).filter(order=>!preparedOrderIds.has(order.id));
   $("payoutEligibleCount").textContent=payoutEligibleOrders.length+" orders";
   const list=$("payoutEligibleOrders");list.innerHTML="";
   if(!payoutEligibleOrders.length){
