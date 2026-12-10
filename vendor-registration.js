@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
+  const promoterCode = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", fromUrl.toUpperCase()); return (fromUrl || localStorage.getItem("noble_promoter_ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11); })();
   const form = $("vendorRegistrationForm");
   if (!form) return;
 
@@ -189,7 +190,8 @@
               full_name: details.full_name,
               phone: details.phone,
               account_type: "seller",
-              business_name: details.business_name
+              business_name: details.business_name,
+              promoter_code: promoterCode
             }
           }
         });
