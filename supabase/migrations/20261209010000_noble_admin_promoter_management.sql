@@ -127,6 +127,11 @@ create or replace function public.admin_set_noble_promoter_status(
 language sql security invoker set search_path = ''
 as $wrapper$ select noble_internal.admin_set_noble_promoter_status($1,$2) $wrapper$;
 
+revoke all on function public.admin_create_noble_promoter(text,text,text) from public, anon;
+grant execute on function public.admin_create_noble_promoter(text,text,text) to authenticated;
+revoke all on function public.admin_set_noble_promoter_status(uuid,text) from public, anon;
+grant execute on function public.admin_set_noble_promoter_status(uuid,text) to authenticated;
+
 revoke all on function noble_internal.admin_create_noble_promoter(text,text,text) from public, anon;
 grant execute on function noble_internal.admin_create_noble_promoter(text,text,text) to authenticated;
 revoke all on function noble_internal.admin_set_noble_promoter_status(uuid,text) from public, anon;
