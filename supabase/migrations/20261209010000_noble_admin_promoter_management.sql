@@ -146,7 +146,7 @@ as $function$
 begin
   if new.payment_status='paid' and (tg_op='INSERT' or old.payment_status is distinct from 'paid') then
     update public.noble_promoter_referrals
-      set first_purchase_at=coalesce(first_purchase_at,coalesce(new.paid_at,now()))
+      set first_purchase_at=coalesce(first_purchase_at,now())
       where referred_user_id=new.buyer_id and account_type='buyer';
   end if;
   return new;
