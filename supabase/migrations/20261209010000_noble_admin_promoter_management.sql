@@ -1,5 +1,9 @@
 -- Admin-issued promoter codes and first-party buyer/seller attribution.
 -- Apply only after review; this migration is not deployed automatically.
+-- Requires PR #9's noble_internal schema and security-invoker public RPC pattern.
+
+create schema if not exists noble_internal;
+grant usage on schema noble_internal to authenticated, service_role;
 
 create table if not exists public.noble_promoter_codes (
   id uuid primary key default gen_random_uuid(),
@@ -44,7 +48,7 @@ revoke all on public.noble_promoter_codes, public.noble_promoter_referrals from 
 grant select on public.noble_promoter_codes, public.noble_promoter_referrals to authenticated;
 grant all on public.noble_promoter_codes, public.noble_promoter_referrals to service_role;
 
-create or replace function public.admin_create_noble_promoter(
+create or replace function noble_internal.admin_create_noble_promoter(
   p_promoter_name text,
   p_contact text default null,
   p_social_platform text default 'Other'
@@ -78,7 +82,7 @@ begin
 end;
 $function$;
 
-create or replace function public.admin_set_noble_promoter_status(
+create or replace function noble_internal.admin_set_noble_promoter_status(
   p_code_id uuid,
   p_status text
 ) returns boolean
@@ -101,12 +105,33 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_create_noble_promoter(text,text,text) from public, anon;
-grant execute on function public.admin_create_noble_promoter(text,text,text) to authenticated;
-revoke all on function public.admin_set_noble_promoter_status(uuid,text) from public, anon;
-grant execute on function public.admin_set_noble_promoter_status(uuid,text) to authenticated;
+revoke all on function noble_internal.admin_create_noble_promoter(text,text,text) from public, anon;
+grant execute on function noble_internal.admin_create_noble_promoter(text,text,text) to authenticated;
+revoke all on function noble_internal.admin_set_noble_promoter_status(uuid,text) from public, anon;
+grant execute on function noble_internal.admin_set_noble_promoter_status(uuid,text) to authenticated;
 
-create or replace function public.noble_capture_promoter_signup()
+-- Keep admin RPC entry points in public as SECURITY INVOKER wrappers;
+-- privileged implementations live in the non-exposed noble_internal schema.
+create or replace function public.admin_create_noble_promoter(
+  p_promoter_name text,
+  p_contact text default null,
+  p_social_platform text default 'Other'
+) returns jsonb
+language sql security invoker set search_path = ''
+as $wrapper$ select noble_internal.admin_create_noble_promoter($1,$2,$3) $wrapper$;
+
+create or replace function public.admin_set_noble_promoter_status(
+  p_code_id uuid,
+  p_status text
+) returns boolean
+language sql security invoker set search_path = ''
+as $wrapper$ select noble_internal.admin_set_noble_promoter_status($1,$2) $wrapper$;
+
+revoke all on function noble_internal.admin_create_noble_promoter(text,text,text) from public, anon;
+grant execute on function noble_internal.admin_create_noble_promoter(text,text,text) to authenticated;
+revoke all on function noble_internal.admin_set_noble_promoter_status(uuid,text) from public, anon;
+grant execute on function noble_internal.admin_set_noble_promoter_status(uuid,text) to authenticated;
+create or replace function noble_internal.noble_capture_promoter_signup()
 returns trigger
 language plpgsql
 security definer
@@ -135,9 +160,9 @@ $function$;
 drop trigger if exists noble_capture_promoter_signup on auth.users;
 create trigger noble_capture_promoter_signup
 after insert on auth.users
-for each row execute function public.noble_capture_promoter_signup();
+for each row execute function noble_internal.noble_capture_promoter_signup();
 
-create or replace function public.noble_mark_promoter_purchase()
+create or replace function noble_internal.noble_mark_promoter_purchase()
 returns trigger
 language plpgsql
 security definer
@@ -162,9 +187,9 @@ $function$;
 drop trigger if exists noble_mark_promoter_purchase on public.orders;
 create trigger noble_mark_promoter_purchase
 after insert or update of payment_status on public.orders
-for each row execute function public.noble_mark_promoter_purchase();
+for each row execute function noble_internal.noble_mark_promoter_purchase();
 
-create or replace function public.noble_mark_promoter_seller_approved()
+create or replace function noble_internal.noble_mark_promoter_seller_approved()
 returns trigger
 language plpgsql
 security definer
@@ -189,9 +214,9 @@ $function$;
 drop trigger if exists noble_mark_promoter_seller_approved on public.seller_applications;
 create trigger noble_mark_promoter_seller_approved
 after insert or update of status on public.seller_applications
-for each row execute function public.noble_mark_promoter_seller_approved();
+for each row execute function noble_internal.noble_mark_promoter_seller_approved();
 
-create or replace function public.noble_mark_promoter_listing()
+create or replace function noble_internal.noble_mark_promoter_listing()
 returns trigger
 language plpgsql
 security definer
@@ -210,4 +235,4 @@ $function$;
 drop trigger if exists noble_mark_promoter_listing on public.products;
 create trigger noble_mark_promoter_listing
 after insert or update of status on public.products
-for each row execute function public.noble_mark_promoter_listing();
+for each row execute function noble_internal.noble_mark_promoter_listing();
