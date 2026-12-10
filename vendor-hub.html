@@ -344,7 +344,8 @@
         </div>
         <form id="vendorRegistrationForm" novalidate>
           <section class="vendor-form-step active" data-step="1">
-            <p class="vendor-form-kicker">STEP 1 OF 4</p><h3>Where is your business located?</h3>
+            <p class="vendor-form-kicker">STEP 1 OF 4</p>
+            <h3>Where is your business located?</h3>
             <p class="vendor-form-hint">Select the country/region where your business is located.</p>
             <label class="vendor-field-label" for="vendorCountry">Country</label>
             <select id="vendorCountry" required>
@@ -355,11 +356,37 @@
               <label class="vendor-location-option"><input type="radio" name="vendorRegion" value="International"><span><strong>International</strong><small>My business is based outside Africa, e.g. China.</small></span></label>
             </div>
           </section>
+
           <section class="vendor-form-step" data-step="2">
-            <<section class="vendor-form-step" data-step="4">
-            <p class="vendor-form-kicker">STEP 4 OF 4</p><h3>Tell us about your shop</h3><p class="vendor-form-hint">These details help Noble review your seller application.</p>
-            <label class="vendor-field-label" for="vendorShopName">Shop / business name</label><input id="vendorShopName" type="text" maxlength="120" placeholder="Your shop name" required>
-            <label class="vendor-field-label" for="vendorShopDescription">What do you sell?</label><textarea id="vendorShopDescription" rows="4" maxlength="1500" placeholder="Briefly describe your business and the products you plan to sell." required></textarea>
+            <p class="vendor-form-kicker">STEP 2 OF 4</p>
+            <h3>Your contact details</h3>
+            <p class="vendor-form-hint">Tell us how Noble can reach you about your seller application.</p>
+            <label class="vendor-field-label" for="vendorFullName">Contact person's full name</label>
+            <input id="vendorFullName" type="text" autocomplete="name" maxlength="120" placeholder="Enter your full name" required>
+            <label class="vendor-field-label" for="vendorEmail">Email address</label>
+            <input id="vendorEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required>
+            <label class="vendor-field-label" for="vendorPhone">Phone number (include country code)</label>
+            <input id="vendorPhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+234 801 234 5678" required>
+          </section>
+
+          <section class="vendor-form-step" data-step="3">
+            <p class="vendor-form-kicker">STEP 3 OF 4</p>
+            <h3>Create your password</h3>
+            <p class="vendor-form-hint">Use at least 8 characters. Keep your password private.</p>
+            <label class="vendor-field-label" for="vendorPassword">Password</label>
+            <input id="vendorPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create a password" required>
+            <label class="vendor-field-label" for="vendorPasswordConfirm">Confirm password</label>
+            <input id="vendorPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Enter password again" required>
+          </section>
+
+          <section class="vendor-form-step" data-step="4">
+            <p class="vendor-form-kicker">STEP 4 OF 4</p>
+            <h3>Tell us about your shop</h3>
+            <p class="vendor-form-hint">These details help Noble review your seller application.</p>
+            <label class="vendor-field-label" for="vendorShopName">Shop / business name</label>
+            <input id="vendorShopName" type="text" maxlength="120" placeholder="Your shop name" required>
+            <label class="vendor-field-label" for="vendorShopDescription">What do you sell?</label>
+            <textarea id="vendorShopDescription" rows="4" maxlength="1500" placeholder="Briefly describe your business and the products you plan to sell." required></textarea>
             <section class="vendor-commission-agreement" aria-labelledby="vendorCommissionHeading">
               <h4 id="vendorCommissionHeading">Straightforward seller commissions</h4>
               <p>Noble charges one transparent marketplace commission on each completed product sale. The rate depends on the product category:</p>
@@ -396,18 +423,14 @@
               <a class="vendor-commission-decline" href="index.html">I do not agree — leave seller registration</a>
             </section>
             <p class="vendor-terms-note">By creating an account, you agree to provide accurate business information and follow Noble Marketplace seller rules.</p>
-          </section>class="vendor-form-kicker">STEP 3 OF 4</p><h3>Create your password</h3><p class="vendor-form-hint">Use at least 8 characters. Keep your password private.</p>
-            <label class="vendor-field-label" for="vendorPassword">Password</label><input id="vendorPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create a password" required>
-            <label class="vendor-field-label" for="vendorPasswordConfirm">Confirm password</label><input id="vendorPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Enter password again" required>
           </section>
-          <section class="vendor-form-step" data-step="4">
-            <p class="vendor-form-kicker">STEP 4 OF 4</p><h3>Tell us about your shop</h3><p class="vendor-form-hint">These details help Noble review your seller application.</p>
-            <label class="vendor-field-label" for="vendorShopName">Shop / business name</label><input id="vendorShopName" type="text" maxlength="120" placeholder="Your shop name" required>
-            <label class="vendor-field-label" for="vendorShopDescription">What do you sell?</label><textarea id="vendorShopDescription" rows="4" maxlength="1500" placeholder="Briefly describe your business and the products you plan to sell." required></textarea>
-            <p class="vendor-terms-note">By creating an account, you agree to provide accurate business information and follow Noble Marketplace seller rules.</p>
-          </section>
+
           <p id="vendorRegistrationMessage" class="vendor-registration-message" role="status" aria-live="polite"></p>
-          <div class="vendor-form-actions"><button type="button" id="vendorBack" class="vendor-back-btn" disabled>Back</button><button type="button" id="vendorNext" class="vendor-next-btn">Continue →</button><button type="submit" id="vendorSubmit" class="vendor-next-btn" hidden>Create seller account →</button></div>
+          <div class="vendor-form-actions">
+            <button type="button" id="vendorBack" class="vendor-back-btn" disabled>Back</button>
+            <button type="button" id="vendorNext" class="vendor-next-btn">Continue →</button>
+            <button type="submit" id="vendorSubmit" class="vendor-next-btn" hidden>Create seller account →</button>
+          </div>
         </form>
         <p class="vendor-signin-line">Already have an account? <button type="button" id="vendorSignInLink">Sign in</button></p>
       </div>
