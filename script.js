@@ -3,6 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const promoterCode = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", fromUrl.toUpperCase()); return (fromUrl || localStorage.getItem("noble_promoter_ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11); })();
   const url = window.NOBLE_SUPABASE_URL;
   const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1398,7 +1399,7 @@
           email,
           password,
           options: {
-            data: {full_name:fullName,phone:digits,buyer_addresses:{home:{address:$("signupHomeAddress").value.trim(),city:$("signupHomeCity").value.trim(),state:$("signupHomeState").value.trim(),notes:""},work:{address:$("signupWorkAddress").value.trim(),city:$("signupWorkCity").value.trim(),state:$("signupWorkState").value.trim(),notes:""}}}
+            data: {full_name:fullName,phone:digits,promoter_code:promoterCode,buyer_addresses:{home:{address:$("signupHomeAddress").value.trim(),city:$("signupHomeCity").value.trim(),state:$("signupHomeState").value.trim(),notes:""},work:{address:$("signupWorkAddress").value.trim(),city:$("signupWorkCity").value.trim(),state:$("signupWorkState").value.trim(),notes:""}}}
           }
         });
 
