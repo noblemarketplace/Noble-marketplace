@@ -246,6 +246,7 @@ a{color:#e8d8a0}
    <button class="nav-btn" data-view="products"><span class="nav-icon">◇</span> Product review</button>
    <button class="nav-btn" data-view="sellers"><span class="nav-icon">♙</span> Seller management</button>
    <a class="nav-btn" href="partner-admin.html"><span class="nav-icon">♧</span> Partner management</a>
+   <button class="nav-btn" data-view="promoters"><span class="nav-icon">↗</span> Promoter management</button>
    <button class="nav-btn" data-view="orders"><span class="nav-icon">▤</span> Order management</button>
    <button class="nav-btn" data-view="reviews"><span class="nav-icon">★</span> Buyer reviews</button>
    <button class="nav-btn" data-view="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
@@ -385,6 +386,23 @@ a{color:#e8d8a0}
      <div class="support-status-row"><label class="sub" for="supportStatusSelect">Request status</label><select id="supportStatusSelect" class="filter"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" class="btn btn-dark" type="button">Update status</button><label class="sub" for="supportPrioritySelect">Priority</label><select id="supportPrioritySelect" class="filter"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select><button id="saveSupportPriority" class="btn btn-dark" type="button">Update priority</button></div>
      <form id="supportReplyForm" class="support-reply-form"><textarea id="supportReplyText" class="field" rows="3" maxlength="4000" placeholder="Write a reply to the customer…" required></textarea><button id="supportReplyButton" class="btn btn-green" type="submit">Send reply →</button></form>
     </div>
+   </div>
+  </section>
+
+  <section id="promotersView" class="hidden">
+   <div class="panel">
+    <div class="section-head"><div><h2>Promoter management</h2><p class="sub">Create referral codes for people promoting Noble Marketplace.</p></div><button class="btn btn-dark" id="refreshPromotersButton" type="button">Refresh</button></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end">
+     <label>Promoter name<input class="field" id="promoterName" maxlength="120" placeholder="Full name"></label>
+     <label>Phone, email or contact<input class="field" id="promoterContact" maxlength="160" placeholder="Optional contact"></label>
+     <label>Primary platform<select class="field" id="promoterPlatform"><option>Other</option><option>TikTok</option><option>YouTube</option><option>Facebook</option><option>Instagram</option><option>WhatsApp</option><option>X</option></select></label>
+     <button class="btn btn-green" id="createPromoterButton" type="button">Generate referral code</button>
+    </div>
+    <p id="promoterCreateMessage" class="sub" aria-live="polite"></p>
+   </div>
+   <div class="panel" style="margin-top:16px">
+    <div class="section-head"><h2>Promoters and referral activity</h2></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px"><thead><tr><th align="left">Promoter</th><th align="left">Code and links</th><th align="left">Buyer referrals</th><th align="left">Seller referrals</th><th align="left">Status</th><th align="left">Action</th></tr></thead><tbody id="promoterRows"><tr><td colspan="6" class="empty">Promoter records will appear here.</td></tr></tbody></table></div>
    </div>
   </section>
 
@@ -1402,8 +1420,67 @@ a{color:#e8d8a0}
   }
  }
 
+ function promoterEscape(value){
+  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+ }
+ async function loadPromoters(){
+  const root=$("promoterRows");
+  if(!root)return;
+  root.innerHTML='<tr><td colspan="6" class="empty">Loading promoter records…</td></tr>';
+  const {data:codes,error}=await db.from("noble_promoter_codes").select("id,referral_code,promoter_name,contact,social_platform,status,created_at").order("created_at",{ascending:false});
+  if(error)throw error;
+  const {data:refs,error:refError}=await db.from("noble_promoter_referrals").select("promoter_code_id,account_type,first_purchase_at,seller_approved_at,first_listing_at");
+  if(refError)throw refError;
+  if(!codes?.length){root.innerHTML='<tr><td colspan="6" class="empty">No promoter codes have been created yet.</td></tr>';return;}
+  root.innerHTML="";
+  for(const code of codes){
+   const linked=(refs||[]).filter(item=>item.promoter_code_id===code.id);
+   const buyers=linked.filter(item=>item.account_type==="buyer");
+   const sellers=linked.filter(item=>item.account_type==="seller");
+   const qualifiedSellers=sellers.filter(item=>item.seller_approved_at&&item.first_listing_at).length;
+   const buyerUrl=window.location.origin+"/?ref="+encodeURIComponent(code.referral_code);
+   const sellerUrl=window.location.origin+"/vendor-hub.html?ref="+encodeURIComponent(code.referral_code);
+   const tr=document.createElement("tr");
+   tr.innerHTML='<td><strong>'+promoterEscape(code.promoter_name)+'</strong><br><small>'+promoterEscape(code.social_platform||"Other")+'</small><br><small>'+promoterEscape(code.contact||"No contact added")+'</small></td>'+
+    '<td><strong>'+promoterEscape(code.referral_code)+'</strong><br><a href="'+buyerUrl+'" target="_blank" rel="noopener">Buyer link</a><br><a href="'+sellerUrl+'" target="_blank" rel="noopener">Seller link</a></td>'+
+    '<td>'+buyers.length+' registered<br><small>'+buyers.filter(item=>item.first_purchase_at).length+' first purchases</small></td>'+
+    '<td>'+sellers.length+' registered<br><small>'+qualifiedSellers+' approved + listed</small></td>'+
+    '<td>'+promoterEscape(code.status)+'</td>'+
+    '<td><button class="btn btn-dark" type="button" data-promoter-id="'+promoterEscape(code.id)+'" data-next-status="'+(code.status==="active"?"paused":"active")+'">'+(code.status==="active"?"Pause":"Reactivate")+'</button></td>';
+   root.appendChild(tr);
+  }
+ }
+ async function createPromoter(){
+  const name=$("promoterName").value.trim();
+  const contact=$("promoterContact").value.trim();
+  const platform=$("promoterPlatform").value;
+  if(name.length<2){$("promoterCreateMessage").textContent="Enter the promoter's name.";return;}
+  const button=$("createPromoterButton");
+  button.disabled=true;button.textContent="Generating…";
+  try{
+   const {data,error}=await db.rpc("admin_create_noble_promoter",{p_promoter_name:name,p_contact:contact||null,p_social_platform:platform});
+   if(error)throw error;
+   const code=data.referral_code;
+   const buyerUrl=window.location.origin+"/?ref="+encodeURIComponent(code);
+   const sellerUrl=window.location.origin+"/vendor-hub.html?ref="+encodeURIComponent(code);
+   $("promoterCreateMessage").innerHTML="Created <strong>"+promoterEscape(code)+"</strong>. Buyer: <a href='"+buyerUrl+"' target='_blank' rel='noopener'>Open buyer link</a> · Seller: <a href='"+sellerUrl+"' target='_blank' rel='noopener'>Open seller link</a>";
+   $("promoterName").value="";$("promoterContact").value="";
+   await loadPromoters();
+   message("Promoter referral code created.");
+  }catch(error){
+   $("promoterCreateMessage").textContent=error.message||"Could not create promoter code.";
+   message("Could not create promoter code: "+(error.message||"Please try again."),true);
+  }finally{button.disabled=false;button.textContent="Generate referral code";}
+ }
+ async function setPromoterStatus(id,status){
+  const {error}=await db.rpc("admin_set_noble_promoter_status",{p_code_id:id,p_status:status});
+  if(error)throw error;
+  await loadPromoters();
+  message("Promoter code "+(status==="paused"?"paused.":"reactivated."));
+ }
+
  function navigate(view){
-  const views=["overview","products","sellers","orders","reviews","payouts","categories","support","ai"];
+  const views=["overview","products","sellers","orders","reviews","payouts","categories","support","promoters","ai"];
   views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
   const titles={
    overview:["Overview","Welcome to your Noble Marketplace command centre."],
@@ -1414,6 +1491,7 @@ a{color:#e8d8a0}
    payouts:["Seller payouts","Prepare eligible seller payout records and track verified transfers."],
    categories:["Categories & commissions","Manage Noble's 16 global marketplace categories and their commission rates."],
    support:["Customer support","Read and reply to buyer and seller support requests."],
+   promoters:["Promoter management","Create referral codes and monitor buyer and seller referrals."],
    ai:["Noble Admin AI","Ask questions about your marketplace using verified dashboard summaries."]
   };
   $("pageTitle").textContent=titles[view][0];
@@ -1428,6 +1506,7 @@ a{color:#e8d8a0}
   if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
   if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
   if(view==="support")loadSupportInbox();
+  if(view==="promoters")loadPromoters().catch(error=>message("Could not load promoters: "+error.message,true));
   if(view==="overview")loadBuyerRegistrations().catch(error=>message("Could not load buyer registrations: "+error.message,true));
  }
 
@@ -1511,6 +1590,9 @@ a{color:#e8d8a0}
   $("refreshButton").addEventListener("click",refreshAll);
   $("refreshBuyersButton").addEventListener("click",()=>loadBuyerRegistrations().catch(error=>message("Could not refresh buyer registrations: "+error.message,true)));
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
+  $("createPromoterButton").addEventListener("click",createPromoter);
+  $("refreshPromotersButton").addEventListener("click",()=>loadPromoters().catch(error=>message("Could not refresh promoters: "+error.message,true)));
+  $("promoterRows").addEventListener("click",event=>{const button=event.target.closest("[data-promoter-id]");if(!button)return;setPromoterStatus(button.dataset.promoterId,button.dataset.nextStatus).catch(error=>message("Could not update promoter: "+error.message,true));});
   $("supportReplyForm").addEventListener("submit",sendSupportReply);
   // Noble Admin AI is paused; do not bind handlers for its removed form.
   $("adminAiForm")?.addEventListener("submit",askAdminAI);
