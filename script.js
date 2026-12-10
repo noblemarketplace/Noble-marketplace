@@ -3,7 +3,15 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const promoterCode = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", fromUrl.toUpperCase()); return (fromUrl || localStorage.getItem("noble_promoter_ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11); })();
+  const normalizePromoterCode = value => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11);
+  const referralFromLink = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", normalizePromoterCode(fromUrl)); return normalizePromoterCode(fromUrl || localStorage.getItem("noble_promoter_ref")); })();
+  const getPromoterCode = inputId => normalizePromoterCode($(inputId)?.value || referralFromLink);
+  async function validatePromoterCode(client, code) {
+    if (!code) return;
+    const { data, error } = await client.rpc("validate_noble_promoter_code", { p_referral_code: code });
+    if (error) throw error;
+    if (data !== true) throw new Error("That referral code is invalid or inactive. Check the code or leave the field blank.");
+  }
   const url = window.NOBLE_SUPABASE_URL;
   const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
 
@@ -79,6 +87,8 @@
     $("nameLabel").classList.toggle("hidden", authMode === "login");
     $("phoneLabel").classList.toggle("hidden", authMode === "login");
     $("signupAddresses")?.classList.toggle("hidden", authMode === "login");
+    $("buyerReferralLabel")?.classList.toggle("hidden", authMode === "login");
+    if (authMode === "signup" && $("buyerReferralCode") && !$("buyerReferralCode").value) $("buyerReferralCode").value = referralFromLink;
     $("fullName").required = authMode === "signup";
     $("accountPhone").required = authMode === "signup";
     $("authTitle").textContent =
@@ -1388,6 +1398,7 @@
       if (authMode === "signup") {
         const fullName = $("fullName").value.trim();
         const phone = $("accountPhone").value.trim();
+        const promoterCode = getPromoterCode("buyerReferralCode");
                 const digits = phone.replace(/[\s()+-]/g, "");
 
         if (!fullName) throw new Error("Please enter your full name.");
@@ -1395,15 +1406,17 @@
           throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
         }
 
+        await validatePromoterCode(supabase, promoterCode);
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: {full_name:fullName,phone:digits,promoter_code:promoterCode,buyer_addresses:{home:{address:$("signupHomeAddress").value.trim(),city:$("signupHomeCity").value.trim(),state:$("signupHomeState").value.trim(),notes:""},work:{address:$("signupWorkAddress").value.trim(),city:$("signupWorkCity").value.trim(),state:$("signupWorkState").value.trim(),notes:""}}}
+            data: {full_name:fullName,phone:digits,promoter_code:promoterCode || null,buyer_addresses:{home:{address:$("signupHomeAddress").value.trim(),city:$("signupHomeCity").value.trim(),state:$("signupHomeState").value.trim(),notes:""},work:{address:$("signupWorkAddress").value.trim(),city:$("signupWorkCity").value.trim(),state:$("signupWorkState").value.trim(),notes:""}}}
           }
         });
 
         if (error) throw error;
+        localStorage.removeItem("noble_promoter_ref");
 
         if (data.session) {
           authModal.classList.add("hidden");
