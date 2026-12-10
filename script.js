@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const normalizePromoterCode = value => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11);
   const referralFromLink = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", normalizePromoterCode(fromUrl)); return normalizePromoterCode(fromUrl || localStorage.getItem("noble_promoter_ref")); })();
-  const getPromoterCode = inputId => normalizePromoterCode($(inputId)?.value || referralFromLink);
+  const getPromoterCode = inputId => normalizePromoterCode($(inputId)?.value);
   async function validatePromoterCode(client, code) {
     if (!code) return;
     const { data, error } = await client.rpc("validate_noble_promoter_code", { p_referral_code: code });
