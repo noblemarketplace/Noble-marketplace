@@ -105,13 +105,33 @@
     showSubmitted("pending", false);
   }
 
+  function showEmailVerification(email) {
+    form.innerHTML =
+      '<div class="vendor-application-success">' +
+      '<div class="vendor-success-icon">✉</div>' +
+      '<p class="eyebrow">ONE MORE STEP</p>' +
+      '<h3>Your Noble account has been created!</h3>' +
+      '<p>We have sent an email verification link to <strong id="vendorVerificationEmail"></strong>.</p>' +
+      '<p><strong>1.</strong> Open your inbox and confirm your email address.</p>' +
+      '<p><strong>2.</strong> Return to Noble Vendor Hub and sign in using the same email and password. If verification signs you in automatically, your saved seller application will be submitted.</p>' +
+      '<p><strong>3.</strong> Noble will review your seller application and send you another email when your seller account is approved. You cannot list products until approval.</p>' +
+      '<button type="button" id="vendorVerifySignIn" class="vendor-next-btn">I have verified my email — sign in →</button>' +
+      '</div>';
+    $("vendorVerificationEmail").textContent = email;
+    $("vendorVerifySignIn").addEventListener("click", openLogin);
+    message("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function showSubmitted(status, alreadyExists) {
     form.innerHTML =
       '<div class="vendor-application-success">' +
       '<div class="vendor-success-icon">✓</div>' +
       '<p class="eyebrow">APPLICATION RECEIVED</p>' +
-      '<h3>' + (alreadyExists ? "Your seller application is already on file." : "Your Noble seller application has been submitted.") + '</h3>' +
-      '<p>Your application status is <strong>' + String(status).replace(/[<>]/g, "") + '</strong>. The Noble team will review your business details. Seller product tools become available after approval.</p>' +
+      '<h3>' + (alreadyExists ? "Your seller application is already on file." : "Thank you for registering as a Noble seller!") + '</h3>' +
+      '<p>Your seller application has been received and is awaiting review by the Noble team.</p>' +
+      '<p>We will send you an email when your seller application has been reviewed and approved. Email verification alone does not mean seller approval. You can start listing products after Noble approves your application.</p>' +
+      '<p>Application status: <strong>' + String(status).replace(/[<>]/g, "") + '</strong>.</p>' +
       '<button type="button" id="vendorGoWorkspace" class="vendor-next-btn">Go to seller workspace →</button>' +
       '</div>';
     $("vendorGoWorkspace").addEventListener("click", () => {
@@ -119,6 +139,7 @@
       $("seller-workspace").scrollIntoView({ behavior: "smooth" });
     });
     message("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   $("vendorNext").addEventListener("click", () => {
@@ -168,7 +189,7 @@
         user = data.user;
         if (!data.session) {
           localStorage.setItem(pendingKey, JSON.stringify(details));
-          message("Your login account has been created. Check your email to confirm it, then return here and sign in. We will then submit your saved seller application.");
+          showEmailVerification(value("vendorEmail"));
           submit.disabled = false;
           submit.textContent = "Create seller account →";
           return;
