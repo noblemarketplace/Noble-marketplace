@@ -191,7 +191,7 @@
       const { data: sessionData, error: sessionError } = await db.auth.getSession();
       if (sessionError) throw sessionError;
       let user = sessionData.session?.user;
-      const promoterCode = normalizePromoterCode($("vendorReferralCode")?.value || linkedPromoterCode);
+      const promoterCode = normalizePromoterCode($("vendorReferralCode")?.value);
 
       if (!user) {
         await validatePromoterCode(promoterCode);
