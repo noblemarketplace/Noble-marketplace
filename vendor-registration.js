@@ -150,7 +150,15 @@
   $("vendorBack").addEventListener("click", () => showStep(step - 1));
 
   const openLogin = () => {
-    $("sellerBtn").click();
+    // Open the authentication modal directly. The sellerBtn launches the
+    // seller dashboard workflow and is not the sign-in entry point.
+    if (typeof window.NobleOpenSellerLogin === "function") {
+      window.NobleOpenSellerLogin();
+    } else {
+      const modal = document.getElementById("authModal");
+      modal?.classList.remove("hidden");
+      document.getElementById("loginTab")?.click();
+    }
     document.getElementById("authModal")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   $("vendorExistingLogin").addEventListener("click", openLogin);
