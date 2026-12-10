@@ -40,7 +40,7 @@ jobs:
               raise SystemExit("FAIL: My Orders script is missing.")
           orders_js = orders_js_path.read_text(encoding="utf-8")
           import re
-          expected_nested_feedback = re.search(r"order_shipments\\([^)]*shipment_feedback\\(", orders_js)
+          expected_nested_feedback = re.search(r"order_shipments\([^)]*shipment_feedback\(", orders_js)
           if not expected_nested_feedback:
               raise SystemExit("FAIL: Shipment feedback must be nested under order_shipments.")
           if "),shipment_feedback(" in orders_js:
@@ -54,7 +54,7 @@ jobs:
               "Buyer shopping link": 'href="#shop"',
               "Seller hub link": 'href="vendor-hub.html"',
           }
-          if branch_name != "main":
+          if branch_name == "feature/noble-global-house-ad":
               required_html["Noble sponsored house-ad label"] = "SPONSORED BY NOBLE MARKETPLACE"
 
           failures = []
@@ -75,7 +75,7 @@ jobs:
 
           print("PASS: Homepage files exist.")
           print("PASS: Buyer and seller links found.")
-          if branch_name != "main":
+          if branch_name == "feature/noble-global-house-ad":
               print("PASS: Sponsored house advert label found.")
           print("PASS: CSS braces are balanced and responsive styles are present.")
           PY

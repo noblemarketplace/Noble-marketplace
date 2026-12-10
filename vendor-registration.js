@@ -1,6 +1,10 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
+  const normalizePromoterCode = value => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11);
+  const fromUrl = new URLSearchParams(window.location.search).get("ref");
+  if (fromUrl) localStorage.setItem("noble_promoter_ref", normalizePromoterCode(fromUrl));
+  const linkedPromoterCode = normalizePromoterCode(fromUrl || localStorage.getItem("noble_promoter_ref"));
   const form = $("vendorRegistrationForm");
   if (!form) return;
 
@@ -34,6 +38,14 @@
   }
 
   window.NobleVendorRegistration = { goToStep: showStep };
+  if ($("vendorReferralCode") && !$("vendorReferralCode").value) $("vendorReferralCode").value = linkedPromoterCode;
+
+  async function validatePromoterCode(code) {
+    if (!code) return;
+    const { data, error } = await db.rpc("validate_noble_promoter_code", { p_referral_code: code });
+    if (error) throw error;
+    if (data !== true) throw new Error("That referral code is invalid or inactive. Check the code or leave the field blank.");
+  }
 
   function value(id) { return $(id).value.trim(); }
   function validateStep() {
@@ -179,8 +191,10 @@
       const { data: sessionData, error: sessionError } = await db.auth.getSession();
       if (sessionError) throw sessionError;
       let user = sessionData.session?.user;
+      const promoterCode = normalizePromoterCode($("vendorReferralCode")?.value);
 
       if (!user) {
+        await validatePromoterCode(promoterCode);
         const { data, error: signUpError } = await db.auth.signUp({
           email: value("vendorEmail"),
           password: value("vendorPassword"),
@@ -189,12 +203,14 @@
               full_name: details.full_name,
               phone: details.phone,
               account_type: "seller",
-              business_name: details.business_name
+              business_name: details.business_name,
+              promoter_code: promoterCode || null
             }
           }
         });
         if (signUpError) throw signUpError;
         user = data.user;
+        localStorage.removeItem("noble_promoter_ref");
         if (!data.session) {
           localStorage.setItem(pendingKey, JSON.stringify(details));
           showEmailVerification(value("vendorEmail"));
@@ -202,6 +218,8 @@
           submit.textContent = "Create seller account →";
           return;
         }
+      } else if (promoterCode) {
+        throw new Error("Referral codes can only be applied when creating a new Noble account. Please sign out and register a new account to use this code.");
       }
 
       await submitApplication(user, details);
