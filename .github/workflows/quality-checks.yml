@@ -40,7 +40,7 @@ jobs:
               raise SystemExit("FAIL: My Orders script is missing.")
           orders_js = orders_js_path.read_text(encoding="utf-8")
           import re
-          expected_nested_feedback = re.search(r"order_shipments\\([^)]*shipment_feedback\\(", orders_js)
+          expected_nested_feedback = re.search(r"order_shipments\([^)]*shipment_feedback\(", orders_js)
           if not expected_nested_feedback:
               raise SystemExit("FAIL: Shipment feedback must be nested under order_shipments.")
           if "),shipment_feedback(" in orders_js:
