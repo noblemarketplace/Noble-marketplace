@@ -68,7 +68,7 @@ begin
     raise exception 'Choose a valid social platform.';
   end if;
   loop
-    v_code := 'NOB' || upper(substr(encode(gen_random_bytes(5),'hex'),1,8));
+    v_code := 'NOB' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
     exit when not exists(select 1 from public.noble_promoter_codes where referral_code=v_code);
   end loop;
   insert into public.noble_promoter_codes(referral_code,promoter_name,contact,social_platform,created_by)
@@ -144,7 +144,13 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.payment_status='paid' and (tg_op='INSERT' or old.payment_status is distinct from 'paid') then
+  if tg_op='INSERT' then
+    if new.payment_status='paid' then
+      update public.noble_promoter_referrals
+        set first_purchase_at=coalesce(first_purchase_at,now())
+        where referred_user_id=new.buyer_id and account_type='buyer';
+    end if;
+  elsif new.payment_status='paid' and old.payment_status is distinct from 'paid' then
     update public.noble_promoter_referrals
       set first_purchase_at=coalesce(first_purchase_at,now())
       where referred_user_id=new.buyer_id and account_type='buyer';
@@ -165,7 +171,13 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.status='approved' and (tg_op='INSERT' or old.status is distinct from 'approved') then
+  if tg_op='INSERT' then
+    if new.status='approved' then
+      update public.noble_promoter_referrals
+        set seller_approved_at=coalesce(seller_approved_at,now())
+        where referred_user_id=new.user_id and account_type='seller';
+    end if;
+  elsif new.status='approved' and old.status is distinct from 'approved' then
     update public.noble_promoter_referrals
       set seller_approved_at=coalesce(seller_approved_at,now())
       where referred_user_id=new.user_id and account_type='seller';
