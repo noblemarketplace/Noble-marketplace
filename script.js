@@ -77,7 +77,7 @@
     $("signupTab").classList.toggle("active", authMode === "signup");
     $("nameLabel").classList.toggle("hidden", authMode === "login");
     $("phoneLabel").classList.toggle("hidden", authMode === "login");
-    $("signupAddresses").classList.toggle("hidden", authMode === "login");
+    $("signupAddresses")?.classList.toggle("hidden", authMode === "login");
     $("fullName").required = authMode === "signup";
     $("accountPhone").required = authMode === "signup";
     $("authTitle").textContent =
