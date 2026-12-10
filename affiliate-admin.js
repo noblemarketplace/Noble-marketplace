@@ -4,9 +4,48 @@ const db=window.supabase?.createClient?.(window.NOBLE_SUPABASE_URL,window.NOBLE_
 let user=null;
 function msg(t,bad=false){$("affiliateAdminMessage").textContent=t;$("affiliateAdminMessage").style.color=bad?"#b42332":"#6844c4";}
 function money(ngn,usd,currency){return currency==="USD"?"$"+Number(usd||0).toFixed(2):"₦"+Number(ngn||0).toLocaleString("en-NG");}
-async function check(){if(!db)return;const{data}=await db.auth.getSession();user=data.session?.user||null;if(!user)return;const{data:admin,error}=await db.rpc("is_noble_admin");if(error||!admin){msg("This account does not have Noble administrator access.",true);return;}$("affiliateAdminLogin").classList.add("hidden");$("affiliateAdminContent").classList.remove("hidden");await Promise.all([loadSettings(),loadApplications(),loadPayouts(),loadVideoReviews()]);}
+async function check(){if(!db)return;const{data}=await db.auth.getSession();user=data.session?.user||null;if(!user)return;const{data:admin,error}=await db.rpc("is_noble_admin");if(error||!admin){msg("This account does not have Noble administrator access.",true);return;}$("affiliateAdminLogin").classList.add("hidden");$("affiliateAdminContent").classList.remove("hidden");await Promise.all([loadSettings(),loadApplications(),loadPayouts(),loadVideoReviews(),loadPromoterCodes()]);}
 async function loadSettings(){const{data,error}=await db.from("affiliate_settings").select("*").eq("id",true).single();if(error)return msg(error.message,true);$("settingEnabled").value=String(data.enabled);$("settingRate").value=data.affiliate_commission_percent;$("settingDiscount").value=data.first_purchase_discount_percent;$("settingDays").value=data.attribution_days;$("settingMinimum").value=data.minimum_payout_ngn;$("settingRecruitmentEnabled").value=String(data.creator_recruitment_enabled);$("settingRecruitmentShare").value=data.creator_recruitment_share_percent;$("settingRecruitmentDays").value=data.creator_recruitment_window_days;$("settingMilestoneBuyers").value=data.milestone_buyer_count;$("settingMilestoneNgn").value=data.milestone_reward_ngn;$("settingMilestoneUsd").value=data.milestone_reward_usd;}
 async function loadApplications(){const{data,error}=await db.from("affiliate_profiles").select("user_id,referral_code,status,social_platform,website_url,profile_url,audience_size,follower_count,verified_follower_count,follower_tier,invited_by,country,created_at").eq("status","pending").order("created_at");if(error)return msg(error.message,true);const root=$("affiliateApplications");root.replaceChildren();if(!data?.length){root.textContent="No pending applications.";return;}data.forEach(p=>{const card=document.createElement("article");card.className="admin-row";const title=document.createElement("strong");title.textContent=p.social_platform+" · "+Number(p.follower_count||0).toLocaleString("en-NG")+" claimed followers";const detail=document.createElement("p");detail.textContent=(p.country||"")+(p.profile_url?" · "+p.profile_url:"")+(p.invited_by?" · Recruited by "+p.invited_by:"");const account=document.createElement("p");account.textContent="Account: "+p.user_id;const verifyLabel=document.createElement("label");verifyLabel.textContent="Verified public followers / subscribers";const verify=document.createElement("input");verify.type="number";verify.min="1";verify.max="100000000";verify.step="1";verify.value=String(p.verified_follower_count||p.follower_count||"");verify.setAttribute("aria-label","Verified follower count");card.append(title,detail,account,verifyLabel,verify);const approve=document.createElement("button");approve.textContent="Verify & approve";approve.onclick=async()=>{const count=Number(verify.value);const minimum=p.social_platform==="TikTok"?3000:1000;if(!Number.isSafeInteger(count)||count<minimum)return msg("Verified audience does not meet this platform's minimum ("+minimum+").",true);approve.disabled=true;const{error}=await db.from("affiliate_profiles").update({status:"approved",verified_follower_count:count,reviewed_at:new Date().toISOString()}).eq("user_id",p.user_id);approve.disabled=false;if(error)msg(error.message,true);else{msg("Creator verified and approved. The platform assigned the tier from the verified follower count.");await loadApplications();}};const reject=document.createElement("button");reject.textContent="Reject";reject.className="reject";reject.onclick=async()=>{const{error}=await db.from("affiliate_profiles").update({status:"rejected",reviewed_at:new Date().toISOString()}).eq("user_id",p.user_id);if(error)msg(error.message,true);else{msg("Application rejected.");await loadApplications();}};card.append(approve,reject);root.append(card);});}
+
+
+const PROMOTER_BASE_URL="https://noblemarketplace.name.ng/?ref=";
+function makePromoterRow(code,refs){
+ const card=document.createElement("article");card.className="admin-row";
+ const title=document.createElement("strong");title.textContent=code.promoter_name+" · "+code.referral_code;
+ const detail=document.createElement("p");detail.textContent=(code.social_platform||"Other")+" · "+(code.contact||"No contact supplied")+" · Created "+new Date(code.created_at).toLocaleDateString("en-NG")+" · "+code.status.toUpperCase();
+ const buyer=refs.filter(r=>r.account_type==="buyer"),seller=refs.filter(r=>r.account_type==="seller");
+ const stats=document.createElement("p");stats.textContent="Registrations — Buyers: "+buyer.length+" (first purchase: "+buyer.filter(r=>r.first_purchase_at).length+") · Sellers: "+seller.length+" (approved: "+seller.filter(r=>r.seller_approved_at).length+" · first listing: "+seller.filter(r=>r.first_listing_at).length+")";
+ const link=document.createElement("p");link.textContent=PROMOTER_BASE_URL+code.referral_code;
+ const copy=document.createElement("button");copy.textContent="Copy referral link";copy.onclick=async()=>{try{await navigator.clipboard.writeText(PROMOTER_BASE_URL+code.referral_code);msg("Referral link copied for "+code.promoter_name+".");}catch(_){msg("Copy was blocked by this browser. Select and copy the link shown above.",true);}};
+ const toggle=document.createElement("button");toggle.className=code.status==="active"?"reject":"";toggle.textContent=code.status==="active"?"Pause code":"Reactivate code";
+ toggle.onclick=async()=>{toggle.disabled=true;try{const{error}=await db.rpc("admin_set_noble_promoter_status",{p_code_id:code.id,p_status:code.status==="active"?"paused":"active"});if(error)throw error;msg("Promoter code updated.");await loadPromoterCodes();}catch(e){msg(e.message||"Could not update promoter code.",true);}finally{toggle.disabled=false;}};
+ card.append(title,detail,stats,link,copy,toggle);return card;
+}
+async function loadPromoterCodes(){
+ const root=$("promoterCodes");if(!root)return;
+ const{data:codes,error}=await db.from("noble_promoter_codes").select("id,referral_code,promoter_name,contact,social_platform,status,created_at").order("created_at",{ascending:false});
+ root.replaceChildren();if(error){root.textContent="Promoter records are not available yet. Apply the promoter-management database migration first.";return;}
+ if(!codes?.length){root.textContent="No promoter codes created yet.";return;}
+ const{data:refs,error:refError}=await db.from("noble_promoter_referrals").select("promoter_code_id,account_type,first_purchase_at,seller_approved_at,first_listing_at");
+ if(refError){root.textContent="Promoter codes loaded, but referral statistics are unavailable: "+refError.message;return;}
+ for(const code of codes){const linked=(refs||[]).filter(r=>r.promoter_code_id===code.id);root.append(makePromoterRow(code,linked));}
+}
+$("createPromoter").addEventListener("click",async()=>{
+ const name=$("promoterName").value.trim(),contact=$("promoterContact").value.trim(),platform=$("promoterPlatform").value,button=$("createPromoter");
+ if(name.length<2)return msg("Enter the promoter's name.",true);
+ button.disabled=true;button.textContent="Generating…";
+ try{
+  const{data,error}=await db.rpc("admin_create_noble_promoter",{p_promoter_name:name,p_contact:contact||null,p_social_platform:platform});
+  if(error)throw error;
+  const url=PROMOTER_BASE_URL+data.referral_code;
+  $("promoterCreateResult").textContent="Created "+data.referral_code+" · "+url;
+  $("promoterName").value="";$("promoterContact").value="";
+  try{await navigator.clipboard.writeText(url);msg("Promoter code created. Referral link copied.");}catch(_){msg("Promoter code created. Copy the link shown in the result.");}
+  await loadPromoterCodes();
+ }catch(e){msg(e.message||"Could not create promoter code.",true);}
+ finally{button.disabled=false;button.textContent="Generate promoter code";}
+});
 
 async function loadVideoReviews(){
  const root=$("creatorVideoReviews");if(!root)return;
