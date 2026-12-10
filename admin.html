@@ -280,6 +280,16 @@ a{color:#e8d8a0}
     <div class="stat"><div class="stat-top"><small>Rejected</small><span class="stat-icon">⊘</span></div><h2 id="rejectedCount">—</h2><div class="stat-foot">Listings not approved</div></div>
    </div>
    <div class="section">
+    <div class="section-head"><h2>Customer registrations</h2><span class="sub">Live account activity</span></div>
+    <div class="grid">
+     <div class="stat"><div class="stat-top"><small>Registered buyers</small><span class="stat-icon">♙</span></div><h2 id="buyerTotal">—</h2><div class="stat-foot">Accounts with buyer role</div></div>
+     <div class="stat"><div class="stat-top"><small>Registered sellers</small><span class="stat-icon">▣</span></div><h2 id="sellerTotal">—</h2><div class="stat-foot">Seller profile accounts</div></div>
+     <div class="stat"><div class="stat-top"><small>New buyers today</small><span class="stat-icon">＋</span></div><h2 id="buyersToday">—</h2><div class="stat-foot">Since midnight, local time</div></div>
+     <div class="stat"><div class="stat-top"><small>New buyers this week</small><span class="stat-icon">↗</span></div><h2 id="buyersWeek">—</h2><div class="stat-foot">Last 7 days</div></div>
+    </div>
+    <div class="panel"><div class="section-head"><h2>Latest buyer registrations</h2><button class="btn btn-dark" id="refreshBuyersButton" type="button">Refresh buyers</button></div><div id="buyerRegistrationList" class="product-list"><div class="empty">Loading registrations…</div></div></div>
+   </div>
+   <div class="section">
     <div class="section-head"><h2>Needs your attention</h2><button class="btn btn-dark" id="viewPendingButton">Review products →</button></div>
     <div class="panel"><div id="recentPending" class="product-list"><div class="empty">Loading your marketplace...</div></div></div>
    </div>
@@ -415,6 +425,7 @@ a{color:#e8d8a0}
  let selectedSupportCase = null;
  let supportRealtimeChannel = null;
  let supportInboxChannel = null;
+ let buyerRealtimeChannel = null;
  let adminUserId = null;
 
  function message(text,error=false){
@@ -444,6 +455,51 @@ a{color:#e8d8a0}
    return false;
   }
   return true;
+ }
+
+ async function loadBuyerRegistrations(){
+  const list=$("buyerRegistrationList");
+  if(list)list.textContent="Loading buyer registrations…";
+  const [buyerCount,sellerCount,todayCount,weekCount,recent]=await Promise.all([
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","buyer"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","seller"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","buyer").gte("created_at",new Date(new Date().setHours(0,0,0,0)).toISOString()),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","buyer").gte("created_at",new Date(Date.now()-7*24*60*60*1000).toISOString()),
+   db.from("profiles").select("id,full_name,phone,created_at").eq("role","buyer").order("created_at",{ascending:false}).limit(20)
+  ]);
+  for(const result of [buyerCount,sellerCount,todayCount,weekCount,recent]){
+   if(result.error)throw result.error;
+  }
+  $("buyerTotal").textContent=buyerCount.count??0;
+  $("sellerTotal").textContent=sellerCount.count??0;
+  $("buyersToday").textContent=todayCount.count??0;
+  $("buyersWeek").textContent=weekCount.count??0;
+  list.replaceChildren();
+  const rows=recent.data||[];
+  if(!rows.length){
+   const empty=document.createElement("div");empty.className="empty";
+   empty.textContent="No buyer registrations yet. New buyer accounts will appear here automatically.";
+   list.appendChild(empty);return;
+  }
+  const table=document.createElement("table");table.style.width="100%";table.style.borderCollapse="collapse";
+  const head=document.createElement("thead"),headRow=document.createElement("tr");
+  ["Buyer","Phone","Registered"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.borderBottom="1px solid var(--line)";headRow.appendChild(th);});
+  head.appendChild(headRow);table.appendChild(head);
+  const body=document.createElement("tbody");
+  rows.forEach(row=>{
+   const tr=document.createElement("tr");
+   const values=[row.full_name||"Name not provided",row.phone||"—",new Date(row.created_at).toLocaleString()];
+   values.forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid var(--line)";tr.appendChild(td);});
+   body.appendChild(tr);
+  });
+  table.appendChild(body);list.appendChild(table);
+  if(!buyerRealtimeChannel){
+   buyerRealtimeChannel=db.channel("admin-buyer-registration-feed")
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"profiles"},payload=>{
+     if(payload.new?.role==="buyer")loadBuyerRegistrations().catch(error=>message("Buyer feed refresh failed: "+error.message,true));
+     else if(payload.new?.role==="seller")loadBuyerRegistrations().catch(error=>message("Account totals refresh failed: "+error.message,true));
+    }).subscribe();
+  }
  }
 
  async function loadProducts(){
@@ -1380,6 +1436,7 @@ a{color:#e8d8a0}
   if(view==="payouts"){loadPayoutEligibleOrders();loadPayouts();}
   if(view==="categories"){renderAdminCategories();loadCommissionRates().catch(error=>message("Could not load commission rates: "+error.message,true));}
   if(view==="support")loadSupportInbox();
+  if(view==="overview")loadBuyerRegistrations().catch(error=>message("Could not load buyer registrations: "+error.message,true));
  }
 
  async function signIn(){
@@ -1429,6 +1486,7 @@ a{color:#e8d8a0}
  async function refreshAll(){
   await loadProducts();
   await loadSellers();
+  await loadBuyerRegistrations();
   if(!$("payoutsView").classList.contains("hidden")){await loadPayoutEligibleOrders();await loadPayouts();}
   if(!$("reviewsView").classList.contains("hidden"))await loadReviews();
  }
@@ -1459,6 +1517,7 @@ a{color:#e8d8a0}
   }
   $("logoutButton").addEventListener("click",logout);
   $("refreshButton").addEventListener("click",refreshAll);
+  $("refreshBuyersButton").addEventListener("click",()=>loadBuyerRegistrations().catch(error=>message("Could not refresh buyer registrations: "+error.message,true)));
   $("refreshSupportButton").addEventListener("click",loadSupportInbox);
   $("supportReplyForm").addEventListener("submit",sendSupportReply);
   // Noble Admin AI is paused; do not bind handlers for its removed form.
