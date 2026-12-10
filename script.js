@@ -3,6 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const promoterCode = (() => { const fromUrl = new URLSearchParams(window.location.search).get("ref"); if (fromUrl) localStorage.setItem("noble_promoter_ref", fromUrl.toUpperCase()); return (fromUrl || localStorage.getItem("noble_promoter_ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11); })();
   const url = window.NOBLE_SUPABASE_URL;
   const key = window.NOBLE_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1100,7 +1101,7 @@
           email,
           password,
           options: {
-            data: { full_name: fullName, phone: digits }
+            data: { full_name: fullName, phone: digits, promoter_code: promoterCode }
           }
         });
 
