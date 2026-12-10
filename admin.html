@@ -425,7 +425,6 @@ a{color:#e8d8a0}
  let selectedSupportCase = null;
  let supportRealtimeChannel = null;
  let supportInboxChannel = null;
- let buyerRealtimeChannel = null;
  let adminUserId = null;
 
  function message(text,error=false){
@@ -493,13 +492,6 @@ a{color:#e8d8a0}
    body.appendChild(tr);
   });
   table.appendChild(body);list.appendChild(table);
-  if(!buyerRealtimeChannel){
-   buyerRealtimeChannel=db.channel("admin-buyer-registration-feed")
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"profiles"},payload=>{
-     if(payload.new?.role==="buyer")loadBuyerRegistrations().catch(error=>message("Buyer feed refresh failed: "+error.message,true));
-     else if(payload.new?.role==="seller")loadBuyerRegistrations().catch(error=>message("Account totals refresh failed: "+error.message,true));
-    }).subscribe();
-  }
  }
 
  async function loadProducts(){
@@ -1534,6 +1526,11 @@ a{color:#e8d8a0}
   $("commissionCategory").addEventListener("change",updateCommissionInput);
   $("commissionForm").addEventListener("submit",async event=>{try{await saveCommission(event);}catch(error){message(error.message||"Could not save commission rate.",true);}});
   window.setInterval(updateOrderCountdowns,1000);
+  window.setInterval(()=>{
+   if(!$("app").classList.contains("hidden")&&!$("overviewView").classList.contains("hidden")){
+    loadBuyerRegistrations().catch(error=>console.warn("Buyer registration refresh failed:",error));
+   }
+  },30000);
 
   document.querySelectorAll(".nav-btn[data-view]").forEach(btn=>{
    btn.addEventListener("click",()=>navigate(btn.dataset.view));
