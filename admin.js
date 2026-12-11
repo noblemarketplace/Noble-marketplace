@@ -199,9 +199,17 @@
 
     cachedSellers = data || [];
 
+    const emailResult = await db.functions.invoke("noble-seller-approval-email", {
+      body: { action: "list", user_ids: cachedSellers.map(seller => seller.user_id) }
+    });
+    if (emailResult.error) throw emailResult.error;
+    const sellerEmails = emailResult.data?.emails || {};
+
     $("sellerTable").innerHTML = table(
-      ["Applicant", "Business", "Phone", "Status", "Actions"],
-      cachedSellers.map(seller => `
+      ["Applicant", "Business", "Phone", "Email", "Status", "Actions"],
+      cachedSellers.map(seller => {
+        const email = sellerEmails[seller.user_id] || "";
+        return `
         <tr>
           <td>
             ${escapeHTML(seller.full_name)}
@@ -212,6 +220,9 @@
             <br><small>${escapeHTML(seller.business_description || "")}</small>
           </td>
           <td>${escapeHTML(seller.phone)}</td>
+          <td>${email
+            ? `<a href="mailto:${escapeHTML(email)}">${escapeHTML(email)}</a>`
+            : '<span class="admin-muted">Not available</span>'}</td>
           <td>${status(seller.status)}</td>
           <td>
             <button class="admin-button"
@@ -226,9 +237,15 @@
               data-seller="${seller.id}" data-status="pending">
               Pending
             </button>
+            ${seller.status === "approved" && email ? `
+              <button class="admin-button secondary"
+                data-send-seller-approval="${seller.id}">
+                Send approval email
+              </button>` : ""}
           </td>
         </tr>
-      `)
+      `;
+      })
     );
   }
 
@@ -243,6 +260,16 @@
     message("Seller application updated successfully.");
     await loadSellers();
     await loadOverview();
+  }
+
+  async function sendSellerApprovalEmail(id) {
+    if (!confirm("Send the seller approval email now?")) return;
+    const { data, error } = await db.functions.invoke("noble-seller-approval-email", {
+      body: { action: "send-approval", application_id: id }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Approval email could not be sent.");
+    message("Seller approval email sent successfully.");
   }
 
   async function loadProducts() {
@@ -620,6 +647,8 @@
     try {
       if (target.dataset.section) {
         await showSection(target.dataset.section);
+      } else if (target.dataset.sendSellerApproval) {
+        await sendSellerApprovalEmail(target.dataset.sendSellerApproval);
       } else if (target.dataset.seller) {
         await updateSeller(
           target.dataset.seller,
