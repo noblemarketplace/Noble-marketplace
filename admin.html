@@ -409,6 +409,7 @@ a{color:#e8d8a0}
  let products = [];
  let applications = [];
  let approvedSellers = [];
+ let sellerEmails = {};
  let buyerReports = [];
  let buyerReportsAvailable = false;
  let orders = [];
@@ -858,6 +859,18 @@ a{color:#e8d8a0}
   }
   applications=appResult.data||[];
   approvedSellers=profileResult.data||[];
+  sellerEmails={};
+  const sellerUserIds=[...new Set(applications.map(a=>a.user_id).filter(Boolean))];
+  if(sellerUserIds.length){
+   const emailResult=await db.functions.invoke("noble-seller-approval-email",{
+    body:{action:"list",user_ids:sellerUserIds}
+   });
+   if(!emailResult.error&&emailResult.data?.emails){
+    sellerEmails=emailResult.data.emails;
+   }else{
+    console.warn("Seller email addresses could not be loaded:",emailResult.error||emailResult.data?.error);
+   }
+  }
   buyerReportsAvailable=!reportResult.error;
   buyerReports=reportResult.error?[]:(reportResult.data||[]);
   renderApplications();
@@ -1087,6 +1100,19 @@ a{color:#e8d8a0}
    const person=document.createElement("p");
    person.textContent="Applicant: "+(a.full_name||"Not provided")+" · Phone: "+(a.phone||"Not provided");
    info.appendChild(person);
+   const emailLine=document.createElement("p");
+   emailLine.style.cssText="overflow-wrap:anywhere";
+   const sellerEmail=sellerEmails[a.user_id]||"";
+   if(sellerEmail){
+    const emailLink=document.createElement("a");
+    emailLink.href="mailto:"+sellerEmail;
+    emailLink.textContent="Email: "+sellerEmail;
+    emailLink.style.color="#e6b75c";
+    emailLine.appendChild(emailLink);
+   }else{
+    emailLine.textContent="Email: Not available";
+   }
+   info.appendChild(emailLine);
    const description=document.createElement("p");
    description.textContent=a.business_description||"No business description provided.";
    info.appendChild(description);
@@ -1101,6 +1127,13 @@ a{color:#e8d8a0}
 
    const actions=document.createElement("div");
    actions.className="seller-actions";
+   if(!suspended&&(a.status||"pending")==="approved"&&sellerEmail){
+    const sendEmail=document.createElement("button");
+    sendEmail.className="btn btn-dark";
+    sendEmail.textContent="Send approval email";
+    sendEmail.addEventListener("click",()=>sendSellerApprovalEmail(a.id));
+    actions.appendChild(sendEmail);
+   }
    if(!suspended&&(a.status||"pending")==="pending"){
     const approve=document.createElement("button");
     approve.className="btn btn-green";
@@ -1308,10 +1341,26 @@ a{color:#e8d8a0}
    return;
   }
   message("Seller application "+action+"d successfully.");
+  if(status==="approved"){
+   try{
+    await sendSellerApprovalEmail(id,true);
+    message("Seller approved and approval email sent successfully.");
+   }catch(emailError){
+    message("Seller approved, but approval email was not sent: "+emailError.message,true);
+   }
+  }
   await loadSellers();
   await loadOrders();
  }
 
+ async function sendSellerApprovalEmail(applicationId,silent=false){
+  const {data,error}=await db.functions.invoke("noble-seller-approval-email",{
+   body:{action:"send-approval",application_id:applicationId}
+  });
+  if(error)throw new Error(error.message||"Email service could not send the message.");
+  if(!data?.success)throw new Error(data?.error||"Email service could not send the message.");
+  if(!silent)message("Seller approval email sent successfully.");
+ }
 
  async function loadSupportInbox(){
   if(!supportInboxChannel){
