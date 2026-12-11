@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
     const emails: Record<string, string> = {};
     for (const id of ids) {
       const { data, error } = await admin.auth.admin.getUserById(id);
-      if (!error && data.user?.email) emails[id] = data.user.email;
+      if (!error && data?.user?.email) emails[id] = data.user.email;
     }
     return reply({ emails });
   }
@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     if (application.status !== "approved") return reply({ error: "Only approved sellers can receive this email." }, 409);
 
     const { data: account, error: accountError } = await admin.auth.admin.getUserById(application.user_id);
-    const email = account.user?.email;
+    const email = account?.user?.email;
     if (accountError || !email) return reply({ error: "No email address is associated with this seller account." }, 404);
 
     const resendKey = Deno.env.get("RESEND_API_KEY");
